@@ -258,12 +258,55 @@ def build_prompt(article):
                          source=article["source"])
 
 
+GEMINI_API = "https://generativelanguage.googleapis.com/v1beta"
+# 이 순서로 먼저 쓰고, 키가 쓸 수 없는 모델이면 목록에서 찾아 쓴다.
+GEMINI_MODEL_PREFERENCE = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest",
+                           "gemini-1.5-flash")
+GEMINI_MODEL_CACHE = {}
+
+
+def gemini_model(key):
+    """이 키로 실제 쓸 수 있는 generateContent 모델 이름을 찾는다. 없으면 None.
+
+    모델 이름이 맞지 않으면 generateContent 가 404 Not Found 로 떨어지므로,
+    고정 이름 하나를 밀어붙이지 않고 /models 목록에서 고른다(생성 토큰은 쓰지 않는다).
+    """
+    if key in GEMINI_MODEL_CACHE:
+        return GEMINI_MODEL_CACHE[key]
+    model = None
+    try:
+        response = requests.get(f"{GEMINI_API}/models", params={"key": key, "pageSize": 200},
+                                headers=UA, timeout=30)
+        response.raise_for_status()
+        available = set()
+        for item in response.json().get("models", []):
+            methods = item.get("supportedGenerationMethods") or []
+            if "generateContent" in methods:
+                available.add((item.get("name") or "").split("/")[-1])
+        model = next((m for m in GEMINI_MODEL_PREFERENCE if m in available), None)
+        if model is None:
+            loose = sorted(m for m in available if m.startswith("gemini")
+                           and "tts" not in m and "image" not in m and "embedding" not in m)
+            model = loose[0] if loose else None
+        print(f"  · Gemini 모델: {model or '없음'} (generateContent 가능 {len(available)}개)", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001
+        body = ""
+        if getattr(exc, "response", None) is not None:
+            body = exc.response.text[:200].replace("\n", " ")
+        print(f"  ! Gemini 모델 목록 확인 실패: {type(exc).__name__}: {exc} {body}", file=sys.stderr)
+        model = GEMINI_MODEL_PREFERENCE[0]
+    GEMINI_MODEL_CACHE[key] = model
+    return model
+
+
 def gemini_editorial(article):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         return None
-    url = ("https://generativelanguage.googleapis.com/v1beta/models/"
-           "gemini-2.5-flash:generateContent")
+    model = gemini_model(key)
+    if not model:
+        return None
+    url = f"{GEMINI_API}/models/{model}:generateContent"
     prompt = build_prompt(article)
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -288,7 +331,10 @@ def gemini_editorial(article):
         data.setdefault("quiz", [])
         return data
     except Exception as exc:  # noqa: BLE001
-        print(f"  ! Gemini 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
+        body = ""
+        if getattr(exc, "response", None) is not None:
+            body = exc.response.text[:300].replace("\n", " ")
+        print(f"  ! Gemini 실패({model}): {type(exc).__name__}: {exc} {body}", file=sys.stderr)
         return None
 
 
@@ -598,7 +644,10 @@ def main():
     print("오늘의 신문 — 뉴스 수집 시작")
     existing = load_existing(args.out)
     prev = load_prev_context(args.out)
-    use_gemini = bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    gemini = gemini_model(gemini_key) if gemini_key else None
+    # 모델을 실제로 못 찾으면 키가 있어도 예전처럼 편집본을 살리는 쪽으로 돈다.
+    use_gemini = bool(gemini)
     if prev.get("lead_field"):
         print(f"직전 1면 분야: {FIELD_NAME.get(prev['lead_field'], prev['lead_field'])}")
     picked, lead, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini, prev=prev)
@@ -607,7 +656,7 @@ def main():
     for source, url, state, total, note in status:
         print(f"  [{state}] {source:<24} {total:>3}건  {note}")
 
-    print(f"\n편집 모드: {'Gemini ' + 'gemini-2.5-flash' if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
+    print(f"\n편집 모드: {'Gemini ' + gemini if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
     feed = build_feed(picked, lead, existing, use_gemini, shorts_pool, load_existing_shorts(args.out))
     print(f"선별: 필독 {len(feed['articles'])}건 · 사진·단신 {len(feed['shorts'])}건 · 1면 {feed['leadId']}")
 
