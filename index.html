@@ -241,13 +241,14 @@ button{font-family:inherit}
 .sn-title .em{font-family:'Pretendard';font-size:14.5px;-webkit-text-stroke:0}
 .sn-note{font-size:10.5px;color:var(--muted);letter-spacing:.01em}
 .sn-count{margin-left:auto;font-size:9.5px;letter-spacing:.14em;color:var(--muted);border:1px solid var(--line);border-radius:2px;padding:3px 7px 4px;white-space:nowrap}
-.sn-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line-soft)}
+.sn-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:44px;border-top:1px solid var(--line-soft)}
 .sncard{
   display:grid;grid-template-columns:88px minmax(0,1fr);gap:11px;align-items:center;
-  padding:5px 16px 5px 0;border:0;border-right:1px solid var(--line-soft);
+  padding:5px 0;border:0;position:relative;
   background:transparent;font-family:inherit;color:inherit;text-align:left;cursor:pointer;transition:background .15s;
 }
-.sncard:nth-child(3n){border-right:0}
+.sncard::after{content:"";position:absolute;top:6px;bottom:6px;right:-22px;width:1px;background:var(--line-soft)}
+.sncard:nth-child(3n)::after{content:none}
 .sncard:hover{background:rgba(255,255,255,.5)}
 .sncard .thumb{width:88px;height:58px;object-fit:cover;display:block;background:var(--paper-2);filter:saturate(.95)}
 .sncard .snb{min-width:0;display:flex;flex-direction:column}
@@ -551,8 +552,9 @@ button{font-family:inherit}
   .shortnews{padding:12px 0 10px}
   .sn-head{flex-wrap:wrap;row-gap:3px}
   .sn-note{order:3;flex-basis:100%}
-  .sn-row{grid-template-columns:1fr}
-  .sncard{border-right:0;border-bottom:1px solid var(--line-soft);padding:9px 0}
+  .sn-row{grid-template-columns:1fr;column-gap:0}
+  .sncard{border-bottom:1px solid var(--line-soft);padding:9px 0}
+  .sncard::after{display:none}
   .sncard:last-child{border-bottom:0}
   .foot{grid-template-columns:1fr;padding:12px 0 18px}
   .scrapview{padding:16px 0 8px}
@@ -598,6 +600,8 @@ button{font-family:inherit}
   .grid{column-gap:30px}
   .card{padding:16px 2px 15px}
   .card::after{right:-15px}
+  .sn-row{column-gap:30px}
+  .sncard::after{right:-15px}
   .card h3{font-size:17.5px}
   .card .dek{font-size:13.5px}
   .sheet .body{grid-template-columns:minmax(0,1fr) 330px;gap:24px;padding:12px 24px 24px}

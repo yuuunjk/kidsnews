@@ -12,6 +12,8 @@
 GEMINI_API_KEY 가 있으면 gemini-2.5-flash 로 어린이 눈높이
 4문단 장문 본문(약 830~980자) · 왜 그럴까 · 낱말 풀이 · 1분 퀴즈 2문제를 만든다.
 NASA image-article·APOD 같은 2~3줄 단신은 필독 기사에서 빼고 `shorts`(사진·짧은 뉴스)로 보낸다.
+1면 미션 기사는 스포츠를 뺀 sci·eco·world·think 에서 고르되, 직전 feed.json 의 1면 분야와
+다른 분야를 먼저 보고(그 안에서 어제 없던 새 기사 → 사진 있는 기사 순), 이틀 연속 같은 분야가 나오지 않게 한다.
 키가 없으면:
   · 이미 feed.json 에 편집된 내용이 있는 기사(같은 링크)는 body·why·words·quiz 를 그대로 살리고
   · 새 기사는 피드 요약문으로 body 한두 문단만 만들고 퀴즈는 비워 둔다(앱이 안전하게 처리).
@@ -286,7 +288,86 @@ def gemini_editorial(article):
 # ---------------------------------------------------------------------------
 # 수집
 # ---------------------------------------------------------------------------
-def collect(edited_links=None, prefer_fresh=False):
+LEAD_POOL = ("sci", "eco", "world", "think")
+
+
+def pick_lead(picked, edited_links=None, prev=None):
+    """1면 미션 기사 고르기 (스포츠 제외 — sci·eco·world·think).
+
+    직전 1면과 같은 분야가 이틀 연속 나오지 않도록 분야를 먼저 보고,
+    같은 분야 안에서는 어제 피드에 없던 새 기사 → 사진 있는 기사 순으로 본다.
+    """
+    edited = set(edited_links or ())
+    prev = prev or {}
+    prev_field = prev.get("lead_field")
+    prev_lead = normalize_link(prev.get("lead_link") or "")
+    prev_links = set(prev.get("links") or ())
+    pool = [i for i in picked if i["field"] in LEAD_POOL]
+    if not pool:
+        return picked[0] if picked else None
+
+    def is_edited(item):
+        return normalize_link(item["link"]) in edited
+
+    def is_fresh(item):
+        return normalize_link(item["link"]) not in prev_links
+
+    def not_prev_lead(item):
+        return not prev_lead or normalize_link(item["link"]) != prev_lead
+
+    def other_field(item):
+        return not prev_field or item["field"] != prev_field
+
+    tiers = (
+        lambda i: other_field(i) and is_fresh(i) and i["image"],
+        lambda i: other_field(i) and not_prev_lead(i) and i["image"],
+        lambda i: other_field(i),
+        lambda i: not_prev_lead(i),
+    )
+
+    # 같은 순위 안에서는 직전 분야 다음 분야부터(순환) 고른다 — 4분야가 돌아가며 1면에 온다.
+    if prev_field in LEAD_POOL:
+        start = LEAD_POOL.index(prev_field)
+
+        def rank(item):
+            return (LEAD_POOL.index(item["field"]) - start) % len(LEAD_POOL)
+    else:
+        def rank(item):
+            return 0
+    ordered = sorted(pool, key=lambda i: (rank(i), 0 if is_edited(i) else 1))
+
+    for test in tiers:
+        lead = next((i for i in ordered if test(i)), None)
+        if lead is not None:
+            return lead
+
+    # 예전 규칙(편집본·사진 우선) — 위 우선순위가 모두 비었을 때만
+    lead = next((i for i in pool if i["image"] and is_edited(i)), None)
+    if lead is None:
+        lead = next((i for i in pool if i["image"]), None)
+    return lead or pool[0]
+
+
+def load_prev_context(path):
+    """직전 feed.json 에서 1면 분야·링크와 피드에 실렸던 링크를 읽는다."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except Exception:
+        return {}
+    articles = data.get("articles") or []
+    by_id = {a.get("id"): a for a in articles}
+    lead_article = by_id.get(data.get("leadId")) or (articles[0] if articles else {})
+    links = [a.get("link") for a in articles if a.get("link")]
+    links += [s.get("link") for s in (data.get("shorts") or []) if s.get("link")]
+    return {
+        "lead_field": lead_article.get("field"),
+        "lead_link": lead_article.get("link", ""),
+        "links": [normalize_link(l) for l in links],
+    }
+
+
+def collect(edited_links=None, prefer_fresh=False, prev=None):
     edited_links = edited_links or set()
     now = datetime.now(timezone.utc)
     seen_titles, seen_links = set(), set()
@@ -353,16 +434,8 @@ def collect(edited_links=None, prefer_fresh=False):
         picked.append(item)
         counts[field] += 1
 
-    # 1면: 스포츠를 뺀 4분야(sci·eco·world·think)에서만. 편집본·사진이 있는 기사를 우선.
-    pool = ["sci", "eco", "world", "think"]
-    lead = next((i for i in picked if i["field"] in pool and i["image"]
-                 and normalize_link(i["link"]) in edited_links), None)
-    if lead is None:
-        lead = next((i for i in picked if i["field"] in pool and i["image"]), None)
-    if lead is None:
-        lead = next((i for i in picked if i["field"] in pool), None)
-    if lead is None:
-        lead = picked[0] if picked else None
+    # 1면: 스포츠를 뺀 4분야(sci·eco·world·think)에서만. 직전 1면과 다른 분야 우선.
+    lead = pick_lead(picked, edited_links, prev)
     if lead is not None:
         picked.remove(lead)
         picked.insert(0, lead)
@@ -517,8 +590,11 @@ def main():
 
     print("오늘의 신문 — 뉴스 수집 시작")
     existing = load_existing(args.out)
+    prev = load_prev_context(args.out)
     use_gemini = bool(os.environ.get("GEMINI_API_KEY", "").strip())
-    picked, lead, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini)
+    if prev.get("lead_field"):
+        print(f"직전 1면 분야: {FIELD_NAME.get(prev['lead_field'], prev['lead_field'])}")
+    picked, lead, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini, prev=prev)
 
     print("\n소스별 상태")
     for source, url, state, total, note in status:
