@@ -1,0 +1,46 @@
+name: 오늘의 신문 — 매일 아침 뉴스 갱신
+
+# 매일 06:30 KST(= 21:30 UTC 전날)에 돌고, 필요할 때 손으로도 돌릴 수 있어요.
+on:
+  schedule:
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-news
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: 파이썬 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 필요한 패키지 설치
+        run: pip install feedparser requests
+
+      - name: 뉴스 모으기 (data/feed.json)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # 없어도 폴백으로 안전하게 돌아요
+        run: python scripts/fetch_news.py
+
+      - name: 바뀐 게 있으면 커밋·푸시
+        run: |
+          git config user.name  "kidsnews-bot"
+          git config user.email "kidsnews-bot@users.noreply.github.com"
+          if git diff --quiet -- data/feed.json; then
+            echo "오늘은 새로 담을 기사가 없어요."
+            exit 0
+          fi
+          git add data/feed.json
+          git commit -m "data: $(TZ=Asia/Seoul date +%F) 오늘의 신문 갱신"
+          git push
