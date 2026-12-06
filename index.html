@@ -921,7 +921,7 @@ function deviceId(){
 let log = loadLog();
 let syncCfg = loadSync();
 let feed = null, filter = 'all', cur = null, answers = {}, view = 'edition';
-let statRange = 'week', syncing = false, syncSeq = 0, lastSyncError = '';
+let statRange = 'week', syncing = false, lastSyncError = '';
 let pendingSync = false, lastAutoSync = 0;
 
 /* ---------- 루틴 앱 호환 ---------- */
@@ -1872,7 +1872,6 @@ async function doSync(opts){
   }
   syncing = true;
   lastSyncError = '';
-  syncSeq++;
   paintSyncUI();
   const payload = {
     action:'sync', app:'kidsnews', v:APP_VERSION, device:deviceId(),
@@ -1940,16 +1939,9 @@ async function doSync(opts){
     }
   }
 }
-function scheduleSync(){
-  if (!syncCfg.url || !syncCfg.token) return;
-  clearTimeout(syncSeq.timer);
-  syncSeq.timer = setTimeout(() => doSync({silent:true}), 1200);
-}
 /* 퀴즈를 다 풀었을 때·스크랩할 때 — 지연 없이 바로 서버로 (앱을 바로 닫아도 남게) */
 function syncNow(){
   if (!syncCfg.url || !syncCfg.token) return false;
-  clearTimeout(syncSeq.timer);
-  syncSeq.timer = null;
   if (syncing){ pendingSync = true; return false; }
   pendingSync = false;
   doSync({silent:true, keepalive:true});
