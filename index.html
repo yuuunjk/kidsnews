@@ -922,6 +922,7 @@ let log = loadLog();
 let syncCfg = loadSync();
 let feed = null, filter = 'all', cur = null, answers = {}, view = 'edition';
 let statRange = 'week', syncing = false, syncSeq = 0, lastSyncError = '';
+let pendingSync = false, lastAutoSync = 0;
 
 /* ---------- 루틴 앱 호환 ---------- */
 function readDone(){
@@ -966,6 +967,11 @@ function quizPairs(a){
   });
   return out;
 }
+function savedQuiz(a){
+  const key = todayKey() + '|' + a.id;
+  const r = log.reads.find(x => x && !x.deleted && (x.key === key || (x.id === a.id && x.date === todayKey())));
+  return (r && r.quiz) || null;
+}
 function recordRead(a){
   const key = todayKey() + '|' + a.id;
   const pair = quizPairs(a);
@@ -985,7 +991,7 @@ function recordRead(a){
       saveLog();
       paintReadMarks();
       if ($('statVeil').classList.contains('open')) renderStats();
-      scheduleSync();
+      syncNow();
       return true;
     }
     return false;
@@ -995,7 +1001,7 @@ function recordRead(a){
   writeDoneFromLog();
   paintReadMarks();
   if ($('statVeil').classList.contains('open')) renderStats();
-  scheduleSync();
+  syncNow();
   return true;
 }
 function paintReadMarks(){
@@ -1153,7 +1159,7 @@ $('chips').addEventListener('click', e => {
 function openArticle(id){
   const a = feed && feed.articles.find(x => x.id === id);
   if (!a) return;
-  cur = a; answers = {};
+  cur = a; restoreAnswers(a);
   const f = FIELD[a.field] || {};
   const tag = $('m-tag');
   tag.className = 'tag ' + (f.cls || '');
@@ -1210,6 +1216,50 @@ function renderQuiz(a){
       <div class="qres" data-res="${qi}"></div>
     </div>`;
   }).join('');
+  paintSavedAnswers(a);
+}
+/* 고른 답안을 정답(초록)·오답(빨강)으로 칠하고 결과 문구를 붙인다 — 방금 고른 답과 복원한 답에 같이 쓴다 */
+function paintAnswer(box, qi, oi, art){
+  const a = art || cur;
+  const q = ((a && a.quiz) || [])[qi];
+  if (!box || !q) return;
+  const ans = Number(q.ans);
+  box.querySelectorAll('.opt').forEach(b => {
+    const i = +b.dataset.oi;
+    b.disabled = true;
+    if (i === ans) b.classList.add('ok');
+    else if (i === oi) b.classList.add('no');
+  });
+  const res = box.querySelector('.qres');
+  if (!res) return;
+  const right = Number(oi) === ans;
+  res.textContent = right ? '정답이에요!' : '아쉬워요. 초록색이 정답이에요.';
+  res.classList.toggle('ok', right);
+}
+/* 저장된 기록(내 기기에서 푼 것 + 다른 기기에서 동기화된 것)에서 퀴즈 답안을 되살린다 */
+function restoreAnswers(a){
+  answers = {};
+  const saved = savedQuiz(a);
+  if (!saved) return 0;
+  const pair = quizPairs(a);
+  let n = 0;
+  ['content','word'].forEach(kind => {
+    const qi = pair[kind];
+    if (qi == null) return;
+    const s = saved[kind];
+    if (!s || s.pick == null) return;
+    const pick = Number(s.pick);
+    if (!Number.isFinite(pick)) return;
+    answers[qi] = pick; n++;
+  });
+  return n;
+}
+function paintSavedAnswers(a){
+  Object.keys(answers).forEach(k => {
+    const qi = +k;
+    const box = document.querySelector(`.quiz[data-qi="${qi}"]`);
+    if (box) paintAnswer(box, qi, answers[qi], a || cur);
+  });
 }
 function answer(qi, oi){
   if (!cur) return;
@@ -1218,16 +1268,7 @@ function answer(qi, oi){
   answers[qi] = oi;
   const box = document.querySelector(`.quiz[data-qi="${qi}"]`);
   if (!box) return;
-  box.querySelectorAll('.opt').forEach(b => {
-    const i = +b.dataset.oi;
-    b.disabled = true;
-    if (i === q.ans) b.classList.add('ok');
-    else if (i === oi) b.classList.add('no');
-  });
-  const res = box.querySelector('.qres');
-  const right = oi === q.ans;
-  res.textContent = right ? '정답이에요!' : '아쉬워요. 초록색이 정답이에요.';
-  res.classList.toggle('ok', right);
+  paintAnswer(box, qi, oi, cur);
   const total = (cur.quiz || []).length;
   if (Object.keys(answers).length >= total){
     const fresh = recordRead(cur);
@@ -1329,7 +1370,7 @@ function toggleScrap(id){
   paintScrapMarks();
   renderScrapPage();
   if ($('statVeil').classList.contains('open')) renderStats();
-  scheduleSync();
+  syncNow();
 }
 function paintScrapMarks(){
   const n = liveScraps().length;
@@ -1804,6 +1845,14 @@ function applyMerged(data){
   paintScrapMarks();
   renderScrapPage();
   if ($('statVeil').classList.contains('open')) renderStats();
+  /* 기사 창이 열려 있는 채로 다른 기기의 퀴즈 기록을 받으면 답안을 그 자리에서 되살린다 */
+  if (cur && $('veil').classList.contains('open') && !Object.keys(answers).length && restoreAnswers(cur)){
+    renderQuiz(cur);
+    const done = isRead(cur.id);
+    $('m-done').classList.toggle('show', done);
+    $('m-qnote').classList.toggle('done', done);
+    $('m-qnote').textContent = done ? '✓ 오늘 읽은 기사로 기록됐어요.' : '두 문제를 모두 풀면 오늘의 읽은 기사로 기록돼요.';
+  }
   const afterReads = log.reads.filter(r => !r.deleted).length;
   const afterScraps = liveScraps().length;
   return {reads:Math.max(0, afterReads-beforeReads), scraps:Math.max(0, afterScraps-beforeScraps)};
@@ -1832,15 +1881,19 @@ async function doSync(opts){
   if (pass) payload.passcode = pass; else payload.token = syncCfg.token;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 25000);
+  const body = JSON.stringify(payload);
+  const init = {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body,
+    signal:ctl.signal,
+    redirect:'follow',
+    cache:'no-store'
+  };
+  /* 앱을 바로 닫아도 방금 보낸 기록이 빠지지 않게 — 본문이 작을 때만 keepalive */
+  if (opts.keepalive && body.length < 60000) init.keepalive = true;
   try{
-    const res = await fetch(syncCfg.url, {
-      method:'POST',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify(payload),
-      signal:ctl.signal,
-      redirect:'follow',
-      cache:'no-store'
-    });
+    const res = await fetch(syncCfg.url, init);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     let data = null;
     try{ data = await res.json(); }catch(e){ throw new Error('서버 응답을 읽지 못했어요'); }
@@ -1880,6 +1933,11 @@ async function doSync(opts){
     clearTimeout(timer);
     syncing = false;
     paintSyncUI();
+    /* 동기화 중에 들어온 기록은 끝난 직후 한 번 더 올려 보낸다 */
+    if (pendingSync){
+      pendingSync = false;
+      doSync({silent:true, keepalive:true});
+    }
   }
 }
 function scheduleSync(){
@@ -1887,6 +1945,28 @@ function scheduleSync(){
   clearTimeout(syncSeq.timer);
   syncSeq.timer = setTimeout(() => doSync({silent:true}), 1200);
 }
+/* 퀴즈를 다 풀었을 때·스크랩할 때 — 지연 없이 바로 서버로 (앱을 바로 닫아도 남게) */
+function syncNow(){
+  if (!syncCfg.url || !syncCfg.token) return false;
+  clearTimeout(syncSeq.timer);
+  syncSeq.timer = null;
+  if (syncing){ pendingSync = true; return false; }
+  pendingSync = false;
+  doSync({silent:true, keepalive:true});
+  return true;
+}
+/* 화면으로 돌아왔을 때 — 다른 기기에서 푼 기록을 20초에 한 번 받아 온다 */
+function autoSyncBack(){
+  if (document.visibilityState === 'hidden') return;
+  if (!syncCfg.url || !syncCfg.token) return;
+  const now = Date.now();
+  if (now - lastAutoSync < 20000) return;
+  lastAutoSync = now;
+  if (syncing){ pendingSync = true; return; }
+  doSync({silent:true});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoSyncBack(); });
+window.addEventListener('focus', () => autoSyncBack());
 $('syncGo').addEventListener('click', async () => {
   const url = $('syncUrlIn').value.trim();
   const pass = $('syncPassIn').value;
@@ -1963,7 +2043,10 @@ if ('serviceWorker' in navigator){
     feed = await r.json();
     if (!feed.articles || !feed.articles.length) throw new Error('기사가 없어요');
     render();
-    if (syncCfg.url && syncCfg.token) doSync({silent:true, showError:false});
+    if (syncCfg.url && syncCfg.token){
+      lastAutoSync = Date.now();
+      doSync({silent:true, showError:false});
+    }
   }catch(e){
     $('lead').innerHTML = `<div class="lcol" style="grid-column:1/-1;padding:40px 0;text-align:center;color:var(--ink-2)">
       <div style="font-size:28px;margin-bottom:8px">📭</div>
