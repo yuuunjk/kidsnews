@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-오늘의 신문 — 무료 뉴스 수집기 (v1.0.0)
+오늘의 신문 — 무료 뉴스 수집기 (v1.1.0)
 
 검증된 공개 RSS 피드에서 기사를 모아
   · 금칙어 필터 (아이에게 부적절한 사건·사고·정치·전쟁 기사 제외)
@@ -10,10 +10,11 @@
 으로 골라 data/feed.json 을 만든다.
 
 GEMINI_API_KEY 가 있으면 gemini-2.5-flash 로 어린이 눈높이
-3줄 요약 · 왜 그럴까 · 낱말 풀이 · 1분 퀴즈 2문제를 만든다.
+4문단 장문 본문(약 830~980자) · 왜 그럴까 · 낱말 풀이 · 1분 퀴즈 2문제를 만든다.
+NASA image-article·APOD 같은 2~3줄 단신은 필독 기사에서 빼고 `shorts`(사진·짧은 뉴스)로 보낸다.
 키가 없으면:
-  · 이미 feed.json 에 편집된 내용이 있는 기사(같은 링크)는 그 내용을 그대로 살리고
-  · 새 기사는 피드 요약문으로 3줄 요약만 만들고 퀴즈는 비워 둔다(앱이 안전하게 처리).
+  · 이미 feed.json 에 편집된 내용이 있는 기사(같은 링크)는 body·why·words·quiz 를 그대로 살리고
+  · 새 기사는 피드 요약문으로 body 한두 문단만 만들고 퀴즈는 비워 둔다(앱이 안전하게 처리).
 
 사용:
   python scripts/fetch_news.py                 # data/feed.json 갱신
@@ -127,6 +128,41 @@ def entry_image(entry):
     return ""
 
 
+def is_short_item(item):
+    """NASA image-article·APOD처럼 사진 한 장과 2~3줄로 끝나는 단신인지."""
+    link = normalize_link(item.get("link", ""))
+    title = (item.get("title") or "").lower()
+    if item.get("source") == "NASA":
+        if "/image-article/" in link or "/apod-" in link or title.startswith("apod:"):
+            return True
+    return False
+
+
+OG_CACHE = {}
+
+
+def og_image(url: str) -> str:
+    """원문 페이지의 og:image — NASA 공개 이미지 단신 썸네일용. 실패하면 빈 값."""
+    url = (url or "").strip()
+    if not url:
+        return ""
+    if url in OG_CACHE:
+        return OG_CACHE[url]
+    image = ""
+    try:
+        response = requests.get(url, headers=UA, timeout=20)
+        response.raise_for_status()
+        match = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', response.text)
+        if not match:
+            match = re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', response.text)
+        if match:
+            image = html.unescape(match.group(1)).strip()
+    except Exception:
+        image = ""
+    OG_CACHE[url] = image
+    return image
+
+
 def fetch_feed(url: str):
     last_error = None
     for attempt in range(3):
@@ -184,22 +220,23 @@ def fallback_editorial(title: str, description: str, english: bool):
 # Gemini (무료 등급, 키가 있을 때만)
 # ---------------------------------------------------------------------------
 PROMPT = """너는 초등학교 6학년(만 11~12세)이 매일 아침 읽는 어린이 신문의 편집장이다.
-아래 기사 제목과 요약을 바탕으로, 아이가 혼자 읽어도 이해되는 한국어 기사 해설을 JSON으로 만들어라.
+아래 기사 제목과 요약을 바탕으로, 아이가 혼자 읽어도 이해되는 한국어 장문 기사를 JSON으로 만들어라.
 
 규칙:
 - 사실만 쓴다. 원문에 없는 내용을 지어내지 않는다. 숫자·이름·날짜는 원문 그대로.
 - 무섭거나 자극적인 표현, 정치·전쟁·사건사고 이야기는 쓰지 않는다.
 - 쉬운 말로 쓰되 유아 말투는 쓰지 않는다. 문장은 짧게.
-- sum 은 정확히 3문장.
+- body 는 정확히 4문단이고, 공백을 포함해 830~980자로 쓴다(어린이동아일보 한 편 분량, 읽는 데 3~4분).
+  첫 문단은 장면이나 궁금증으로 시작하고, 마지막 문단은 아이가 생각해 볼 거리로 끝낸다.
 - why 는 2~3문장으로 '왜 그럴까?'를 풀어 준다.
-- words 는 기사에 나온 어려운 낱말 3개와 쉬운 뜻.
+- words 는 기사에 나온 어려운 낱말 3~4개와 쉬운 뜻.
 - quiz 는 2문제: kind="content"는 기사 내용 확인, kind="word"는 낱말 뜻 확인.
   각 문제는 보기 3개, 정답 index(0~2).
 - 제목은 아이가 읽기 좋게 40자 안에서 다시 쓴다.
 - JSON 외의 말은 출력하지 않는다.
 
 형식:
-{"title":"...", "deck":"한 줄 소개", "sum":["...","...","..."], "why":"...",
+{"title":"...", "deck":"한 줄 소개", "body":["1문단","2문단","3문단","4문단"], "why":"...",
  "words":[{"w":"낱말","d":"뜻"},{"w":"...","d":"..."},{"w":"...","d":"..."}],
  "quiz":[{"kind":"content","q":"...","opts":["...","...","..."],"ans":0},
          {"kind":"word","q":"...","opts":["...","...","..."],"ans":0}]}
@@ -229,10 +266,14 @@ def gemini_editorial(article):
         text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
         text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
         data = json.loads(text)
-        if not (isinstance(data.get("sum"), list) and len(data["sum"]) >= 1):
+        body = data.get("body")
+        if not (isinstance(body, list) and len(body) >= 1):
             return None
-        data["sum"] = [clean_text(x) for x in data["sum"]][:3]
-        data.setdefault("deck", data["sum"][0] if data["sum"] else "")
+        data["body"] = [clean_text(x) for x in body if clean_text(x)]
+        if len(data["body"]) < 4:
+            return None
+        data.setdefault("deck", data["body"][0][:120] if data["body"] else "")
+        data.pop("sum", None)
         data.setdefault("why", "")
         data.setdefault("words", [])
         data.setdefault("quiz", [])
@@ -291,15 +332,19 @@ def collect(edited_links=None, prefer_fresh=False):
             kept += 1
         status.append((source, url, "OK", len(parsed.entries), f"{kept}건 후보"))
 
+    # NASA image-article·APOD 같은 사진 단신은 필독 기사에서 빼고 shorts 로 보낸다.
+    shorts_pool = [c for c in candidates if is_short_item(c)]
+    main_candidates = [c for c in candidates if not is_short_item(c)]
+
     # 편집본이 이미 있는 기사는 새 기사보다 먼저 고른다(품질 유지).
     # Gemini 로 새로 편집할 수 있을 때는 최신 기사를 먼저 본다.
     if prefer_fresh:
-        candidates.sort(key=lambda c: c["age"])
+        main_candidates.sort(key=lambda c: c["age"])
     else:
-        candidates.sort(key=lambda c: (0 if normalize_link(c["link"]) in edited_links else 1, c["age"]))
+        main_candidates.sort(key=lambda c: (0 if normalize_link(c["link"]) in edited_links else 1, c["age"]))
 
     picked, counts = [], {f: 0 for f in FIELD_CAP}
-    for item in candidates:
+    for item in main_candidates:
         field = item["field"]
         if counts[field] >= FIELD_CAP[field]:
             continue
@@ -308,17 +353,21 @@ def collect(edited_links=None, prefer_fresh=False):
         picked.append(item)
         counts[field] += 1
 
-    # 1면: 편집본이 있고 사진이 있는 과학 기사 → 사진 있는 NASA → 첫 과학 기사
-    lead = next((i for i in picked if i["field"] == "sci" and i["image"]
+    # 1면: 스포츠를 뺀 4분야(sci·eco·world·think)에서만. 편집본·사진이 있는 기사를 우선.
+    pool = ["sci", "eco", "world", "think"]
+    lead = next((i for i in picked if i["field"] in pool and i["image"]
                  and normalize_link(i["link"]) in edited_links), None)
     if lead is None:
-        lead = next((i for i in picked if i["source"] == "NASA" and i["image"]), None)
+        lead = next((i for i in picked if i["field"] in pool and i["image"]), None)
     if lead is None:
-        lead = next((i for i in picked if i["field"] == "sci"), picked[0] if picked else None)
+        lead = next((i for i in picked if i["field"] in pool), None)
+    if lead is None:
+        lead = picked[0] if picked else None
     if lead is not None:
         picked.remove(lead)
         picked.insert(0, lead)
-    return picked, lead, status
+    shorts_pool.sort(key=lambda c: c["age"])
+    return picked, lead, status, shorts_pool
 
 
 def load_existing(path):
@@ -330,14 +379,62 @@ def load_existing(path):
         return {}
 
 
+def load_existing_shorts(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+        shorts = data.get("shorts")
+        return shorts if isinstance(shorts, list) else []
+    except Exception:
+        return []
+
+
 def normalize_link(link: str) -> str:
     return re.sub(r"[?#].*$", "", (link or "").strip()).rstrip("/")
 
 
-EDITORIAL_KEYS = ("title", "deck", "sum", "why", "words", "quiz", "image", "imageCredit", "len", "sourceDate")
+EDITORIAL_KEYS = ("title", "deck", "body", "sum", "why", "words", "quiz", "image", "imageCredit", "len", "chars", "sourceDate")
 
 
-def build_feed(picked, lead, existing, use_gemini):
+def build_shorts(pool, existing_shorts):
+    """NASA 오늘의 사진·APOD 같은 단신을 사진·짧은 뉴스 카드로 만든다."""
+    by_link = {normalize_link(s.get("link", "")): s for s in (existing_shorts or []) if s.get("link")}
+    out = []
+    for item in pool[:3]:
+        key = normalize_link(item["link"])
+        old = by_link.get(key)
+        if old:
+            short = dict(old)
+            short["sourceDate"] = old.get("sourceDate") or f"{item['published'].month}월 {item['published'].day}일"
+            out.append(short)
+            continue
+        title = item["title"]
+        title = re.sub(r"^APOD:\s*\d{4}\s+\w+\s+\d+[:\s-]*", "", title, flags=re.I).strip() or title
+        description = item["description"]
+        if item["english"]:
+            title = translate(title)
+            description = translate(description)
+        lines = sentences(description)[:2] or [clean_text(description) or title]
+        image = item.get("image") or og_image(item["link"])
+        out.append({
+            "id": f"s{len(out) + 1}",
+            "kind": "사진" if image else "단신",
+            "source": item["source"],
+            "sourceDate": f"{item['published'].month}월 {item['published'].day}일",
+            "title": title[:70],
+            "lines": [line[:180] for line in lines],
+            "img": image,
+            "imageCredit": f"사진 {item['source']}" if image else "",
+            "link": item["link"],
+        })
+    if not out and existing_shorts:
+        out = list(existing_shorts)[:3]
+    for i, short in enumerate(out, start=1):
+        short["id"] = f"s{i}"
+    return out
+
+
+def build_feed(picked, lead, existing, use_gemini, shorts_pool=None, existing_shorts=None):
     today = datetime.now(KST)
     articles = []
     for index, item in enumerate(picked, start=1):
@@ -345,7 +442,7 @@ def build_feed(picked, lead, existing, use_gemini):
         old = existing.get(key)
         editorial = None
         source_date = f"{item['published'].month}월 {item['published'].day}일"
-        if old and old.get("sum"):
+        if old and (old.get("body") or old.get("sum")):
             editorial = {k: old[k] for k in EDITORIAL_KEYS if k in old}
         elif use_gemini:
             editorial = gemini_editorial(item)
@@ -361,21 +458,32 @@ def build_feed(picked, lead, existing, use_gemini):
         if not old and not re.search(r"[가-힣]", editorial.get("deck", "")):
             editorial["deck"] = translate(editorial.get("deck") or item["description"])
 
+        body = editorial.get("body") or []
+        if not body and editorial.get("sum"):
+            body = list(editorial["sum"])
+        if not body:
+            fallback = fallback_editorial(item["title"], item["description"], item["english"])
+            body = list(fallback.get("sum") or [item["title"]])
+        body = [p for p in body if p]
+        chars = sum(len(p) for p in body)
         article = {
             "id": f"a{index}",
             "field": item["field"],
             "tag": FIELD_NAME[item["field"]],
             "source": item["source"],
             "sourceDate": editorial.get("sourceDate") or source_date,
-            "len": editorial.get("len") or "2분",
+            "len": "4분" if chars >= 880 else "3분",
+            "chars": chars,
             "title": title,
-            "deck": editorial.get("deck") or (editorial.get("sum") or [""])[0],
-            "sum": editorial.get("sum") or [],
+            "deck": editorial.get("deck") or (body[0][:120] if body else ""),
+            "body": body,
             "why": editorial.get("why", ""),
             "words": editorial.get("words", []),
             "quiz": editorial.get("quiz", []),
             "link": item["link"],
         }
+        if len(body) < 4 and editorial.get("sum"):
+            article["sum"] = editorial["sum"]
         image = editorial.get("image") or (item["image"] if item["source"] == "NASA" else "")
         if image:
             article["image"] = image
@@ -390,13 +498,14 @@ def build_feed(picked, lead, existing, use_gemini):
                 break
 
     return {
-        "version": "1.0.0",
+        "version": "1.1.0",
         "date": today.strftime("%Y-%m-%d"),
         "generatedAt": today.isoformat(timespec="seconds"),
         "edition": today.timetuple().tm_yday,
         "greeting": f"{today.month}월 {today.day}일, 오늘은 어떤 이야기가 궁금한가요?",
         "leadId": lead_id,
         "articles": articles,
+        "shorts": build_shorts(shorts_pool or [], (existing_shorts or [])),
     }
 
 
@@ -409,15 +518,15 @@ def main():
     print("오늘의 신문 — 뉴스 수집 시작")
     existing = load_existing(args.out)
     use_gemini = bool(os.environ.get("GEMINI_API_KEY", "").strip())
-    picked, lead, status = collect(set(existing.keys()), prefer_fresh=use_gemini)
+    picked, lead, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini)
 
     print("\n소스별 상태")
     for source, url, state, total, note in status:
         print(f"  [{state}] {source:<24} {total:>3}건  {note}")
 
     print(f"\n편집 모드: {'Gemini ' + 'gemini-2.5-flash' if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
-    feed = build_feed(picked, lead, existing, use_gemini)
-    print(f"선별: {len(feed['articles'])}건 · 1면 {feed['leadId']}")
+    feed = build_feed(picked, lead, existing, use_gemini, shorts_pool, load_existing_shorts(args.out))
+    print(f"선별: 필독 {len(feed['articles'])}건 · 사진·단신 {len(feed['shorts'])}건 · 1면 {feed['leadId']}")
 
     if args.dry_run:
         print(json.dumps(feed, ensure_ascii=False, indent=1)[:2000])
