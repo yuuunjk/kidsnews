@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+오늘의 신문 — 무료 뉴스 수집기 (v1.0.0)
+
+검증된 공개 RSS 피드에서 기사를 모아
+  · 금칙어 필터 (아이에게 부적절한 사건·사고·정치·전쟁 기사 제외)
+  · 분야별 상한 (과학 2 · 경제 2 · 세상 2 · 스포츠 1 · 생각 1, 하루 최대 8건)
+  · 최근 96시간 안의 기사만
+으로 골라 data/feed.json 을 만든다.
+
+GEMINI_API_KEY 가 있으면 gemini-2.5-flash 로 어린이 눈높이
+3줄 요약 · 왜 그럴까 · 낱말 풀이 · 1분 퀴즈 2문제를 만든다.
+키가 없으면:
+  · 이미 feed.json 에 편집된 내용이 있는 기사(같은 링크)는 그 내용을 그대로 살리고
+  · 새 기사는 피드 요약문으로 3줄 요약만 만들고 퀴즈는 비워 둔다(앱이 안전하게 처리).
+
+사용:
+  python scripts/fetch_news.py                 # data/feed.json 갱신
+  python scripts/fetch_news.py --dry-run       # 파일을 쓰지 않고 결과만 출력
+"""
+import argparse
+import html
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+
+import feedparser
+import requests
+
+KST = timezone(timedelta(hours=9))
+UA = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                   "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+}
+
+# ---------------------------------------------------------------------------
+# 검증된 피드 (work/kids-news-mock/research/sources.md, 2026-12-06 실측)
+# ---------------------------------------------------------------------------
+FEEDS = [
+    ("sci",   "동아일보", "https://rss.donga.com/science.xml"),
+    ("sci",   "NASA", "https://www.nasa.gov/feed/"),
+    ("sci",   "Science News Explores", "https://www.snexplores.org/feed"),
+    ("sci",   "헬로디디", "https://www.hellodd.com/rss/allArticle.xml"),
+    ("eco",   "동아일보", "https://rss.donga.com/economy.xml"),
+    ("eco",   "매일경제", "https://www.mk.co.kr/rss/30000001/"),
+    ("world", "동아일보", "https://rss.donga.com/international.xml"),
+    ("world", "동아일보", "https://rss.donga.com/culture.xml"),
+    ("world", "BBC Newsround", "https://feeds.bbci.co.uk/newsround/rss.xml"),
+    ("world", "BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+    ("sport", "동아일보", "https://rss.donga.com/sports.xml"),
+    ("sport", "BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml"),
+    ("think", "TIME for Kids", "https://www.timeforkids.com/feed/"),
+    ("think", "The Conversation", "https://theconversation.com/global/articles.atom"),
+    ("think", "News for Kids", "https://newsforkids.net/feed/"),
+]
+
+# 아이에게 보여 주지 않을 말 — 제목에 하나라도 있으면 버린다
+BANNED = [
+    "사망", "숨져", "숨졌", "부상", "살해", "피살", "총살", "총격", "난사", "흉기",
+    "시신", "사체", "검찰", "경찰", "재판", "구속", "기소", "마약", "음주", "과음",
+    "술자리", "도박", "성폭력", "성추행", "선거", "정치", "탄핵", "전쟁", "공습",
+    "드론", "미사일", "폭격", "사고", "화재", "폭행", "협박", "자살", "실종", "논란",
+    "비리", "부패", "개인정보 유출", "유출", "시위", "테러", "감옥", "형량", "무죄",
+    "유죄", "고소", "소송", "파산", "해고", "사기", "횡령",
+    # 영문
+    "killed", "dead", "death", "murder", "shooting", "attack", "war ", "missile",
+    "prison", "trial", "guilty", "abuse", "crash", "fire ", "protest", "election",
+]
+
+FIELD_CAP = {"sci": 2, "eco": 2, "world": 2, "sport": 1, "think": 1}
+MAX_TOTAL = 8
+WINDOW_HOURS = 96
+
+FIELD_NAME = {"sci": "과학·우주", "eco": "생활·경제", "world": "세상·문화",
+              "sport": "스포츠", "think": "생각거리"}
+
+
+# ---------------------------------------------------------------------------
+# 도우미
+# ---------------------------------------------------------------------------
+def clean_text(raw: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", raw or "")
+    text = html.unescape(text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def sentences(text: str):
+    text = clean_text(text)
+    parts = re.split(r"(?<=[.!?。])\s+", text)
+    return [p.strip() for p in parts if len(p.strip()) > 8]
+
+
+def entry_time(entry):
+    for key in ("published_parsed", "updated_parsed"):
+        value = entry.get(key)
+        if value:
+            try:
+                return datetime(*value[:6], tzinfo=timezone.utc)
+            except Exception:
+                pass
+    raw = entry.get("published") or entry.get("updated")
+    if raw:
+        try:
+            return parsedate_to_datetime(raw).astimezone(timezone.utc)
+        except Exception:
+            pass
+    return None
+
+
+def entry_image(entry):
+    value = ""
+    for content in entry.get("content", []) or []:
+        value = content.get("value", "") or ""
+        if value:
+            break
+    match = re.search(r'<img[^>]+src="([^"]+)"', value)
+    if match:
+        return html.unescape(match.group(1))
+    for thumb in entry.get("media_thumbnail", []) or []:
+        if thumb.get("url"):
+            return thumb["url"]
+    return ""
+
+
+def fetch_feed(url: str):
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = requests.get(url, headers=UA, timeout=25)
+            response.raise_for_status()
+            return feedparser.parse(response.content), None
+        except Exception as exc:  # noqa: BLE001
+            last_error = f"{type(exc).__name__}: {exc}"
+            time.sleep(1.5 * (attempt + 1))
+    return None, last_error
+
+
+def translate(text: str) -> str:
+    """영문 → 한국어 (무료 공개 엔드포인트, 실패하면 원문)."""
+    text = clean_text(text)[:1200]
+    if not text:
+        return ""
+    try:
+        response = requests.get(
+            "https://clients5.google.com/translate_a/t",
+            params={"client": "dict-chrome-ex", "sl": "en", "tl": "ko", "q": text},
+            headers=UA, timeout=20,
+        )
+        data = response.json()
+        if isinstance(data, dict):
+            return clean_text(data.get("sentences", [{}])[0].get("trans", "")) or text
+        if isinstance(data, list):
+            if data and isinstance(data[0], list):
+                return clean_text(" ".join(str(x[0]) for x in data if x)) or text
+            return clean_text(" ".join(str(x) for x in data if isinstance(x, str))) or text
+    except Exception:
+        pass
+    try:
+        response = requests.get(
+            "https://api.mymemory.translated.net/get",
+            params={"q": text[:500], "langpair": "en|ko"},
+            headers=UA, timeout=20,
+        )
+        return clean_text(response.json()["responseData"]["translatedText"]) or text
+    except Exception:
+        return text
+
+
+def fallback_editorial(title: str, description: str, english: bool):
+    """AI 없이 만들 수 있는 최소 편집 — 3줄 요약만."""
+    body = translate(description) if english and description else description
+    lines = sentences(body)[:3]
+    if not lines:
+        lines = [clean_text(title)]
+    return {"sum": lines, "why": "", "words": [], "quiz": [], "deck": lines[0] if lines else ""}
+
+
+# ---------------------------------------------------------------------------
+# Gemini (무료 등급, 키가 있을 때만)
+# ---------------------------------------------------------------------------
+PROMPT = """너는 초등학교 6학년(만 11~12세)이 매일 아침 읽는 어린이 신문의 편집장이다.
+아래 기사 제목과 요약을 바탕으로, 아이가 혼자 읽어도 이해되는 한국어 기사 해설을 JSON으로 만들어라.
+
+규칙:
+- 사실만 쓴다. 원문에 없는 내용을 지어내지 않는다. 숫자·이름·날짜는 원문 그대로.
+- 무섭거나 자극적인 표현, 정치·전쟁·사건사고 이야기는 쓰지 않는다.
+- 쉬운 말로 쓰되 유아 말투는 쓰지 않는다. 문장은 짧게.
+- sum 은 정확히 3문장.
+- why 는 2~3문장으로 '왜 그럴까?'를 풀어 준다.
+- words 는 기사에 나온 어려운 낱말 3개와 쉬운 뜻.
+- quiz 는 2문제: kind="content"는 기사 내용 확인, kind="word"는 낱말 뜻 확인.
+  각 문제는 보기 3개, 정답 index(0~2).
+- 제목은 아이가 읽기 좋게 40자 안에서 다시 쓴다.
+- JSON 외의 말은 출력하지 않는다.
+
+형식:
+{"title":"...", "deck":"한 줄 소개", "sum":["...","...","..."], "why":"...",
+ "words":[{"w":"낱말","d":"뜻"},{"w":"...","d":"..."},{"w":"...","d":"..."}],
+ "quiz":[{"kind":"content","q":"...","opts":["...","...","..."],"ans":0},
+         {"kind":"word","q":"...","opts":["...","...","..."],"ans":0}]}
+
+기사:
+제목: {title}
+요약: {description}
+출처: {source}
+"""
+
+
+def gemini_editorial(article):
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        return None
+    url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+           "gemini-2.5-flash:generateContent")
+    prompt = PROMPT.format(title=article["title"], description=article["description"][:1500],
+                           source=article["source"])
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json"},
+    }
+    try:
+        response = requests.post(url, params={"key": key}, json=payload, timeout=90)
+        response.raise_for_status()
+        text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+        text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+        data = json.loads(text)
+        if not (isinstance(data.get("sum"), list) and len(data["sum"]) >= 1):
+            return None
+        data["sum"] = [clean_text(x) for x in data["sum"]][:3]
+        data.setdefault("deck", data["sum"][0] if data["sum"] else "")
+        data.setdefault("why", "")
+        data.setdefault("words", [])
+        data.setdefault("quiz", [])
+        return data
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! Gemini 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return None
+
+
+# ---------------------------------------------------------------------------
+# 수집
+# ---------------------------------------------------------------------------
+def collect(edited_links=None, prefer_fresh=False):
+    edited_links = edited_links or set()
+    now = datetime.now(timezone.utc)
+    seen_titles, seen_links = set(), set()
+    candidates = []
+    status = []
+
+    for field, source, url in FEEDS:
+        parsed, error = fetch_feed(url)
+        if parsed is None:
+            status.append((source, url, "FAIL", 0, error))
+            continue
+        kept = 0
+        for entry in parsed.entries:
+            title = clean_text(entry.get("title", ""))
+            if not title:
+                continue
+            description = clean_text(entry.get("summary", entry.get("description", "")))
+            lowered = title.lower()
+            if any(bad.lower() in lowered for bad in BANNED):
+                continue
+            published = entry_time(entry)
+            age_hours = (now - published).total_seconds() / 3600 if published else 999
+            if age_hours > WINDOW_HOURS or age_hours < -6:
+                continue
+            link = (entry.get("link") or "").strip()
+            key_title = re.sub(r"[^0-9a-z가-힣]", "", lowered)[:40]
+            if key_title in seen_titles or (link and link in seen_links):
+                continue
+            seen_titles.add(key_title)
+            if link:
+                seen_links.add(link)
+            candidates.append({
+                "field": field,
+                "source": source,
+                "title": title,
+                "description": description,
+                "link": link,
+                "age": age_hours,
+                "published": published.astimezone(KST) if published else now.astimezone(KST),
+                "image": entry_image(entry),
+                "english": not re.search(r"[가-힣]", title),
+            })
+            kept += 1
+        status.append((source, url, "OK", len(parsed.entries), f"{kept}건 후보"))
+
+    # 편집본이 이미 있는 기사는 새 기사보다 먼저 고른다(품질 유지).
+    # Gemini 로 새로 편집할 수 있을 때는 최신 기사를 먼저 본다.
+    if prefer_fresh:
+        candidates.sort(key=lambda c: c["age"])
+    else:
+        candidates.sort(key=lambda c: (0 if normalize_link(c["link"]) in edited_links else 1, c["age"]))
+
+    picked, counts = [], {f: 0 for f in FIELD_CAP}
+    for item in candidates:
+        field = item["field"]
+        if counts[field] >= FIELD_CAP[field]:
+            continue
+        if len(picked) >= MAX_TOTAL:
+            break
+        picked.append(item)
+        counts[field] += 1
+
+    # 1면: 편집본이 있고 사진이 있는 과학 기사 → 사진 있는 NASA → 첫 과학 기사
+    lead = next((i for i in picked if i["field"] == "sci" and i["image"]
+                 and normalize_link(i["link"]) in edited_links), None)
+    if lead is None:
+        lead = next((i for i in picked if i["source"] == "NASA" and i["image"]), None)
+    if lead is None:
+        lead = next((i for i in picked if i["field"] == "sci"), picked[0] if picked else None)
+    if lead is not None:
+        picked.remove(lead)
+        picked.insert(0, lead)
+    return picked, lead, status
+
+
+def load_existing(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+        return {normalize_link(a.get("link", "")): a for a in data.get("articles", []) if a.get("link")}
+    except Exception:
+        return {}
+
+
+def normalize_link(link: str) -> str:
+    return re.sub(r"[?#].*$", "", (link or "").strip()).rstrip("/")
+
+
+EDITORIAL_KEYS = ("title", "deck", "sum", "why", "words", "quiz", "image", "imageCredit", "len", "sourceDate")
+
+
+def build_feed(picked, lead, existing, use_gemini):
+    today = datetime.now(KST)
+    articles = []
+    for index, item in enumerate(picked, start=1):
+        key = normalize_link(item["link"])
+        old = existing.get(key)
+        editorial = None
+        source_date = f"{item['published'].month}월 {item['published'].day}일"
+        if old and old.get("sum"):
+            editorial = {k: old[k] for k in EDITORIAL_KEYS if k in old}
+        elif use_gemini:
+            editorial = gemini_editorial(item)
+        if editorial is None:
+            editorial = fallback_editorial(item["title"], item["description"], item["english"])
+        elif not old and item["english"]:
+            # AI가 영어 기사를 한국어로 다시 썼으므로 제목·소개도 한국어 결과를 쓴다
+            pass
+
+        title = editorial.get("title") or item["title"]
+        if not old and not re.search(r"[가-힣]", title):
+            title = translate(item["title"])
+        if not old and not re.search(r"[가-힣]", editorial.get("deck", "")):
+            editorial["deck"] = translate(editorial.get("deck") or item["description"])
+
+        article = {
+            "id": f"a{index}",
+            "field": item["field"],
+            "tag": FIELD_NAME[item["field"]],
+            "source": item["source"],
+            "sourceDate": editorial.get("sourceDate") or source_date,
+            "len": editorial.get("len") or "2분",
+            "title": title,
+            "deck": editorial.get("deck") or (editorial.get("sum") or [""])[0],
+            "sum": editorial.get("sum") or [],
+            "why": editorial.get("why", ""),
+            "words": editorial.get("words", []),
+            "quiz": editorial.get("quiz", []),
+            "link": item["link"],
+        }
+        image = editorial.get("image") or (item["image"] if item["source"] == "NASA" else "")
+        if image:
+            article["image"] = image
+            article["imageCredit"] = editorial.get("imageCredit") or f"사진 {item['source']}"
+        articles.append(article)
+
+    lead_id = "a1"
+    if lead:
+        for article in articles:
+            if normalize_link(article["link"]) == normalize_link(lead["link"]):
+                lead_id = article["id"]
+                break
+
+    return {
+        "version": "1.0.0",
+        "date": today.strftime("%Y-%m-%d"),
+        "generatedAt": today.isoformat(timespec="seconds"),
+        "edition": today.timetuple().tm_yday,
+        "greeting": f"{today.month}월 {today.day}일, 오늘은 어떤 이야기가 궁금한가요?",
+        "leadId": lead_id,
+        "articles": articles,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default="data/feed.json")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+
+    print("오늘의 신문 — 뉴스 수집 시작")
+    existing = load_existing(args.out)
+    use_gemini = bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    picked, lead, status = collect(set(existing.keys()), prefer_fresh=use_gemini)
+
+    print("\n소스별 상태")
+    for source, url, state, total, note in status:
+        print(f"  [{state}] {source:<24} {total:>3}건  {note}")
+
+    print(f"\n편집 모드: {'Gemini ' + 'gemini-2.5-flash' if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
+    feed = build_feed(picked, lead, existing, use_gemini)
+    print(f"선별: {len(feed['articles'])}건 · 1면 {feed['leadId']}")
+
+    if args.dry_run:
+        print(json.dumps(feed, ensure_ascii=False, indent=1)[:2000])
+        return
+    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
+    with open(args.out, "w", encoding="utf-8") as handle:
+        json.dump(feed, handle, ensure_ascii=False, indent=1)
+        handle.write("\n")
+    print(f"저장: {args.out}")
+
+
+if __name__ == "__main__":
+    main()

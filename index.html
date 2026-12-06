@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 신문 — 루카의 어린이 신문</title>
+<meta name="description" content="매일 아침, 루카가 읽는 어린이 신문. 3줄 요약·낱말 풀이·1분 퀴즈까지.">
+<meta name="theme-color" content="#FAF6EC">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23FAF6EC'/><text x='50' y='70' font-size='56' text-anchor='middle'>📰</text></svg>">
+<style>
+@font-face{font-family:'ChosunIlboMyungjo';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff') format('woff');font-weight:normal;font-display:swap}
+@font-face{font-family:'Pretendard';src:url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/woff2/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+:root{
+  --paper:#FAF6EC;
+  --paper-2:#F4EEE1;
+  --ink:#211D18;
+  --ink-2:#57503f;
+  --muted:#948A79;
+  --line:#DFD5C2;
+  --line-soft:#E9E1D1;
+  --sci:#2E5F8C;
+  --eco:#9A6A1F;
+  --world:#6C4E7C;
+  --sport:#2F6B4F;
+  --think:#A7442E;
+  --green:#2F6B4F;
+  --serif:'ChosunIlboMyungjo','Nanum Myeongjo','Noto Serif KR',serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;
+  -webkit-font-smoothing:antialiased;
+  word-break:keep-all;overflow-wrap:break-word;
+}
+button{font-family:inherit}
+.wrap{max-width:1368px;margin:0 auto;padding:0 44px}
+
+/* ---------- 지면 상단 ---------- */
+.topline{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  height:32px;font-size:11px;letter-spacing:.06em;color:var(--ink-2);
+  border-bottom:1px solid var(--line);
+}
+.topline .mid{text-align:center;font-weight:600;color:var(--ink)}
+.topline .right{text-align:right}
+
+.masthead{padding:10px 0 0}
+.brandrow{display:flex;align-items:center;justify-content:center;gap:16px;padding:9px 0 8px}
+.brand{
+  font-family:var(--serif);font-weight:400;font-size:46px;line-height:1;
+  letter-spacing:-.045em;margin:0;
+}
+.masthead .rule-t{border-top:1px solid var(--ink)}
+.masthead .rule-d{border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);height:4px}
+.subline{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
+  height:30px;font-size:12px;color:var(--ink-2);
+}
+.subline .weather{display:flex;align-items:center;gap:7px}
+.subline .weather b{font-weight:600;color:var(--ink)}
+.subline .greet{font-family:var(--serif);font-size:13.5px;color:var(--ink);text-align:center;letter-spacing:-.01em}
+.subline .right{text-align:right;color:var(--muted)}
+.subline .right.done{color:var(--green);font-weight:700}
+
+/* ---------- 분야 칩 ---------- */
+.chips{display:flex;align-items:center;gap:8px;padding:10px 0 10px;border-bottom:1px solid var(--line)}
+.chip{
+  appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink-2);
+  font-size:12.5px;font-weight:500;line-height:1;
+  padding:7px 12px 8px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.chip .e{font-size:12px;margin-right:5px}
+.chip:hover{border-color:#C9BCA4}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#FBF7EC;font-weight:600}
+.chips .count{margin-left:auto;font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+
+/* ---------- 1면 ---------- */
+.lead{
+  display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:40px;
+  padding:15px 0 15px;border-bottom:1px solid var(--ink);
+}
+.lead .lcol{display:flex;flex-direction:column;min-width:0}
+.lead .badge{
+  display:inline-flex;align-items:center;gap:5px;align-self:flex-start;
+  background:var(--ink);color:#FBF7EC;border-radius:3px;
+  font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:4px 9px 5px;margin-bottom:9px;
+}
+.tag{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11.5px;font-weight:600;letter-spacing:.05em;
+}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;display:block}
+.t-sci{color:var(--sci)} .t-eco{color:var(--eco)} .t-world{color:var(--world)}
+.t-sport{color:var(--sport)} .t-think{color:var(--think)}
+
+.lead h2{
+  font-family:var(--serif);font-weight:400;font-size:35px;line-height:1.26;
+  letter-spacing:-.035em;margin:11px 0 0;max-width:700px;text-wrap:balance;
+}
+.lead .deck{
+  font-size:14.5px;line-height:1.62;color:var(--ink-2);margin:11px 0 0;max-width:38em;text-wrap:balance;
+}
+.leadwords{display:flex;align-items:center;gap:6px;margin-top:14px;flex-wrap:wrap}
+.leadwords .lw-lab{font-size:10.5px;letter-spacing:.06em;color:var(--muted);margin-right:3px}
+.leadwords .lw{font-size:11px;color:var(--ink-2);border:1px solid var(--line);border-radius:4px;padding:3px 7px 4px}
+.lead .srcrow{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:14px;font-size:11.5px;color:var(--muted);letter-spacing:.03em}
+.lead .srcrow .dot{width:3px;height:3px;border-radius:50%;background:var(--line);display:block}
+.lead .openlead{
+  margin-left:auto;font-size:12px;font-weight:600;color:var(--ink);
+  background:transparent;border:0;border-bottom:1px solid var(--ink);padding:0 0 3px;cursor:pointer;
+}
+.lead figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.lead .photo{width:100%;height:196px;object-fit:cover;object-position:center 35%;display:block;background:var(--paper-2);filter:saturate(.94)}
+.lead figcaption{font-size:10.5px;color:var(--muted);text-align:right;letter-spacing:.02em}
+.lead .readflag{font-size:11px;font-weight:700;color:var(--green);margin-left:2px;display:none}
+.lead.read .readflag{display:inline}
+
+/* ---------- 기사 카드 ---------- */
+.grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  border-bottom:1px solid var(--ink);
+}
+.card{
+  display:flex;flex-direction:column;
+  padding:14px 24px 12px;min-height:176px;text-align:left;
+  background:transparent;border:0;border-right:1px solid var(--line-soft);
+  border-bottom:1px solid var(--line-soft);color:inherit;cursor:pointer;
+  position:relative;transition:background .16s;
+}
+.card:nth-child(3n){border-right:0}
+.card:nth-last-child(-n+3){border-bottom:0}
+.card:hover{background:rgba(255,255,255,.5)}
+.card .top{display:flex;align-items:center;gap:8px;height:16px}
+.card .top .src{margin-left:auto;font-size:10.5px;color:var(--muted);letter-spacing:.03em}
+.card h3{
+  font-family:var(--serif);font-weight:400;font-size:18px;line-height:1.4;letter-spacing:-.02em;
+  margin:10px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  min-height:calc(1.36em * 2);
+}
+.card .oneline{
+  font-size:12.4px;line-height:1.58;color:var(--ink-2);margin:6px 0 0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  min-height:calc(1.6em * 2);
+}
+.card .cfoot{
+  margin-top:auto;padding-top:9px;display:flex;align-items:center;gap:8px;
+  font-size:11px;color:var(--muted);
+}
+.card .cfoot .w{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:4px;padding:3px 7px 4px}
+.card .cfoot .w b{font-weight:600;color:var(--ink-2)}
+.card .cfoot .go{margin-left:auto;color:var(--ink-2);opacity:0;transition:opacity .15s}
+.card:hover .cfoot .go{opacity:1}
+.card .readtag{display:none;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--green);white-space:nowrap}
+.card.read .readtag{display:inline-flex}
+.card.read h3{color:#3f5c46}
+
+/* ---------- 바닥 ---------- */
+.foot{
+  display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;
+  padding:10px 0 14px;font-size:10px;line-height:1.65;color:var(--muted);
+}
+.foot a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+
+/* ---------- 기사 읽기 ---------- */
+.veil{
+  position:fixed;inset:0;background:rgba(30,25,18,.42);
+  display:none;align-items:center;justify-content:center;padding:24px;z-index:50;
+}
+.veil.open{display:flex}
+.sheet{
+  background:var(--paper);width:min(1160px,100%);max-height:calc(100vh - 48px);
+  display:flex;flex-direction:column;position:relative;
+  box-shadow:0 30px 80px rgba(25,20,12,.28);
+}
+.sheet .bar{display:flex;align-items:center;gap:12px;padding:16px 34px 0;flex:0 0 auto}
+.sheet .bar .kicker{font-size:11px;letter-spacing:.14em;color:var(--muted)}
+.sheet .bar .x{
+  margin-left:auto;background:transparent;border:0;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:4px 6px;
+}
+.sheet .body{
+  display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:44px;
+  padding:14px 34px 30px;overflow:auto;
+}
+.sheet h2{
+  font-family:var(--serif);font-weight:400;font-size:33px;line-height:1.28;letter-spacing:-.035em;margin:10px 0 0;text-wrap:balance;
+}
+.sheet .meta{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.sheet .meta .dot{width:3px;height:3px;border-radius:50%;background:var(--line);display:block}
+.m-fig{margin:18px 0 0;display:none}
+.m-fig.show{display:block}
+.m-fig img{width:100%;height:196px;object-fit:cover;object-position:center 35%;display:block;background:var(--paper-2)}
+.m-fig figcaption{font-size:10.5px;color:var(--muted);text-align:right;margin-top:6px}
+.sum3{margin:18px 0 0;padding:18px 20px;background:var(--paper-2)}
+.sum3 .lab{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--muted)}
+.sum3 ol{margin:10px 0 0;padding-left:0;list-style:none;counter-reset:s}
+.sum3 li{
+  counter-increment:s;position:relative;padding-left:26px;
+  font-size:15.5px;line-height:1.72;color:var(--ink);margin-top:6px;
+}
+.sum3 li:first-child{margin-top:0}
+.sum3 li::before{
+  content:counter(s);position:absolute;left:0;top:2px;
+  font-size:11px;font-weight:700;color:#FBF7EC;
+  background:var(--ink);width:16px;height:16px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+}
+.sheet .srcbtn{
+  display:inline-flex;align-items:center;gap:7px;margin-top:22px;
+  font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:none;
+  border-bottom:1px solid var(--ink);padding-bottom:3px;
+}
+.sheet .col-r{display:flex;flex-direction:column;gap:16px;min-width:0}
+.box{border:1px solid var(--line);padding:16px 18px 17px;background:rgba(255,255,255,.42)}
+.box .h{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--ink)}
+.box p{font-size:13.2px;line-height:1.68;color:var(--ink-2);margin:9px 0 0}
+.words{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.wchip{
+  appearance:none;font-size:12px;color:var(--ink-2);
+  background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 11px 7px;cursor:pointer;
+}
+.wchip.on{background:var(--ink);border-color:var(--ink);color:#FBF7EC}
+.wdef{margin-top:11px;font-size:12.6px;line-height:1.62;color:var(--ink-2);min-height:42px}
+.wdef b{color:var(--ink)}
+.quiz{margin-top:4px}
+.quiz + .quiz{margin-top:15px;padding-top:14px;border-top:1px dashed var(--line)}
+.quiz .q{font-size:13.4px;font-weight:600;line-height:1.55;color:var(--ink)}
+.quiz .q .qno{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;margin-right:5px;
+  background:var(--ink);color:#FBF7EC;border-radius:50%;font-size:10.5px;font-weight:700;vertical-align:1px}
+.quiz .q .kind{font-size:10.5px;font-weight:600;color:var(--muted);margin-left:4px}
+.opts{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+.opt{
+  appearance:none;text-align:left;font-size:12.8px;color:var(--ink-2);
+  background:transparent;border:1px solid var(--line);padding:8px 11px;cursor:pointer;border-radius:3px;
+  transition:background .12s,border-color .12s;
+}
+.opt:hover{border-color:#C9BCA4}
+.opt:disabled{cursor:default}
+.opt.ok{background:#EAF1E8;border-color:#7FA37C;color:#25532B;font-weight:600}
+.opt.no{background:#F6E9E4;border-color:#C08A78;color:#8A3823}
+.qres{margin-top:9px;font-size:12px;color:var(--muted);min-height:16px}
+.qres.ok{color:#25532B;font-weight:600}
+.donebtn{
+  appearance:none;width:100%;margin-top:2px;padding:12px 14px;border-radius:4px;cursor:pointer;
+  background:var(--ink);color:#FBF7EC;border:0;font-size:13px;font-weight:700;letter-spacing:.02em;
+}
+.donebtn:hover{background:#000}
+.donebtn:disabled{background:#D8CFBC;color:#7b7060;cursor:default}
+.m-done{
+  display:none;gap:11px;align-items:flex-start;margin-top:14px;padding:14px 16px;
+  background:#EDF5E7;border:1px solid #B9D3A9;border-radius:4px;
+}
+.m-done.show{display:flex}
+.m-done .big{font-size:24px;line-height:1.2}
+.m-done b{display:block;font-size:13.5px;color:#25532B}
+.m-done p{margin:3px 0 0;font-size:12px;line-height:1.55;color:#3f5c46}
+
+/* ---------- 모바일 ---------- */
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  .topline{grid-template-columns:1fr auto;height:30px;font-size:10.5px}
+  .topline .mid{display:block;grid-column:1;text-align:left}
+  .topline .right{grid-column:2}
+  .topline > span:first-child{display:none}
+  .masthead{padding-top:12px}
+  .brandrow{padding:8px 0 10px}
+  .brand{font-size:34px;letter-spacing:-.04em}
+  .subline{grid-template-columns:1fr;height:auto;gap:6px;padding:8px 0 9px;text-align:left}
+  .subline .greet{grid-row:1;text-align:left;font-size:13px}
+  .subline .right{display:none}
+  .chips{flex-wrap:wrap;gap:6px;padding:12px 0;row-gap:7px}
+  .chip{font-size:11.5px;padding:7px 10px 8px}
+  .chips .count{display:none}
+  .lead{grid-template-columns:1fr;gap:0;padding:16px 0 18px}
+  .lead .badge{margin-bottom:8px}
+  .lead h2{font-size:26px;margin-top:10px}
+  .lead .deck{font-size:13.5px;margin-top:9px}
+  .lead figure{order:-1;margin-bottom:14px}
+  .lead .photo{height:186px}
+  .lead .srcrow .openlead{display:none}
+  .grid{grid-template-columns:1fr}
+  .card{border-right:0;min-height:0;padding:16px 2px 15px}
+  .card h3,.card .oneline{min-height:0}
+  .card .cfoot{padding-top:11px}
+  .leadwords{margin-top:12px}
+  .card:nth-last-child(-n+3){border-bottom:1px solid var(--line-soft)}
+  .card:last-child{border-bottom:0}
+  .card h3{font-size:18px}
+  .foot{grid-template-columns:1fr;padding:12px 0 18px}
+  .veil{padding:0;align-items:flex-end}
+  .sheet{max-height:94vh}
+  .sheet .body{grid-template-columns:1fr;gap:20px;padding:12px 18px 24px}
+  .sheet h2{font-size:24px}
+  .sheet .bar{padding:14px 18px 0}
+  .m-fig img{height:180px}
+  .sum3 li{font-size:14.8px}
+}
+@media (min-width:641px) and (max-width:1100px){
+  .wrap{padding:0 26px}
+  .lead{grid-template-columns:minmax(0,1fr) 340px;gap:26px}
+  .lead h2{font-size:30px}
+  .sheet .body{grid-template-columns:minmax(0,1fr) 330px;gap:26px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topline">
+    <span>서울 서초 · 잠원</span>
+    <span class="mid" id="t-date">2026년 12월 6일 일요일</span>
+    <span class="right" id="t-edition">제 340 호</span>
+  </div>
+
+  <header class="masthead">
+    <div class="rule-t"></div>
+    <div class="rule-d"></div>
+    <div class="brandrow"><h1 class="brand">오늘의 신문</h1></div>
+    <div class="rule-d"></div>
+    <div class="subline">
+      <span class="weather" id="w-line">☁️ <b>흐림 10°</b> · 미세먼지 좋음</span>
+      <span class="greet" id="h-greet">“흐린 일요일, 오늘은 달 이야기부터 펼쳐 볼까요?”</span>
+      <span class="right" id="h-meta">기사 7건 · 3분</span>
+    </div>
+  </header>
+
+  <nav class="chips" id="chips" aria-label="분야 고르기">
+    <button class="chip on" data-f="all" type="button">전체</button>
+    <button class="chip" data-f="sci" type="button"><span class="e">🔬</span>과학·우주</button>
+    <button class="chip" data-f="eco" type="button"><span class="e">💰</span>생활·경제</button>
+    <button class="chip" data-f="world" type="button"><span class="e">🌍</span>세상·문화</button>
+    <button class="chip" data-f="sport" type="button"><span class="e">⚽</span>스포츠</button>
+    <button class="chip" data-f="think" type="button"><span class="e">💭</span>생각거리</button>
+    <span class="count" id="chips-count">12월 6일 오전 7시 기준</span>
+  </nav>
+
+  <main>
+    <section class="lead" id="lead" aria-label="1면 추천 기사"></section>
+    <section class="grid" id="grid" aria-label="분야별 기사"></section>
+  </main>
+
+  <div class="foot">
+    <div>
+      출처 · <span id="f-sources">NASA · BBC Newsround · 동아일보 · Science News Explores · TIME for Kids · News for Kids</span><br>
+      제목과 요약은 원문을 어린이 눈높이로 다시 쓴 것이고, 원문은 기사마다 ‘원문 출처 보기’에서 바로 볼 수 있어요.
+      사진은 NASA가 공개한 이미지(공공 저작물)만 썼어요.
+    </div>
+    <div style="text-align:right">
+      <a href="https://developer.apple.com/weatherkit/data-source-attribution/">날씨 Apple Weather</a> ·
+      <a href="https://www.airkorea.or.kr/">미세먼지 AirKorea</a><br>
+      <span id="f-version">v1.0.0</span> · <span id="f-date">2026-12-06</span>
+    </div>
+  </div>
+</div>
+
+<!-- 기사 읽기 -->
+<div class="veil" id="veil">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div class="bar">
+      <span class="kicker">오늘의 신문 · <span id="m-kicker">제 340 호</span></span>
+      <button class="x" id="close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="body">
+      <div class="col-l">
+        <span class="tag" id="m-tag">과학·우주</span>
+        <h2 id="m-title"></h2>
+        <div class="meta"><span id="m-src"></span><span class="dot"></span><span id="m-date"></span><span class="dot"></span><span id="m-len"></span></div>
+        <figure class="m-fig" id="m-fig">
+          <img id="m-img" alt="">
+          <figcaption id="m-cap"></figcaption>
+        </figure>
+        <div class="sum3">
+          <div class="lab">3줄 요약</div>
+          <ol id="m-sum"></ol>
+        </div>
+        <a class="srcbtn" id="m-link" href="#" target="_blank" rel="noopener">원문 출처 보기 <span>↗</span></a>
+      </div>
+      <div class="col-r">
+        <div class="box" id="m-why-box">
+          <div class="h">💡 왜 그럴까?</div>
+          <p id="m-why"></p>
+        </div>
+        <div class="box" id="m-words-box">
+          <div class="h">📖 기사 속 낱말 풀이</div>
+          <div class="words" id="m-words"></div>
+          <div class="wdef" id="m-def">낱말을 눌러 뜻을 봐요.</div>
+        </div>
+        <div class="box">
+          <div class="h">❓ 오늘의 1분 퀴즈 <span style="font-weight:500;color:var(--muted);font-size:10.5px;letter-spacing:0">2문제</span></div>
+          <div id="m-quiz"></div>
+        </div>
+        <button class="donebtn" id="m-donebtn" type="button">✅ 오늘의 신문 읽기 완료</button>
+        <div class="m-done" id="m-done">
+          <span class="big">🎉</span>
+          <div>
+            <b>오늘의 신문 읽기 완료!</b>
+            <p>루틴 앱을 열면 포켓몬센터 미션 <b>📰 신문 1편 읽기</b>가 자동으로 체크돼요.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   오늘의 신문 (kidsnews) v1.0.0
+   - data/feed.json 을 읽어 1면 추천 기사 + 분야별 카드로 그린다.
+   - 기사마다 3줄 요약 · 왜 그럴까 · 낱말 풀이 · 1분 퀴즈 2문제.
+   - 퀴즈 2문제를 다 풀거나 완료 버튼을 누르면 오늘 날짜와 읽은 기사를
+     localStorage 'luka.kidsnews.done.v1' 에 저장한다.
+   - 루틴 앱(같은 yuuunjk.github.io 도메인)이 이 값을 읽어
+     포켓몬센터 미션 '📰 신문 1편 읽기'를 자동 체크한다.
+   ========================================================= */
+const DONE_KEY = 'luka.kidsnews.done.v1';
+const FIELD = {
+  sci:  {name:'과학·우주', cls:'t-sci'},
+  eco:  {name:'생활·경제', cls:'t-eco'},
+  world:{name:'세상·문화', cls:'t-world'},
+  sport:{name:'스포츠',    cls:'t-sport'},
+  think:{name:'생각거리',  cls:'t-think'}
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => (n < 10 ? '0' : '') + n;
+function todayKey(d){ d = d || new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function parseDate(s){ const m = String(s||'').match(/(\d{4})[-.](\d{1,2})[-.](\d{1,2})/); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; }
+const DAYS = ['일','월','화','수','목','금','토'];
+function koreanDate(d){ return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일`; }
+function dayOfYear(d){ return Math.floor((d - new Date(d.getFullYear(),0,0)) / 86400000); }
+
+/* ---------- 오늘 읽음 기록 ---------- */
+function readDone(){
+  try{
+    const raw = localStorage.getItem(DONE_KEY);
+    const d = raw ? JSON.parse(raw) : null;
+    if (d && d.date === todayKey() && Array.isArray(d.articles)) return d;
+  }catch(e){}
+  return {date: todayKey(), articles: []};
+}
+function isRead(id){ return readDone().articles.some(a => a.id === id); }
+function completeArticle(id){
+  const a = feed && feed.articles.find(x => x.id === id);
+  if (!a) return;
+  const d = readDone();
+  if (!d.articles.some(x => x.id === id)) d.articles.push({id: a.id, title: a.title, field: a.field});
+  d.at = new Date().toISOString();
+  try{ localStorage.setItem(DONE_KEY, JSON.stringify(d)); }catch(e){}
+  paintDone();
+  showDoneBadge();
+}
+function paintDone(){
+  const done = readDone();
+  const any = done.articles.length > 0;
+  const meta = $('h-meta');
+  if (meta){
+    if (any){
+      meta.textContent = `✓ 오늘의 신문 읽음`;
+      meta.classList.add('done');
+    }else{
+      meta.textContent = `기사 ${feed ? feed.articles.length : 0}건 · ${totalMinutes()}분`;
+      meta.classList.remove('done');
+    }
+  }
+  document.querySelectorAll('[data-open]').forEach(el => {
+    el.classList.toggle('read', done.articles.some(a => a.id === el.dataset.open));
+  });
+}
+
+/* ---------- 지면 ---------- */
+let feed = null, filter = 'all';
+let cur = null, answers = {};
+
+function totalMinutes(){
+  if (!feed) return 0;
+  return feed.articles.reduce((n,a) => n + (parseInt(a.len,10) || 2), 0);
+}
+function srcLine(a){
+  return `<span class="tag ${FIELD[a.field] ? FIELD[a.field].cls : ''}">${esc(a.tag || (FIELD[a.field]||{}).name || '')}</span>`;
+}
+function leadHTML(a){
+  const words = (a.words || []).slice(0,3).map(w => `<span class="lw">${esc(w.w)}</span>`).join('');
+  const photo = a.image
+    ? `<figure><img class="photo" src="${esc(a.image)}" alt="${esc(a.imageCredit || a.title)}"><figcaption>${esc(a.imageCredit || '')}</figcaption></figure>`
+    : `<figure><div class="photo" style="display:flex;align-items:center;justify-content:center;font-size:34px">🗞️</div><figcaption>활자로 읽는 1면 기사</figcaption></figure>`;
+  return `
+    <div class="lcol">
+      <span class="badge">⭐ 오늘의 추천 기사 · 1면</span>
+      ${srcLine(a)}
+      <h2>${esc(a.title)}</h2>
+      <p class="deck">${esc(a.deck || (a.sum || [])[0] || '')}</p>
+      <div class="leadwords"><span class="lw-lab">기사 속 낱말</span>${words}</div>
+      <div class="srcrow">
+        <span>${esc(a.source)}</span><span class="dot"></span><span>${esc(a.sourceDate)}</span><span class="dot"></span><span>읽는 데 ${esc(a.len)}</span>
+        <span class="readflag">✓ 읽음</span>
+        <button class="openlead" type="button" data-open="${esc(a.id)}">기사 읽기</button>
+      </div>
+    </div>
+    ${photo}`;
+}
+function cardHTML(a){
+  const words = (a.words || []).slice(0,1).map(w => `<span class="w">낱말 <b>${esc(w.w)}</b></span>`).join('');
+  return `<button class="card" type="button" data-field="${esc(a.field)}" data-open="${esc(a.id)}">
+    <span class="top">${srcLine(a)}<span class="readtag">✓ 읽음</span><span class="src">${esc(a.source)}</span></span>
+    <h3>${esc(a.title)}</h3>
+    <p class="oneline">${esc(a.deck || (a.sum || [])[0] || '')}</p>
+    <span class="cfoot">${words}<span class="go">읽기 →</span></span>
+  </button>`;
+}
+function render(){
+  if (!feed) return;
+  const d = parseDate(feed.date) || new Date();
+  $('t-date').textContent = koreanDate(d);
+  $('t-edition').textContent = `제 ${feed.edition || dayOfYear(d)} 호`;
+  $('m-kicker').textContent = `제 ${feed.edition || dayOfYear(d)} 호`;
+  $('h-greet').textContent = feed.greeting ? `“${feed.greeting}”` : '';
+  $('chips-count').textContent = `${d.getMonth()+1}월 ${d.getDate()}일 오전 7시 기준`;
+  $('f-date').textContent = feed.date;
+  $('f-version').textContent = `v${feed.version || '1.0.0'}`;
+  $('f-sources').textContent = [...new Set(feed.articles.map(a => a.source))].join(' · ');
+  const lead = feed.articles.find(a => a.id === feed.leadId) || feed.articles[0];
+  const cards = feed.articles.filter(a => a !== lead);
+  $('lead').innerHTML = leadHTML(lead);
+  $('grid').innerHTML = cards.map(cardHTML).join('');
+  $('h-meta').textContent = `기사 ${feed.articles.length}건 · ${totalMinutes()}분`;
+  paintDone();
+  applyFilter();
+}
+
+function applyFilter(){
+  const lead = feed.articles.find(a => a.id === feed.leadId) || feed.articles[0];
+  const showLead = filter === 'all' || lead.field === filter;
+  $('lead').style.display = showLead ? 'grid' : 'none';
+  document.querySelectorAll('#grid .card').forEach(c => {
+    c.style.display = (filter === 'all' || c.dataset.field === filter) ? 'flex' : 'none';
+  });
+}
+
+/* ---------- 기사 읽기 ---------- */
+function openArticle(id){
+  const a = feed && feed.articles.find(x => x.id === id);
+  if (!a) return;
+  cur = a; answers = {};
+  const tag = $('m-tag');
+  tag.className = 'tag ' + ((FIELD[a.field] || {}).cls || '');
+  tag.textContent = a.tag || (FIELD[a.field] || {}).name || '';
+  $('m-title').textContent = a.title;
+  $('m-src').textContent = a.source;
+  $('m-date').textContent = a.sourceDate;
+  $('m-len').textContent = '읽는 데 ' + a.len;
+  $('m-sum').innerHTML = (a.sum || []).map(s => `<li>${esc(s)}</li>`).join('');
+  $('m-link').href = a.link || '#';
+  $('m-why-box').style.display = a.why ? '' : 'none';
+  $('m-why').textContent = a.why || '';
+  const fig = $('m-fig');
+  if (a.image){ fig.classList.add('show'); $('m-img').src = a.image; $('m-img').alt = a.imageCredit || a.title; $('m-cap').textContent = a.imageCredit || ''; }
+  else fig.classList.remove('show');
+  const wordsBox = $('m-words-box');
+  if ((a.words || []).length){
+    wordsBox.style.display = '';
+    $('m-words').innerHTML = a.words.map((w,i) => `<button class="wchip" type="button" data-i="${i}">${esc(w.w)}</button>`).join('');
+    $('m-def').innerHTML = '낱말을 눌러 뜻을 봐요.';
+  }else wordsBox.style.display = 'none';
+  renderQuiz(a);
+  $('m-done').classList.toggle('show', isRead(a.id));
+  $('m-donebtn').disabled = isRead(a.id);
+  $('m-donebtn').textContent = isRead(a.id) ? '✓ 오늘 읽은 기사예요' : '✅ 오늘의 신문 읽기 완료';
+  $('veil').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  $('close').focus();
+}
+function closeSheet(){
+  $('veil').classList.remove('open');
+  document.body.style.overflow = '';
+  cur = null;
+}
+function renderQuiz(a){
+  const qs = a.quiz || [];
+  if (!qs.length){
+    $('m-quiz').innerHTML = '<p style="margin:0;font-size:12.5px;color:var(--muted)">오늘은 퀴즈가 준비되지 않았어요. 기사를 읽고 완료 버튼을 눌러 주세요.</p>';
+    return;
+  }
+  $('m-quiz').innerHTML = qs.map((q, qi) => {
+    const kind = q.kind === 'word' ? '낱말' : '내용';
+    return `<div class="quiz" data-qi="${qi}">
+      <div class="q"><span class="qno">${qi+1}</span>${kind === '낱말' ? '낱말' : '기사 내용'} 퀴즈 <span class="kind">— ${kind === '낱말' ? '오늘의 낱말' : '방금 읽은 기사'}</span><br>${esc(q.q)}</div>
+      <div class="opts">${(q.opts||[]).map((o,oi) => `<button class="opt" type="button" data-qi="${qi}" data-oi="${oi}">${esc(o)}</button>`).join('')}</div>
+      <div class="qres" data-res="${qi}"></div>
+    </div>`;
+  }).join('');
+}
+function answer(qi, oi){
+  if (!cur) return;
+  const q = (cur.quiz || [])[qi];
+  if (!q || answers[qi] != null) return;
+  answers[qi] = oi;
+  const box = document.querySelector(`.quiz[data-qi="${qi}"]`);
+  box.querySelectorAll('.opt').forEach(b => {
+    const i = +b.dataset.oi;
+    b.disabled = true;
+    if (i === q.ans) b.classList.add('ok');
+    else if (i === oi) b.classList.add('no');
+  });
+  const res = box.querySelector('.qres');
+  const right = oi === q.ans;
+  res.textContent = right ? '정답이에요!' : '아쉬워요. 초록색이 정답이에요.';
+  res.classList.toggle('ok', right);
+  const total = (cur.quiz || []).length;
+  if (Object.keys(answers).length >= total) completeArticle(cur.id);
+}
+
+/* ---------- 분야 칩 ---------- */
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+  applyFilter();
+});
+
+/* ---------- 열기·닫기·낱말·퀴즈 ---------- */
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o){ openArticle(o.dataset.open); return; }
+  const w = e.target.closest('.wchip');
+  if (w && cur){
+    const i = +w.dataset.i, word = cur.words[i];
+    document.querySelectorAll('.wchip').forEach(x => x.classList.toggle('on', x === w));
+    $('m-def').innerHTML = `<b>${esc(word.w)}</b> — ${esc(word.d)}`;
+    return;
+  }
+  const op = e.target.closest('.opt');
+  if (op){
+    answer(+op.dataset.qi, +op.dataset.oi);
+  }
+});
+$('close').addEventListener('click', closeSheet);
+$('veil').addEventListener('click', e => { if (e.target === $('veil')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('veil').classList.contains('open')) closeSheet(); });
+
+function showDoneBadge(){
+  if (!cur) return;
+  $('m-done').classList.add('show');
+  $('m-donebtn').disabled = true;
+  $('m-donebtn').textContent = '✓ 오늘 읽은 기사예요';
+}
+
+/* ---------- 날씨 (Open-Meteo · 잠원동) ---------- */
+const WMO = {0:['☀️','맑음'],1:['🌤️','대체로 맑음'],2:['⛅','구름 조금'],3:['☁️','흐림'],45:['🌫️','안개'],48:['🌫️','안개'],51:['🌦️','약한 이슬비'],53:['🌦️','이슬비'],55:['🌧️','이슬비'],61:['🌧️','비'],63:['🌧️','비'],65:['🌧️','강한 비'],71:['🌨️','눈'],73:['🌨️','눈'],75:['❄️','많은 눈'],77:['🌨️','눈'],80:['🌦️','소나기'],81:['🌧️','소나기'],82:['⛈️','강한 소나기'],85:['🌨️','눈 소나기'],86:['❄️','눈 소나기'],95:['⛈️','뇌우']};
+async function weather(){
+  try{
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5133&longitude=127.0117&current=temperature_2m,weather_code&timezone=Asia%2FSeoul', {cache:'no-store'});
+    const j = await r.json();
+    const c = j.current || {};
+    const w = WMO[c.weather_code] || ['🌡️','오늘'];
+    const t = Math.round(c.temperature_2m);
+    let pm = '';
+    try{
+      const ar = await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=37.5133&longitude=127.0117&current=pm2_5&timezone=Asia%2FSeoul', {cache:'no-store'});
+      const aj = await ar.json();
+      const v = (aj.current || {}).pm2_5;
+      if (typeof v === 'number'){
+        pm = v <= 15 ? '미세먼지 좋음' : v <= 35 ? '미세먼지 보통' : v <= 75 ? '미세먼지 나쁨' : '미세먼지 매우 나쁨';
+      }
+    }catch(e){}
+    $('w-line').innerHTML = `${w[0]} <b>${w[1]} ${t}°</b>${pm ? ' · ' + pm : ''}`;
+  }catch(e){ /* 날씨를 못 받아도 신문은 그대로 */ }
+}
+
+/* ---------- 시작 ---------- */
+(async function start(){
+  weather();
+  try{
+    const r = await fetch('data/feed.json?v=1.0.0', {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    feed = await r.json();
+    if (!feed.articles || !feed.articles.length) throw new Error('기사가 없어요');
+    render();
+  }catch(e){
+    $('lead').innerHTML = `<div class="lcol" style="grid-column:1/-1;padding:40px 0;text-align:center;color:var(--ink-2)">
+      <div style="font-size:28px;margin-bottom:8px">📭</div>
+      <b>오늘의 신문을 불러오지 못했어요.</b>
+      <p style="font-size:13px;color:var(--muted);margin-top:6px">잠시 뒤 새로고침해 주세요. (${esc(e.message)})</p>
+    </div>`;
+  }
+})();
+</script>
+</body>
+</html>
