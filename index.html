@@ -686,7 +686,7 @@ button{font-family:inherit}
     </div>
     <div class="body" id="m-bodywrap">
       <div class="col-l">
-        <div class="recline"><span class="tag" id="m-tag">과학·우주</span><span class="rec" id="m-time">읽는 데 4분</span></div>
+        <div class="recline"><span class="tag" id="m-tag">과학·우주</span><span class="rec" id="m-time">약 4분</span></div>
         <h2 id="m-title"></h2>
         <p class="m-deck" id="m-deck"></p>
         <div class="meta"><span id="m-src"></span><span class="dot"></span><span id="m-date"></span><span class="dot"></span><span id="m-chars"></span><span class="dot"></span><span id="m-len"></span></div>
@@ -1043,7 +1043,7 @@ function leadHTML(a){
       <p class="deck" data-open="${esc(a.id)}">${esc(a.deck || '')}</p>
       <div class="leadwords"><span class="lw-lab">기사 속 낱말</span>${words}</div>
       <div class="srcrow">
-        <span>${esc(a.source)}</span><span class="dot"></span><span>${esc(shortDate(a.sourceDate))}</span><span class="dot"></span><span>${n ? n + '자 · ' : ''}읽는 데 ${esc(minutesOf(a))}</span>
+        <span>${esc(a.source)}</span><span class="dot"></span><span>${esc(shortDate(a.sourceDate))}</span><span class="dot"></span><span>${n ? n + '자 · ' : ''}약 ${esc(minutesOf(a))}</span>
         <span class="readflag">✓ 읽음</span>
         <button class="leadpin" type="button" data-pin="${esc(a.id)}"><span class="pinmark">📌</span> <span class="pintext">스크랩</span></button>
         <button class="openlead" type="button" data-open="${esc(a.id)}"><span class="cta-todo">기사 읽고 퀴즈 풀기</span><span class="cta-done">미션 완료 · 다시 보기</span><span class="arw">→</span></button>
@@ -1059,7 +1059,7 @@ function cardHTML(a, idx, total){
       <span class="src">${esc(a.source)}</span></span>
     <h3>${esc(a.title)}</h3>
     <p class="dek">${esc(a.deck || '')}</p>
-    <span class="cfoot">${words}<span class="t">읽는 데 ${esc(minutesOf(a))}</span><span class="go">읽기 →</span></span>
+    <span class="cfoot">${words}<span class="t">약 ${esc(minutesOf(a))}</span><span class="go">읽기 →</span></span>
   </div>`;
 }
 function shortHTML(s){
@@ -1162,8 +1162,8 @@ function openArticle(id){
   const n = (a.body||[]).join('').length;
   $('m-chars').textContent = n ? `${n}자` : '';
   $('m-chars').style.display = n ? '' : 'none';
-  $('m-len').textContent = '읽는 데 ' + minutesOf(a);
-  $('m-time').textContent = '읽는 데 ' + minutesOf(a);
+  $('m-len').textContent = '약 ' + minutesOf(a);
+  $('m-time').textContent = '약 ' + minutesOf(a);
   const body = (a.body && a.body.length) ? a.body : (a.sum && a.sum.length ? a.sum : [a.deck || '']);
   $('m-paras').innerHTML = body.map(p => `<p>${esc(p)}</p>`).join('');
   $('m-why-box').style.display = a.why ? '' : 'none';
@@ -1707,7 +1707,7 @@ function printHTML(a){
     <div class="ps-rules"></div>
     <div class="ps-tag">${esc(a.tag)}</div>
     <h1>${esc(a.title)}</h1>
-    <div class="ps-meta">${esc(a.source)} · ${esc(shortDate(a.sourceDate))} · 읽는 데 ${esc(minutesOf(a))}</div>
+    <div class="ps-meta">${esc(a.source)} · ${esc(shortDate(a.sourceDate))} · 약 ${esc(minutesOf(a))}</div>
     <h2>기사 읽기</h2><div class="ps-body">${paras}</div>
     ${a.why ? `<h2>💡 왜 그럴까?</h2><p>${esc(a.why)}</p>` : ''}
     ${words ? `<h2>📖 낱말 풀이</h2><ul class="ps-words">${words}</ul>` : ''}
