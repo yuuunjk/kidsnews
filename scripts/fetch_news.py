@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-오늘의 신문 — 무료 뉴스 수집기 (v1.2.0)
+오늘의 신문 — 무료 뉴스 수집기 (v1.2.0 · 2026-12-07 초2~3 주제 필터)
 
 검증된 공개 RSS 피드에서 기사를 모아
-  · 금칙어 필터 (아이에게 부적절한 사건·사고·정치·전쟁 기사 제외)
+  · 어른 주제 필터 (주식·코스피·환율·금리·부동산·정치·전쟁·강력 사건·연예 가십 제외,
+    아이 눈높이의 생활·경제는 남긴다 — 용돈·저축·은행·마트·장바구니·물가 등)
+  · 초2~3이 재미있게 읽을 주제 가점 (동물·자연·우주·과학·발명·로봇·환경·역사·문화·예술·
+    스포츠·책·어린이 생활·세계 흥미 소식) + 어린이 매체 가점, 보도자료(PR) 감점
   · 분야별 상한 (과학 2 · 경제 2 · 세상 2 · 스포츠 1 · 생각 1, 하루 최대 7건)
   · 최근 96시간 안의 기사만
 으로 골라 data/feed.json 을 만든다.
@@ -43,9 +46,12 @@ UA = {
 
 # ---------------------------------------------------------------------------
 # 검증된 피드 (work/kids-news-mock/research/sources.md, 2026-12-06 실측)
+# `auto` 는 어린이 매체처럼 한 피드에 여러 분야가 섞인 곳 — 제목·요약으로 분야를 정한다.
+# 어린이동아(kids.donga.com/rss/allArticle.xml)는 2026-12-07 200 OK·50건·본문 수집 확인 후 추가.
 # ---------------------------------------------------------------------------
 FEEDS = [
     ("sci",   "동아일보", "https://rss.donga.com/science.xml"),
+    ("auto",  "어린이동아", "https://kids.donga.com/rss/allArticle.xml"),
     ("sci",   "NASA", "https://www.nasa.gov/feed/"),
     ("sci",   "Science News Explores", "https://www.snexplores.org/feed"),
     ("sci",   "헬로디디", "https://www.hellodd.com/rss/allArticle.xml"),
@@ -62,20 +68,148 @@ FEEDS = [
     ("think", "News for Kids", "https://newsforkids.net/feed/"),
 ]
 
-# 아이에게 보여 주지 않을 말 — 제목에 하나라도 있으면 버린다
-BANNED = [
-    "사망", "숨져", "숨졌", "부상", "살해", "피살", "총살", "총격", "난사", "흉기",
-    "시신", "사체", "검찰", "경찰", "재판", "구속", "기소", "마약", "음주", "과음",
-    "술자리", "도박", "성폭력", "성추행", "선거", "정치", "탄핵", "전쟁", "공습",
-    "드론", "미사일", "폭격", "사고", "화재", "폭행", "협박", "자살", "실종", "논란",
-    "비리", "부패", "개인정보 유출", "유출", "시위", "테러", "감옥", "형량", "무죄",
-    "유죄", "고소", "소송", "파산", "해고", "사기", "횡령",
-    # 영문
-    "killed", "dead", "death", "murder", "shooting", "attack", "war ", "missile",
-    "prison", "trial", "guilty", "abuse", "crash", "fire ", "protest", "election",
-]
+# ---------------------------------------------------------------------------
+# 초2~3 눈높이 필터 — 어른 주제는 빼고, 아이가 읽을 주제를 앞세운다 (2026-12-07)
+# ---------------------------------------------------------------------------
+# 1) 어른 주제 — 제목이나 요약에 걸리면 그 기사는 후보에서 버린다.
+#    (경제 자체를 막지 않는다: 용돈·저축·은행·화폐·마트·장바구니·과일·채소·물가처럼
+#     아이가 겪어 보는 생활 경제는 통과시키고, 주식·환율·금리·부동산 같은 어른 경제만 막는다.)
+ADULT_RULES = (
+    ("돈·주식", r"주식|주가|증시|코스피|코스닥|나스닥|다우|S&P|시가총액|공모주|상장폐지|배당|공매도|주주|"
+                 r"펀드|채권|국채|환율|금리|기준금리|한국은행|연준|FOMC|비트코인|가상화폐|가상자산|암호화폐|"
+                 r"이더리움|코인|부동산|집값|전셋?값|전세|월세|청약|분양|재건축|재개발|아파트\s*값|"
+                 r"대출|이자율|세금|세율|연말정산|종합소득세|재테크|투자|연봉|월급|급여|퇴직금|주담대|소득세|"
+                 r"연차|승진|재력|부업|투잡"),
+    ("회사·노동", r"임금|최저임금|노조|노동조합|파업|근로계약|계약직|비정규직|정규직|산재|산업재해|해고|실업|"
+                  r"구인난|채용|3\.3\s*계약|고용창출|일자리|수출|무역|관세|영업이익|매출|수익|(?<!사)실적|"
+                  r"급락|급등|폭등|폭락|칩플레이션|인플레이션|물가\s*상승률|R&D|스타트업|벤처"),
+    ("정치", r"정치|국회|정당|여당|야당|대통령|대선|총선|지방선거|투표|개표|탄핵|연정|실각|개각|내각|총리|"
+             r"장관(?!을)|의회|공천|당대표|원내대표|국정|청문회|특검|검찰|기소|구속|영장|재판|판결|유죄|무죄|"
+             r"소송|고소|고발|계엄|정쟁|규탄|파면|사퇴|출마|후보|법원|법정|사설|북한|평양|핵실험|북핵|"
+             r"방위상|국방|외교|대사관|영사|정상회담|국정원|합참|장병"),
+    ("전쟁·분쟁", r"전쟁|공습|미사일|폭격|무기|군사|핵무기|휴전|분쟁|테러|쿠데타|난민|제재|"
+                  r"드론\s*(?:공격|폭격)|무인기|추락|학살|집단학살"),
+    ("사건·재해", r"살인|살해|피살|총격|총기|흉기|시신|사체|성폭력|성추행|성범죄|마약|도박|자살|실종|방화|화재|"
+                  r"폭행|폭언|협박|사기|횡령|감옥|형량|구치소|교도소|사망|숨져|숨졌|숨진|부상|교통사고|사고사|사고로|"
+                  r"사고가|참사|강타|휩쓸|파괴|붕괴|매몰|대피|폭탄|흉악|경찰|절도|도난|강도|훔친|"
+                  r"들이\s*받|들이받|치여|치어|깔려|중태|위독|심정지|피해|침수|낙뢰|우박|덮치"),
+    ("연예·가십", r"열애|결별|이혼|스캔들|루머|음주운전|논란|구설|폭로|별세|부고|빈소|장례|유족|영면|"
+                  r"가수|아이돌|연예인|걸그룹|보이그룹|오스카|영화제|주연상|각본상|드라마|예능|출연료|"
+                  r"앨범|신곡|팬미팅|팬사인회|콘서트|시상식"),
+    ("칼럼·인터뷰", r"칼럼|사설|논설|오피니언|초대석|인터뷰|르포|서평|책의\s*향기|베이스볼\s*비키니|"
+                  r"발리볼\s*비키니|운세|사주|궁합"),
+    ("건강·의학", r"질환|질병|혈압|당뇨|암세포|수술|처방|건강검진|건강법|건강팩트|다이어트|비만|탈모|성형|"
+                  r"치아|치과|영구치|소아교정|노화|슬림|몸매|체중|감량|섭취|영양제"),
+    ("연애·성인", r"여친|남친|연애|결혼|맞선|소개팅|성인|19금|음주|과음|술자리|숨연|담배"),
+    ("산업·시장", r"업계|산업계|시장\s*규모|판매량|최다판매|점유율|출시|브랜드|마케팅|광고|구독|유료화|요금제|"
+                  r"수주|납품|공급계약|사업화|시장\s*진출|공장\s*건립|투자\s*유치"),
+    ("교육·입시", r"유치원|어린이집|학부모|입시|학종|생기부|설명회|학원|과외|사교육|유아"),
+    ("English", r"\b(?:killed|kills?|dead|death|dies|died|dying|murder|shooting|stabbed|attack(?:er|s)?|war|missile|bomb|"
+                r"prison|trial|guilty|abuse|crash|protest|election|voters|president|senator|congress|parliament|"
+                r"prime\s+minister|refugee|hostage|kidnap|stocks?|nasdaq|inflation|interest\s+rate|bitcoin|crypto|"
+                r"real\s+estate|mortgage|tariff|layoff|unemployment|wage|strike|lawsuit|court|senate|retire|appointed|"
+                r"nominee|resigns?|appoints|injured|injuries|fire|jailed|charged|convicted|verdict|execut\w*|"
+                r"firing\s+squad|violence|ebola|outbreak|dispute|hijab|hezbollah|hamas|white\s+house|military|"
+                r"fighter\s+jet|downed|dramas?|suspect|arrest\w*|police|prosecutors?|sanctions?|boxing|boxer|"
+                r"cruiserweight|heavyweight|trump|biden|putin|netanyahu|zelensky|modi)\b"),
+)
+ADULT_RE = [(name, re.compile(rx, re.I)) for name, rx in ADULT_RULES]
+
+# 2) 초2~3이 재미있고 유익하게 읽을 주제 — 걸린 주제마다 가점한다.
+KID_GROUPS = (
+    ("동물·자연", 12, r"동물|고양이|강아지|새끼|멸종|서식지|숲|바다|산호|꿀벌|나비|공룡|화석|식물|꽃|나무|"
+                     r"반려|펭귄|고래|거북|판다|늑대|곤충|개구리|원숭이|사막|빙하|정글|열대|"
+                     r"국립공원|야생|물고기|상어|코끼리|기린|다람쥐|조류|부화|알을"),
+    ("우주", 12, r"우주|화성(?!시)|태양|행성|은하|망원경|로켓|위성|소행성|혜성|외계|우주인|(?<![A-Za-z])ISS(?![A-Za-z])|"
+               r"누리호|다누리|NASA|우주정거장|항성|별자리|탐사선"),
+    ("과학·발명", 10, r"과학|실험|발명|연구|로봇|인공지능|(?<![A-Za-z])AI(?![A-Za-z])|반도체|배터리|신기술|"
+                    r"(?<![A-Za-z0-9])3D(?![A-Za-z])|자율주행|드론|신소재|전기차|에너지|박사|화학|물리|생물"),
+    ("환경·기후", 12, r"기후|환경|재활용|분리수거|태양광|풍력|탄소|온난화|미세먼지|친환경|"
+                    r"에너지\s*절약|폭염|한파|가뭄"),
+    ("역사·문화·예술", 10, r"역사|유물|박물관|문화재|발굴|조선|고구려|신라|백제|전통|미술|예술|그림|음악|"
+                        r"공연|전시|축제|도서관|동화|그림책|작가|한글|유네스코"),
+    ("스포츠", 8, r"축구|야구|농구|배구|올림픽|패럴림픽|수영|마라톤|신기록|우승|결승|월드컵|챔피언|선수|경기장|체조|"
+               r"유도|바둑|핸드볼|배드민턴|탁구|양궁|펜싱|피겨|씨름"),
+    ("아이 생활·경제", 12, r"용돈|저축|(?<![가-힣])은행|화폐|동전|지폐|(?<![가-힣])마트|장보기|장바구니|물가|과일|채소|"
+                        r"우유|간식|급식|가게|견학|놀이|장난감|식품|요리|재래시장|전통시장|장터"),
+    ("어린이·학교", 14, r"어린이|초등|(?<![대중고])학생|(?<!대)학교|방학|숙제|선생님|친구|독서|책\s*읽기|교실|수업"),
+    ("세계·흥미", 8, r"기네스|신기하|놀라운|비밀|가장\s*빠른|가장\s*큰|가장\s*작은|세계\s*최초|이색"),
+)
+KID_RE = [(name, weight, re.compile(rx, re.I)) for name, weight, rx in KID_GROUPS]
+# 영문 제목·요약용 (BBC Newsround·TIME for Kids 같은 영문 어린이 매체)
+KID_GROUPS_EN = (
+    ("동물·자연", 12, r"\b(?:animals?|penguins?|whales?|dogs?|cats?|dolphins?|giraffes?|tigers?|pandas?|bees?|"
+                     r"sharks?|wildlife|species|habitat|fossils?|dinosaurs?|plants?|trees?|nature|birds?|insects?)\b"),
+    ("우주", 12, r"\b(?:space|nasa|moon|mars|planet|astronaut|rocket|telescope|satellites?|galaxy|asteroids?|comet|eclipse)\b"),
+    ("과학·발명", 10, r"\b(?:science|scientists?|experiment|inventions?|robots?|AI|technology|engineers?|3D|drone|drones)\b"),
+    ("환경·기후", 12, r"\b(?:climate|environment|recycl\w*|solar|carbon|pollution|endangered|conservation|weather)\b"),
+    ("역사·문화·예술", 10, r"\b(?:history|museum|art|music|festival|library|author|theatre|theater|dance|paintings?)\b"),
+    ("스포츠", 8, r"\b(?:football|soccer|baseball|basketball|volleyball|olympic|olympics|swimming|marathon|champion|world cup)\b"),
+    ("아이 생활·경제", 12, r"\b(?:pocket money|savings?|banks?|coins?|shops?|market|fruit|vegetables?|snacks?|lunch|toys?|money)\b"),
+    ("어린이·학교", 14, r"\b(?:kids?|children|schools?|pupils?|students?|holidays?|homework|teacher|reading|books?)\b"),
+)
+KID_RE_EN = [(name, weight, re.compile(rx, re.I)) for name, weight, rx in KID_GROUPS_EN]
+# 어린이를 위해 만든 매체는 기본 가점
+KID_SOURCE_BONUS = {"어린이동아": 26, "TIME for Kids": 22, "BBC Newsround": 22,
+                    "Science News Explores": 16, "News for Kids": 22}
+# 기업·기관 보도자료(PR)는 아이가 읽을 뉴스가 아니므로 감점
+PR_RE = re.compile(r"㈜|\(주\)|주식회사|대표이사|원장|협회|장학지원|업무협약|밝혔다|진행했다|지원한다|모집|"
+                   r"보도자료|입주|분양|할인|이벤트|홍보|캠페인|자격증|교육과정|클래스", re.I)
+# `auto` 피드의 기사를 분야로 나눌 때 보는 말 (위에서부터 먼저 맞는 분야)
+FIELD_HINTS = (
+    ("sport", r"축구|야구|농구|배구|올림픽|패럴림픽|마라톤|수영|신기록|우승|결승|월드컵|챔피언|선수"),
+    ("sci", r"우주|화성(?!시)|태양|행성|로켓|위성|망원경|과학|실험|발명|연구|로봇|인공지능|(?<![A-Za-z])AI(?![A-Za-z])|"
+            r"동물|식물|멸종|공룡|화석|바다|숲|기후|환경|재활용|에너지|반도체|배터리"),
+    ("eco", r"용돈|저축|(?<![가-힣])은행|화폐|동전|(?<![가-힣])마트|장보기|물가|과일|채소|급식|가격|경제|재래시장"),
+    ("world", r"역사|유물|박물관|문화재|미술|음악|축제|그림책|동화|도서관|공연"),
+)
+
+
+def adult_reason(title: str, description: str = ""):
+    """어른 주제면 (분류, 걸린 말), 아니면 ('', '')."""
+    for name, rx in ADULT_RE:
+        match = rx.search(title or "") or rx.search(description or "")
+        if match:
+            return name, match.group(0)
+    return "", ""
+
+
+def kid_score(title: str, description: str = "", source: str = "") -> int:
+    """초2~3이 읽을 만한 주제일수록 높은 점수. 어른 주제는 collect() 에서 이미 걸러진다.
+
+    제목에 있는 말이 그 기사의 주제를 가장 잘 보여 주므로 제목 가중치를 높게 준다.
+    요약에만 스쳐 나온 말(예: 협찬사 ‘하나은행’, ‘스마트워치’, ‘화성시청’)은 점수를 조금만 준다.
+    """
+    title, description = title or "", description or ""
+    score = 0
+    for group in (KID_RE, KID_RE_EN):
+        for _name, weight, rx in group:
+            t_hits = len(set(rx.findall(title)))
+            d_hits = len(set(rx.findall(description)))
+            if t_hits:
+                score += weight + min(t_hits - 1, 2) * 2
+                if d_hits:
+                    score += 2
+            elif d_hits >= 2:      # 제목엔 없어도 요약에 두 번 나오면 주제로 본다
+                score += weight // 2
+    score += KID_SOURCE_BONUS.get(source, 0)
+    pr = len(set(PR_RE.findall(f"{title} {description}")))
+    if pr:
+        score -= 10 + min(pr - 1, 3) * 6
+    return score
+
+
+def guess_field(title: str, description: str = "") -> str:
+    """여러 분야가 섞인 피드(어린이동아)의 기사 하나에 분야를 붙인다."""
+    text = f"{title or ''} {description or ''}"
+    for field, rx in FIELD_HINTS:
+        if re.search(rx, text, re.I):
+            return field
+    return "world"
 
 FIELD_CAP = {"sci": 2, "eco": 2, "world": 2, "sport": 1, "think": 1}
+# 7편이 안 차면 분야 상한을 하나씩 풀어 채운다(스포츠는 1편 유지)
+FIELD_CAP_RELAXED = {f: c + (0 if f == "sport" else 1) for f, c in FIELD_CAP.items()}
 MAX_TOTAL = 7
 WINDOW_HOURS = 96
 # 필독·1면에 싣는 기사는 장문(4문단)이어야 한다 — 단신·영상 소개·짧은 요약은 제외.
@@ -225,19 +359,21 @@ def fallback_editorial(title: str, description: str, english: bool):
 # ---------------------------------------------------------------------------
 # Gemini (무료 등급, 키가 있을 때만)
 # ---------------------------------------------------------------------------
-PROMPT = """너는 초등학교 6학년(만 11~12세)이 매일 아침 읽는 어린이 신문의 편집장이다.
-아래 기사 제목과 요약을 바탕으로, 아이가 혼자 읽어도 이해되는 한국어 장문 기사를 JSON으로 만들어라.
+PROMPT = """너는 초등학교 2~3학년(만 8~9세)이 매일 아침 읽는 어린이 신문의 편집장이다.
+아래 기사 제목과 요약을 바탕으로, 아이가 혼자 읽어도 이해되는 한국어 기사를 JSON으로 만들어라.
 
 규칙:
 - 사실만 쓴다. 원문에 없는 내용을 지어내지 않는다. 숫자·이름·날짜는 원문 그대로.
-- 무섭거나 자극적인 표현, 정치·전쟁·사건사고 이야기는 쓰지 않는다.
-- 쉬운 말로 쓰되 유아 말투는 쓰지 않는다. 문장은 짧게.
-- body 는 정확히 4문단이고, 공백을 포함해 830~980자로 쓴다(어린이동아일보 한 편 분량, 읽는 데 3~4분).
-  첫 문단은 장면이나 궁금증으로 시작하고, 마지막 문단은 아이가 생각해 볼 거리로 끝낸다.
-- why 는 2~3문장으로 '왜 그럴까?'를 풀어 준다.
-- words 는 기사에 나온 어려운 낱말 3~4개와 쉬운 뜻.
+- 초등 2~3학년이 읽는 글이므로 아주 쉬운 말로 쓴다. 한 문장은 20~30자로 짧게 끊고,
+  어려운 한자어·외래어는 바로 뒤에 괄호로 쉬운 뜻을 붙인다(예: 서식지(사는 곳)).
+- 무섭거나 자극적인 표현은 쓰지 않는다. 정치·전쟁·주식·사건사고 이야기는 쓰지 않고,
+  아이가 알아야 할 사실(무엇이 일어났는지, 왜 재미있고 중요한지)만 담는다.
+- body 는 정확히 4문단이고, 공백을 포함해 700~900자로 쓴다(읽는 데 3분 정도).
+  첫 문단은 아이가 '어? 왜?' 하고 궁금해할 장면이나 질문으로 시작하고, 마지막 문단은 아이가 생각해 볼 거리로 끝낸다.
+- why 는 2~3문장으로 '왜 그럴까?'를 초2~3 눈높이로 풀어 준다.
+- words 는 기사에 나온 어려운 낱말 3~4개와 초2~3이 이해할 쉬운 뜻.
 - quiz 는 2문제: kind="content"는 기사 내용 확인, kind="word"는 낱말 뜻 확인.
-  각 문제는 보기 3개, 정답 index(0~2).
+  각 문제는 보기 3개, 정답 index(0~2). 문제 문장도 짧게 쓴다.
 - 제목은 아이가 읽기 좋게 40자 안에서 다시 쓴다.
 - JSON 외의 말은 출력하지 않는다.
 
@@ -486,19 +622,21 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
     candidates = []
     status = []
 
-    for field, source, url in FEEDS:
+    for feed_field, source, url in FEEDS:
         parsed, error = fetch_feed(url)
         if parsed is None:
             status.append((source, url, "FAIL", 0, error))
             continue
         kept = 0
+        blocked = 0
         for entry in parsed.entries:
             title = clean_text(entry.get("title", ""))
             if not title:
                 continue
             description = clean_text(entry.get("summary", entry.get("description", "")))
             lowered = title.lower()
-            if any(bad.lower() in lowered for bad in BANNED):
+            if adult_reason(title, description)[0]:
+                blocked += 1
                 continue
             published = entry_time(entry)
             age_hours = (now - published).total_seconds() / 3600 if published else 999
@@ -515,7 +653,7 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
             if link:
                 seen_links.add(link)
             candidates.append({
-                "field": field,
+                "field": feed_field if feed_field != "auto" else guess_field(title, description),
                 "source": source,
                 "title": title,
                 "description": description,
@@ -524,20 +662,23 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
                 "published": published.astimezone(KST) if published else now.astimezone(KST),
                 "image": entry_image(entry),
                 "english": not re.search(r"[가-힣]", title),
+                "kid": kid_score(title, description, source),
             })
             kept += 1
-        status.append((source, url, "OK", len(parsed.entries), f"{kept}건 후보"))
+        note = f"{kept}건 후보" + (f" · 어른 주제 {blocked}건 제외" if blocked else "")
+        status.append((source, url, "OK", len(parsed.entries), note))
 
     # NASA image-article·APOD 같은 사진 단신은 필독 기사에서 빼고 shorts 로 보낸다.
     shorts_pool = [c for c in candidates if is_short_item(c)]
     main_candidates = [c for c in candidates if not is_short_item(c)]
 
-    # 편집본이 이미 있는 기사는 새 기사보다 먼저 고른다(품질 유지).
-    # Gemini 로 새로 편집할 수 있을 때는 최신 기사를 먼저 본다.
+    # 초2~3이 읽을 만한 주제(kid 점수)를 먼저 보고, 같은 점수면 최신 기사를 본다.
+    # Gemini 없이 돌 때는 이미 편집본이 있는 기사를 먼저 살린다(본문 품질 유지).
     if prefer_fresh:
-        main_candidates.sort(key=lambda c: c["age"])
+        main_candidates.sort(key=lambda c: (-c["kid"], c["age"]))
     else:
-        main_candidates.sort(key=lambda c: (0 if normalize_link(c["link"]) in edited_links else 1, c["age"]))
+        main_candidates.sort(key=lambda c: (0 if normalize_link(c["link"]) in edited_links else 1,
+                                            -c["kid"], c["age"]))
 
     shorts_pool.sort(key=lambda c: c["age"])
     return main_candidates, status, shorts_pool
@@ -562,8 +703,24 @@ def load_existing_shorts(path):
         return []
 
 
+TRACKING_PARAM = re.compile(r"^(?:utm_[a-z]+|fbclid|gclid|igshid|ref|from|output|mod|_ga)$", re.I)
+
+
 def normalize_link(link: str) -> str:
-    return re.sub(r"[?#].*$", "", (link or "").strip()).rstrip("/")
+    """같은 기사인지 비교할 링크 키.
+
+    추적용 파라미터(utm_*, fbclid …)는 떼지만, 기사 번호(?idxno=…) 같은
+    식별 파라미터는 남긴다. 어린이동아처럼 모든 기사 링크가
+    `articleView.html?idxno=…` 인 피드에서 기사가 하나로 합쳐지지 않도록.
+    """
+    link = (link or "").strip().split("#", 1)[0]
+    base, sep, query = link.partition("?")
+    if sep and query:
+        keep = [part for part in query.split("&")
+                if part and not TRACKING_PARAM.match(part.split("=", 1)[0])]
+        if keep:
+            return base.rstrip("/") + "?" + "&".join(keep)
+    return base.rstrip("/")
 
 
 EDITORIAL_KEYS = ("title", "deck", "body", "sum", "why", "words", "quiz", "image", "imageCredit", "len", "chars", "sourceDate")
@@ -600,6 +757,17 @@ def build_shorts(pool, existing_shorts):
             "imageCredit": f"사진 {item['source']}" if image else "",
             "link": item["link"],
         })
+    # 3건이 안 차면 지난 단신으로 채운다 (NASA 사진 단신은 며칠 이어져도 된다).
+    if len(out) < 3 and existing_shorts:
+        have = {normalize_link(s.get("link", "")) for s in out}
+        for short in existing_shorts:
+            if len(out) >= 3:
+                break
+            key = normalize_link(short.get("link", ""))
+            if key in have:
+                continue
+            out.append(dict(short))
+            have.add(key)
     if not out and existing_shorts:
         out = list(existing_shorts)[:3]
     for i, short in enumerate(out, start=1):
@@ -662,26 +830,42 @@ def make_article(item, old, use_gemini, index):
     return article
 
 
+def _take_articles(articles, counts, tried, candidates, existing, use_gemini, caps):
+    """분야 상한(caps)을 지키며 장문 조건을 통과한 기사를 articles 에 채운다."""
+    for item in candidates:
+        if len(articles) >= MAX_TOTAL:
+            return
+        field = item["field"]
+        if counts.get(field, 0) >= caps.get(field, 0):
+            continue
+        key = normalize_link(item["link"])
+        # 한 후보는 한 번만 편집을 시도한다(Gemini 호출을 두 번 하지 않도록).
+        if key in tried:
+            continue
+        tried.add(key)
+        article = make_article(item, existing.get(key), use_gemini, index=len(articles) + 1)
+        if article is None:
+            continue
+        articles.append(article)
+        counts[field] = counts.get(field, 0) + 1
+
+
 def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shorts=None,
                prev=None, edited_links=None):
     """장문 조건을 통과한 기사만 모으고, 그중에서 1면 미션 기사를 고른다.
 
     편집이 모자라 탈락한 후보는 다음 후보로 계속 매꿔 최대 7편을 노린다.
+    그래도 7편이 안 차면 분야 상한을 하나씩 풀고, 마지막에는 후보 순서대로 채운다.
+    (어른 주제는 collect() 에서 이미 빠졌으므로 이 폴백도 안전하다.)
     """
     today = datetime.now(KST)
-    articles, counts = [], {f: 0 for f in FIELD_CAP}
-    for item in candidates:
-        if len(articles) >= MAX_TOTAL:
-            break
-        field = item["field"]
-        if counts[field] >= FIELD_CAP[field]:
-            continue
-        article = make_article(item, existing.get(normalize_link(item["link"])), use_gemini,
-                               index=len(articles) + 1)
-        if article is None:
-            continue
-        articles.append(article)
-        counts[field] += 1
+    articles, counts, tried = [], {f: 0 for f in FIELD_CAP}, set()
+    _take_articles(articles, counts, tried, candidates, existing, use_gemini, FIELD_CAP)
+    if len(articles) < MAX_TOTAL:
+        _take_articles(articles, counts, tried, candidates, existing, use_gemini, FIELD_CAP_RELAXED)
+    if len(articles) < MAX_TOTAL:
+        _take_articles(articles, counts, tried, candidates, existing, use_gemini,
+                       {f: MAX_TOTAL for f in FIELD_CAP})
 
     if articles:
         # 1면 후보는 이미 장문 검사를 통과한 기사들뿐이다.
