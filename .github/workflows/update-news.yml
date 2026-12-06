@@ -3,7 +3,7 @@ name: 오늘의 신문 — 매일 아침 뉴스 갱신
 # 매일 06:30 KST(= 21:30 UTC 전날)에 돌고, 필요할 때 손으로도 돌릴 수 있어요.
 on:
   schedule:
-    - cron: "30 21 * * *"
+    - cron: "30 20 * * *"
   workflow_dispatch:
 
 permissions:
