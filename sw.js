@@ -1,10 +1,10 @@
-/* 오늘의 신문 — service worker (v1.1.0)
+/* 오늘의 신문 — service worker (v1.1.0, 아이콘 리비전 r2)
    · 설치 요건(manifest + service worker)을 채워 브라우저 메뉴의 '홈 화면에 추가 / 앱 설치'로 설치된다.
    · 오늘의 기사(data/feed.json)는 네트워크 우선 — 새 신문이 오면 바로 보이고, 끊기면 마지막 신문을 보여 준다.
    · 화면·사진·아이콘은 캐시 우선 — 두 번째부터 빠르게 열린다.
    · 날씨·구글 폰트 같은 바깥 요청은 캐시하지 않는다.
 */
-const VERSION = 'kidsnews-v1.1.0';
+const VERSION = 'kidsnews-v1.1.0-r2';
 const CORE = [
   './',
   'index.html',
