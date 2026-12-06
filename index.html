@@ -268,7 +268,6 @@ button{font-family:inherit}
 .sv-head h2{font-family:var(--serif);font-weight:400;font-size:29px;line-height:1.2;letter-spacing:-.02em;margin:6px 0 0}
 .sv-head h2 .n{font-size:18px;color:var(--ink-2);margin-left:8px}
 .sv-back{font-family:inherit;font-size:12px;font-weight:600;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink);padding:0 0 3px;cursor:pointer}
-.sv-desc{margin-top:8px;font-size:12px;color:var(--muted);letter-spacing:.01em}
 .sv-list{margin-top:14px;border-top:1px solid var(--ink)}
 .sv-row{
   display:grid;grid-template-columns:40px 116px minmax(0,1fr) auto auto;
@@ -287,7 +286,6 @@ button{font-family:inherit}
 .svbtn:hover{border-color:#C9BCA4;background:var(--paper-2)}
 .svbtn.ghost{color:var(--muted);font-weight:500}
 .sv-empty{padding:54px 0;text-align:center;font-size:13px;color:var(--muted)}
-.sv-note{margin-top:12px;font-size:10.5px;color:var(--muted)}
 
 /* ---------- 겹침 공통 ---------- */
 .veil{position:fixed;inset:0;background:rgba(30,25,18,.42);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
@@ -446,7 +444,6 @@ button{font-family:inherit}
 .sitem .sm{display:block;margin-top:2px;font-size:10px;color:var(--muted);letter-spacing:.02em}
 .sitem .go{font-size:10px;color:var(--muted)}
 .more{align-self:flex-start;margin-top:8px;appearance:none;font-family:inherit;font-size:11px;font-weight:600;color:var(--ink);background:transparent;border:0;padding:0 0 2px;cursor:pointer;border-bottom:1px solid var(--ink-2)}
-.note{margin-top:auto;padding-top:9px;font-size:9.6px;line-height:1.55;color:var(--muted);border-top:1px solid var(--line-soft)}
 
 /* ---------- 설정 ---------- */
 .setsheet{background:var(--paper);width:min(560px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(25,20,12,.3);border-top:3px solid var(--ink)}
@@ -586,7 +583,6 @@ button{font-family:inherit}
   .dhold{width:min(100%,232px)}
   .st-a .dwrap{flex:none;min-height:0}
   .chart{overflow:hidden}
-  .note{display:none}
   .setsheet{width:100%;max-height:94vh}
   .set-body{padding:14px 18px 20px}
   .set-top{padding:14px 18px 11px}
@@ -659,12 +655,10 @@ button{font-family:inherit}
       <div>
         <div class="sv-kicker">SCRAPBOOK · 다시 보고 싶은 기사</div>
         <h2><span class="em">📌</span>스크랩한 기사 <span class="n" id="svCount">0편</span></h2>
-        <p class="sv-desc">읽다가 📌 를 누른 기사가 최근 순서대로 모여요. 나중에 다시 펼쳐 볼 수 있어요.</p>
       </div>
       <button class="sv-back" id="backEdition" type="button">오늘의 지면으로 →</button>
     </div>
     <div class="sv-list" id="svList"></div>
-    <div class="sv-note" id="svNote">기사를 읽다가 📌 를 누르면 이 지면에 모여요. 스크랩은 기기에 저장되고, 기기 연동을 켜면 다른 기기와도 이어져요.</div>
   </section>
 
   <div class="foot">
@@ -811,7 +805,6 @@ button{font-family:inherit}
           <div class="slist" id="stScrap"></div>
           <button class="more" id="stMore" type="button">스크랩 지면 전체 보기 →</button>
         </div>
-        <p class="note">읽은 기사·퀴즈·스크랩은 이 기기에 저장되고, ⚙️ 기기 연동을 켜면 가족 기기와 이어져요.</p>
       </section>
     </div>
   </div>
@@ -1358,9 +1351,6 @@ function paintPinButton(id){
 $('m-pin').addEventListener('click', () => { if (cur) { toggleScrap(cur.id); paintPinButton(cur.id); } });
 function renderScrapPage(){
   const list = liveScraps();
-  $('svNote').textContent = list.length
-    ? '스크랩은 기기에 저장되고, ⚙️ 기기 연동을 켜면 다른 기기와도 이어져요.'
-    : '기사를 읽다가 📌 를 누르면 이 지면에 모여요. 스크랩은 기기에 저장되고, 기기 연동을 켜면 다른 기기와도 이어져요.';
   if (!list.length){
     $('svList').innerHTML = `<div class="sv-empty">아직 스크랩한 기사가 없어요.<br>기사 오른쪽 위의 📌 를 눌러 담아 보세요.</div>`;
     return;

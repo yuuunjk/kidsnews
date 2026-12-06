@@ -4,7 +4,7 @@
    · 화면·사진·아이콘은 캐시 우선 — 두 번째부터 빠르게 열린다.
    · 날씨·구글 폰트 같은 바깥 요청은 캐시하지 않는다.
 */
-const VERSION = 'kidsnews-v1.2.0-r2';
+const VERSION = 'kidsnews-v1.2.0-r3';
 const CORE = [
   './',
   'index.html',
