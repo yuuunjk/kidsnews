@@ -1711,6 +1711,8 @@ function mergeList(localList, remoteList, keyOf){
     if (!prev){ map.set(k, x); return; }
     const a = Number(prev.updatedAt || prev.ts || 0);
     const b = Number(x.updatedAt || x.ts || 0);
+    /* 퀴즈 결과는 한 번 생기면 지워지지 않는다 — 늦게 온 옛 기록이 퀴즈를 지우지 못하게 한다 */
+    if (!!prev.quiz !== !!x.quiz){ if (x.quiz) map.set(k, x); return; }
     if (b > a) map.set(k, x);
     else if (b === a){
       /* 같은 시각이면 더 많은 정보가 있는 쪽(퀴즈·삭제 표식)을 고른다 */

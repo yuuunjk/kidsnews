@@ -352,6 +352,8 @@ function mergeList_(serverList, clientList, keyOf, max) {
     if (!prev) { map.set(k, x); return; }
     const a = Number(prev.updatedAt || prev.ts || 0);
     const b = Number(x.updatedAt || x.ts || 0);
+    /* 퀴즈 결과는 한 번 생기면 지워지지 않는다 */
+    if (!!prev.quiz !== !!x.quiz){ if (x.quiz) map.set(k, x); return; }
     if (b > a) map.set(k, x);
     else if (b === a && score(x) > score(prev)) map.set(k, x);
   };
