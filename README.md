@@ -12,7 +12,7 @@
 
 ```
 index.html                 앱 (정적 한 장, data/feed.json 을 읽음)
-data/feed.json             오늘의 기사 (1면 추천 + 7건)
+data/feed.json             오늘의 기사 (1면 추천 + 6건)
 assets/lead_orion.jpg      1면 사진 (NASA 공개 이미지)
 scripts/fetch_news.py      무료 RSS 수집 · 금칙어 필터 · 분야 상한 · Gemini 요약
 scripts/requirements.txt
