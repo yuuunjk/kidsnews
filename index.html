@@ -797,7 +797,7 @@ button{font-family:inherit}
       </section>
 
       <section class="st-col st-c">
-        <div class="st-lab"><span class="em">🟩</span>신문 도장판 <span class="streak">🔥 연속 <b id="stStreak">0</b>일</span></div>
+        <div class="st-lab"><span class="em">🗓️</span><span id="calTitle">신문 읽은 날</span> <span class="streak">🔥 연속 <b id="stStreak">0</b>일</span></div>
         <div class="cal" id="cal"></div>
         <p class="calnote" id="calnote">아직 도장이 없어요.</p>
         <div class="scrapsec">
@@ -853,7 +853,7 @@ button{font-family:inherit}
    오늘의 신문 (kidsnews) v1.2.0
    · data/feed.json — 장문 4문단 기사 7편 + 사진·단신 3건
    · 퀴즈 2문제를 모두 풀면 읽은 기사로 기록
-   · 사진·단신 / 스크랩 / 내 신문 기록(도넛·꺾은선·도장판)
+   · 사진·단신 / 스크랩 / 내 신문 기록(도넛·꺾은선·읽은 날 달력)
    · ⚙️ 기기 연동 — Apps Script 웹앱(구글 시트)과 읽은 기사·퀴즈·스크랩 동기화
    · 루틴 앱 호환: localStorage 'luka.kidsnews.done.v1'
    ========================================================= */
@@ -1629,6 +1629,7 @@ function renderCal(){
     else html += `<span class="cell empty">${d}</span>`;
   }
   $('cal').innerHTML = html;
+  $('calTitle').textContent = `${m+1}월 신문 읽은 날`;
   const si = streakInfo();
   $('stStreak').textContent = si.streak;
   const thisMonth = uniqueReadDates().filter(k => k.startsWith(`${y}-${pad(m+1)}`)).length;
