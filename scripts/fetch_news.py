@@ -78,6 +78,10 @@ BANNED = [
 FIELD_CAP = {"sci": 2, "eco": 2, "world": 2, "sport": 1, "think": 1}
 MAX_TOTAL = 7
 WINDOW_HOURS = 96
+# 필독·1면에 싣는 기사는 장문(4문단)이어야 한다 — 단신·영상 소개·짧은 요약은 제외.
+MIN_DESCRIPTION = 80   # 후보 단계: 이보다 짧은 피드 요약은 필독 후보로 쓰지 않는다
+MIN_BODY_PARAS = 4     # 결과물 단계: 본문이 4문단 미만이면 1면·필독에서 배제
+MIN_BODY_CHARS = 600   # 결과물 단계: 본문이 600자 미만이면 1면·필독에서 배제
 
 FIELD_NAME = {"sci": "과학·우주", "eco": "생활·경제", "world": "세상·문화",
               "sport": "스포츠", "think": "생각거리"}
@@ -313,6 +317,27 @@ def gemini_hint(text, current):
     return next((n for n in names if n != current and n.startswith("gemini")), None)
 
 
+def gemini_parse(text):
+    """응답 문자열을 편집본 dict 로. 조건 미달이면 (None, 이유)."""
+    text = re.sub(r"^```(?:json)?|```$", "", (text or "").strip(), flags=re.M).strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return None, f"JSON 아님: {text[:120]!r}"
+    body = data.get("body")
+    if not (isinstance(body, list) and len(body) >= 1):
+        return None, f"body 없음: {text[:120]!r}"
+    data["body"] = [clean_text(x) for x in body if clean_text(x)]
+    if len(data["body"]) < MIN_BODY_PARAS:
+        return None, f"문단 {len(data['body'])}개"
+    data.setdefault("deck", data["body"][0][:120] if data["body"] else "")
+    data.pop("sum", None)
+    data.setdefault("why", "")
+    data.setdefault("words", [])
+    data.setdefault("quiz", [])
+    return data, ""
+
+
 def gemini_editorial(article):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
@@ -326,48 +351,38 @@ def gemini_editorial(article):
         "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json",
                              "maxOutputTokens": 4096},
     }
-    try:
-        response = gemini_send(key, model, payload)
-        if response.status_code == 404:
-            # 모델이 단종됐으면 응답이 알려 주는 대체 모델로 한 번만 바꿔 시도하고, 그 이름을 기억한다.
-            hint = gemini_hint(response.text, model)
-            if hint:
-                print(f"  · Gemini 모델 교체: {model} → {hint}", file=sys.stderr)
-                model = hint
-                GEMINI_MODEL_CACHE[key] = hint
-                response = gemini_send(key, model, payload)
-        response.raise_for_status()
-        result = response.json()
-        candidate = (result.get("candidates") or [{}])[0]
-        text = "".join(part.get("text", "") for part in candidate.get("content", {}).get("parts", []))
-        text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+    # 3문단 이하로 돌아오면 한 번만 "반드시 4문단"을 붙여 다시 부탁한다.
+    for attempt in range(2):
         try:
-            data = json.loads(text)
-        except json.JSONDecodeError:
-            print(f"  · Gemini 응답 JSON 아님({model}, finish={candidate.get('finishReason')}): "
-                  f"{text[:160]!r}", file=sys.stderr)
+            response = gemini_send(key, model, payload)
+            if response.status_code == 404:
+                # 모델이 단종됐으면 응답이 알려 주는 대체 모델로 한 번만 바꿔 시도하고, 그 이름을 기억한다.
+                hint = gemini_hint(response.text, model)
+                if hint:
+                    print(f"  · Gemini 모델 교체: {model} → {hint}", file=sys.stderr)
+                    model = hint
+                    GEMINI_MODEL_CACHE[key] = hint
+                    response = gemini_send(key, model, payload)
+            response.raise_for_status()
+            result = response.json()
+            candidate = (result.get("candidates") or [{}])[0]
+            text = "".join(part.get("text", "")
+                           for part in candidate.get("content", {}).get("parts", []))
+            data, reason = gemini_parse(text)
+            if data is not None:
+                return data
+            print(f"  · Gemini 편집 미달({model}, {reason}, finish={candidate.get('finishReason')}) "
+                  f"{article['title'][:30]}", file=sys.stderr)
+        except Exception as exc:  # noqa: BLE001
+            body = ""
+            if getattr(exc, "response", None) is not None:
+                body = exc.response.text[:300].replace("\n", " ")
+            print(f"  ! Gemini 실패({model}): {type(exc).__name__}: {exc} {body}", file=sys.stderr)
             return None
-        body = data.get("body")
-        if not (isinstance(body, list) and len(body) >= 1):
-            print(f"  · Gemini 응답에 body 없음({model}): {text[:160]!r}", file=sys.stderr)
-            return None
-        data["body"] = [clean_text(x) for x in body if clean_text(x)]
-        if len(data["body"]) < 4:
-            print(f"  · Gemini 문단 부족({model}: {len(data['body'])}문단) {article['title'][:30]}",
-                  file=sys.stderr)
-            return None
-        data.setdefault("deck", data["body"][0][:120] if data["body"] else "")
-        data.pop("sum", None)
-        data.setdefault("why", "")
-        data.setdefault("words", [])
-        data.setdefault("quiz", [])
-        return data
-    except Exception as exc:  # noqa: BLE001
-        body = ""
-        if getattr(exc, "response", None) is not None:
-            body = exc.response.text[:300].replace("\n", " ")
-        print(f"  ! Gemini 실패({model}): {type(exc).__name__}: {exc} {body}", file=sys.stderr)
-        return None
+        payload["contents"][0]["parts"][0]["text"] = prompt + (
+            "\n\n고쳐 쓰기: body 는 반드시 4개의 문단으로 나눈 배열이어야 한다(3문단 이하 안 됨)."
+            " 각 문단은 180자 이상이고, 마지막 문단은 아이가 생각해 볼 거리로 끝낸다.")
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -452,6 +467,18 @@ def load_prev_context(path):
     }
 
 
+def is_brief_candidate(source, link, title, description):
+    """필독·1면에 쓸 수 없는 단신·영상·한 줄 요약 후보인지.
+
+    NASA image-article·APOD 같은 사진 단신은 False 를 돌려줘 shorts 로 살린다.
+    """
+    if is_short_item({"source": source, "link": link, "title": title}):
+        return False
+    if len(description or "") < MIN_DESCRIPTION:
+        return True
+    return "/videos/" in (link or "") or "/video/" in (link or "")
+
+
 def collect(edited_links=None, prefer_fresh=False, prev=None):
     edited_links = edited_links or set()
     now = datetime.now(timezone.utc)
@@ -478,6 +505,9 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
             if age_hours > WINDOW_HOURS or age_hours < -6:
                 continue
             link = (entry.get("link") or "").strip()
+            # 필독·1면 후보는 영상 소개·한 줄 요약을 빼고, 사진 단신만 shorts 로 보낸다.
+            if is_brief_candidate(source, link, title, description):
+                continue
             key_title = re.sub(r"[^0-9a-z가-힣]", "", lowered)[:40]
             if key_title in seen_titles or (link and link in seen_links):
                 continue
@@ -509,23 +539,8 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
     else:
         main_candidates.sort(key=lambda c: (0 if normalize_link(c["link"]) in edited_links else 1, c["age"]))
 
-    picked, counts = [], {f: 0 for f in FIELD_CAP}
-    for item in main_candidates:
-        field = item["field"]
-        if counts[field] >= FIELD_CAP[field]:
-            continue
-        if len(picked) >= MAX_TOTAL:
-            break
-        picked.append(item)
-        counts[field] += 1
-
-    # 1면: 스포츠를 뺀 4분야(sci·eco·world·think)에서만. 직전 1면과 다른 분야 우선.
-    lead = pick_lead(picked, edited_links, prev)
-    if lead is not None:
-        picked.remove(lead)
-        picked.insert(0, lead)
     shorts_pool.sort(key=lambda c: c["age"])
-    return picked, lead, status, shorts_pool
+    return main_candidates, status, shorts_pool
 
 
 def load_existing(path):
@@ -592,68 +607,93 @@ def build_shorts(pool, existing_shorts):
     return out
 
 
-def build_feed(picked, lead, existing, use_gemini, shorts_pool=None, existing_shorts=None):
+def make_article(item, old, use_gemini, index):
+    """후보 하나를 기사로 만든다. 4문단·600자 미만이면 None(필독·1면 탈락)."""
+    editorial = None
+    source_date = f"{item['published'].month}월 {item['published'].day}일"
+    if old and (old.get("body") or old.get("sum")):
+        editorial = {k: old[k] for k in EDITORIAL_KEYS if k in old}
+    elif use_gemini:
+        editorial = gemini_editorial(item)
+    if editorial is None:
+        editorial = fallback_editorial(item["title"], item["description"], item["english"])
+
+    title = editorial.get("title") or item["title"]
+    if not old and not re.search(r"[가-힣]", title):
+        title = translate(item["title"])
+    if not old and not re.search(r"[가-힣]", editorial.get("deck", "")):
+        editorial["deck"] = translate(editorial.get("deck") or item["description"])
+
+    body = editorial.get("body") or []
+    if not body and editorial.get("sum"):
+        body = list(editorial["sum"])
+    if not body:
+        fallback = fallback_editorial(item["title"], item["description"], item["english"])
+        body = list(fallback.get("sum") or [item["title"]])
+    body = [p for p in body if p]
+    chars = sum(len(p) for p in body)
+
+    # 오늘의 미션 기사·필독 장문은 4문단 이상, 600자 이상만.
+    if len(body) < MIN_BODY_PARAS or chars < MIN_BODY_CHARS:
+        print(f"  · 본문 미달로 제외({len(body)}문단 {chars}자 · {item['source']}): {title[:36]}",
+              file=sys.stderr)
+        return None
+
+    article = {
+        "id": f"a{index}",
+        "field": item["field"],
+        "tag": FIELD_NAME[item["field"]],
+        "source": item["source"],
+        "sourceDate": editorial.get("sourceDate") or source_date,
+        "len": "4분" if chars >= 880 else "3분",
+        "chars": chars,
+        "title": title,
+        "deck": editorial.get("deck") or (body[0][:120] if body else ""),
+        "body": body,
+        "why": editorial.get("why", ""),
+        "words": editorial.get("words", []),
+        "quiz": editorial.get("quiz", []),
+        "link": item["link"],
+    }
+    image = editorial.get("image") or (item["image"] if item["source"] == "NASA" else "")
+    if image:
+        article["image"] = image
+        article["imageCredit"] = editorial.get("imageCredit") or f"사진 {item['source']}"
+    return article
+
+
+def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shorts=None,
+               prev=None, edited_links=None):
+    """장문 조건을 통과한 기사만 모으고, 그중에서 1면 미션 기사를 고른다.
+
+    편집이 모자라 탈락한 후보는 다음 후보로 계속 매꿔 최대 7편을 노린다.
+    """
     today = datetime.now(KST)
-    articles = []
-    for index, item in enumerate(picked, start=1):
-        key = normalize_link(item["link"])
-        old = existing.get(key)
-        editorial = None
-        source_date = f"{item['published'].month}월 {item['published'].day}일"
-        if old and (old.get("body") or old.get("sum")):
-            editorial = {k: old[k] for k in EDITORIAL_KEYS if k in old}
-        elif use_gemini:
-            editorial = gemini_editorial(item)
-        if editorial is None:
-            editorial = fallback_editorial(item["title"], item["description"], item["english"])
-        elif not old and item["english"]:
-            # AI가 영어 기사를 한국어로 다시 썼으므로 제목·소개도 한국어 결과를 쓴다
-            pass
-
-        title = editorial.get("title") or item["title"]
-        if not old and not re.search(r"[가-힣]", title):
-            title = translate(item["title"])
-        if not old and not re.search(r"[가-힣]", editorial.get("deck", "")):
-            editorial["deck"] = translate(editorial.get("deck") or item["description"])
-
-        body = editorial.get("body") or []
-        if not body and editorial.get("sum"):
-            body = list(editorial["sum"])
-        if not body:
-            fallback = fallback_editorial(item["title"], item["description"], item["english"])
-            body = list(fallback.get("sum") or [item["title"]])
-        body = [p for p in body if p]
-        chars = sum(len(p) for p in body)
-        article = {
-            "id": f"a{index}",
-            "field": item["field"],
-            "tag": FIELD_NAME[item["field"]],
-            "source": item["source"],
-            "sourceDate": editorial.get("sourceDate") or source_date,
-            "len": "4분" if chars >= 880 else "3분",
-            "chars": chars,
-            "title": title,
-            "deck": editorial.get("deck") or (body[0][:120] if body else ""),
-            "body": body,
-            "why": editorial.get("why", ""),
-            "words": editorial.get("words", []),
-            "quiz": editorial.get("quiz", []),
-            "link": item["link"],
-        }
-        if len(body) < 4 and editorial.get("sum"):
-            article["sum"] = editorial["sum"]
-        image = editorial.get("image") or (item["image"] if item["source"] == "NASA" else "")
-        if image:
-            article["image"] = image
-            article["imageCredit"] = editorial.get("imageCredit") or f"사진 {item['source']}"
+    articles, counts = [], {f: 0 for f in FIELD_CAP}
+    for item in candidates:
+        if len(articles) >= MAX_TOTAL:
+            break
+        field = item["field"]
+        if counts[field] >= FIELD_CAP[field]:
+            continue
+        article = make_article(item, existing.get(normalize_link(item["link"])), use_gemini,
+                               index=len(articles) + 1)
+        if article is None:
+            continue
         articles.append(article)
+        counts[field] += 1
 
-    lead_id = "a1"
-    if lead:
-        for article in articles:
-            if normalize_link(article["link"]) == normalize_link(lead["link"]):
-                lead_id = article["id"]
-                break
+    if articles:
+        # 1면 후보는 이미 장문 검사를 통과한 기사들뿐이다.
+        lead = pick_lead([{"field": a["field"], "link": a["link"], "image": a.get("image", "")}
+                          for a in articles], edited_links or set(), prev)
+        if lead is not None:
+            index = next(i for i, a in enumerate(articles)
+                         if normalize_link(a["link"]) == normalize_link(lead["link"]))
+            articles.insert(0, articles.pop(index))
+    for index, article in enumerate(articles, start=1):
+        article["id"] = f"a{index}"
+    lead_id = articles[0]["id"] if articles else ""
 
     return {
         "version": "1.2.0",
@@ -682,7 +722,7 @@ def main():
     use_gemini = bool(gemini)
     if prev.get("lead_field"):
         print(f"직전 1면 분야: {FIELD_NAME.get(prev['lead_field'], prev['lead_field'])}")
-    picked, lead, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini, prev=prev)
+    candidates, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini, prev=prev)
 
     print("\n소스별 상태")
     for source, url, state, total, note in status:
@@ -690,8 +730,13 @@ def main():
 
     gemini_now = GEMINI_MODEL_CACHE.get(gemini_key) or gemini
     print(f"\n편집 모드: {'Gemini ' + gemini_now if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
-    feed = build_feed(picked, lead, existing, use_gemini, shorts_pool, load_existing_shorts(args.out))
+    feed = build_feed(candidates, existing, use_gemini, shorts_pool, load_existing_shorts(args.out),
+                      prev=prev, edited_links=set(existing.keys()))
     print(f"선별: 필독 {len(feed['articles'])}건 · 사진·단신 {len(feed['shorts'])}건 · 1면 {feed['leadId']}")
+
+    if not feed["articles"]:
+        print("! 장문 조건을 통과한 기사가 없어 feed.json 을 그대로 둔다.", file=sys.stderr)
+        sys.exit(1)
 
     if args.dry_run:
         print(json.dumps(feed, ensure_ascii=False, indent=1)[:2000])
