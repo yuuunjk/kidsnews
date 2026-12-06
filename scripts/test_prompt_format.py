@@ -54,6 +54,15 @@ def run(label):
           and "{source}" not in prompt)
 
 
+print("== 404 응답의 대체 모델 힌트 ==")
+ERR = ('{"error": {"code": 404, "message": "This model models/gemini-2.5-flash is no longer '
+       'available to new users. Please update your code to use models/gemini-3.5-flash-lite for '
+       'the latest features and improvements."}}')
+check("힌트 모델 추출", fn.gemini_hint(ERR, "gemini-2.5-flash") == "gemini-3.5-flash-lite",
+      str(fn.gemini_hint(ERR, "gemini-2.5-flash")))
+check("자기 자신은 힌트로 쓰지 않음", fn.gemini_hint("models/gemini-2.5-flash is gone", "gemini-2.5-flash") is None)
+check("힌트 없는 응답", fn.gemini_hint("some other error", "gemini-2.5-flash") is None)
+
 before = os.environ.pop("GEMINI_API_KEY", None)
 run("GEMINI_API_KEY 없음")
 check("키 없으면 gemini_editorial 은 네트워크 없이 None", fn.gemini_editorial(ARTICLE) is None)

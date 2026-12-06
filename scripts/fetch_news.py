@@ -260,8 +260,11 @@ def build_prompt(article):
 
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta"
 # 이 순서로 먼저 쓰고, 키가 쓸 수 없는 모델이면 목록에서 찾아 쓴다.
-GEMINI_MODEL_PREFERENCE = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest",
-                           "gemini-1.5-flash")
+# 2026-12 기준: 새 키에는 gemini-2.5-flash 가 404("no longer available to new users")로 막혀 있다.
+# 목록에서 못 찾아도, 404 응답이 알려 주는 대체 모델로 한 번 더 시도한다(gemini_hint).
+GEMINI_MODEL_PREFERENCE = ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3-flash",
+                           "gemini-flash-lite-latest", "gemini-flash-latest",
+                           "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
 GEMINI_MODEL_CACHE = {}
 
 
@@ -299,6 +302,17 @@ def gemini_model(key):
     return model
 
 
+def gemini_send(key, model, payload):
+    return requests.post(f"{GEMINI_API}/models/{model}:generateContent",
+                         params={"key": key}, json=payload, timeout=90)
+
+
+def gemini_hint(text, current):
+    """404 응답문에서 'use models/X' 처럼 알려 주는 대체 모델 이름을 꺼낸다."""
+    names = re.findall(r"models/([A-Za-z0-9.\-]+)", text or "")
+    return next((n for n in names if n != current and n.startswith("gemini")), None)
+
+
 def gemini_editorial(article):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
@@ -306,14 +320,21 @@ def gemini_editorial(article):
     model = gemini_model(key)
     if not model:
         return None
-    url = f"{GEMINI_API}/models/{model}:generateContent"
     prompt = build_prompt(article)
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json"},
     }
     try:
-        response = requests.post(url, params={"key": key}, json=payload, timeout=90)
+        response = gemini_send(key, model, payload)
+        if response.status_code == 404:
+            # 모델이 단종됐으면 응답이 알려 주는 대체 모델로 한 번만 바꿔 시도하고, 그 이름을 기억한다.
+            hint = gemini_hint(response.text, model)
+            if hint:
+                print(f"  · Gemini 모델 교체: {model} → {hint}", file=sys.stderr)
+                model = hint
+                GEMINI_MODEL_CACHE[key] = hint
+                response = gemini_send(key, model, payload)
         response.raise_for_status()
         text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
         text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
@@ -656,7 +677,8 @@ def main():
     for source, url, state, total, note in status:
         print(f"  [{state}] {source:<24} {total:>3}건  {note}")
 
-    print(f"\n편집 모드: {'Gemini ' + gemini if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
+    gemini_now = GEMINI_MODEL_CACHE.get(gemini_key) or gemini
+    print(f"\n편집 모드: {'Gemini ' + gemini_now if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
     feed = build_feed(picked, lead, existing, use_gemini, shorts_pool, load_existing_shorts(args.out))
     print(f"선별: 필독 {len(feed['articles'])}건 · 사진·단신 {len(feed['shorts'])}건 · 1면 {feed['leadId']}")
 
