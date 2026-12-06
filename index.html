@@ -32,6 +32,10 @@
   --green:#2F6B4F;
   --gold:#B4772A;
   --stamp:#9C3B26;
+  --mission:#A63A21;        /* 미션 띠 — 버밀리온 */
+  --mission-ink:#1B2A46;    /* 미션 프레임 — 딥 네이비 */
+  --mission-wash:#FFFCF3;
+  --mission-cream:#FFF6E7;
   --serif:'ChosunIlboMyungjo','Nanum Myeongjo','Noto Serif KR',serif;
 }
 *{box-sizing:border-box}
@@ -55,7 +59,7 @@ button{font-family:inherit}
 .topline .right{text-align:right}
 .masthead{padding:6px 0 0}
 .brandrow{display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 0 5px}
-.brand{font-family:var(--serif);font-weight:400;font-size:46px;line-height:1;letter-spacing:-.045em;margin:0}
+.brand{font-family:var(--serif);font-weight:400;font-size:45px;line-height:1;letter-spacing:.16em;margin:0 -.16em 0 0;-webkit-text-stroke:.3px var(--ink)}
 .masthead .rule-t{border-top:1px solid var(--ink)}
 .masthead .rule-d{border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);height:4px}
 .subline{
@@ -104,10 +108,33 @@ button{font-family:inherit}
 
 /* ---------- 지면 ---------- */
 #edition{display:flex;flex-direction:column;flex:0 0 auto;min-height:0}
+/* ---------- 1면 · 오늘의 미션 기사 ---------- */
 .lead{
-  display:grid;grid-template-columns:minmax(0,1fr) 404px;gap:36px;
-  padding:8px 0 9px;border-bottom:1px solid var(--ink);
+  display:grid;grid-template-columns:minmax(0,1fr) 388px;column-gap:32px;row-gap:0;
+  padding:0 28px 16px;margin:12px 0 10px;
+  background:linear-gradient(180deg,var(--mission-wash) 0%,#FBF3E4 100%);
+  border:2px solid var(--mission-ink);
+  box-shadow:0 12px 26px -20px rgba(27,42,70,.65);
+  position:relative;
 }
+.lead .mband{
+  grid-column:1/-1;margin:0 -28px;padding:6px 28px;min-height:44px;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:var(--mission);color:var(--mission-cream);
+}
+.lead .mbadge{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--mission-cream);color:var(--mission);
+  font-family:'Pretendard';font-size:12.5px;font-weight:800;letter-spacing:.01em;line-height:1;
+  padding:7px 12px 8px;border-radius:3px;
+}
+.lead .mstate{margin-left:auto;font-size:11.5px;font-weight:500;letter-spacing:.01em;color:rgba(255,246,231,.82)}
+.lead .mstate b{font-weight:800;color:var(--mission-cream)}
+.lead .mdone{display:none;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.01em;color:#12351F;background:#E8F3E1;border-radius:3px;padding:6px 11px 7px}
+.lead.read .mtodo{display:none}
+.lead.read .mdone{display:inline-flex}
+.lead.read .mband{background:var(--mission-ink)}
+.lead.read .mbadge{color:var(--mission-ink)}
 .lead .lcol{display:flex;flex-direction:column;min-width:0}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;letter-spacing:.05em}
 .tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;display:block}
@@ -118,47 +145,71 @@ button{font-family:inherit}
   font-size:11px;font-weight:600;letter-spacing:.04em;color:#8A6A2F;
   background:#F3E9D2;border:1px solid #E4D4B2;border-radius:3px;padding:3px 7px 4px;
 }
+.lead .recline .rec{
+  font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#8E2F19;
+  background:#FBECE4;border:1px solid #E3C5B6;border-radius:2px;padding:3px 7px 4px;
+}
 .lead .lcol h2,.lead .deck,.lead figure{cursor:pointer}
 .lead h2{
-  font-family:var(--serif);font-weight:400;font-size:31px;line-height:1.2;
-  letter-spacing:-.025em;margin:9px 0 0;max-width:760px;text-wrap:balance;-webkit-text-stroke:.25px var(--ink);
+  font-family:var(--serif);font-weight:400;font-size:32px;line-height:1.17;
+  letter-spacing:-.018em;margin:10px 0 0;max-width:720px;text-wrap:balance;-webkit-text-stroke:.5px var(--ink);
 }
-.lead .deck{font-size:13.8px;line-height:1.6;color:var(--ink-2);margin:9px 0 0;max-width:470px;text-wrap:balance}
-.leadwords{display:flex;align-items:center;gap:6px;margin-top:11px;flex-wrap:wrap}
+.lead .deck{font-family:'Pretendard';font-size:15px;font-weight:600;line-height:1.62;letter-spacing:-.004em;color:#494233;margin:11px 0 0;max-width:520px;text-wrap:balance}
+.leadwords{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:14px;flex-wrap:wrap}
 .leadwords .lw-lab{font-size:10.5px;letter-spacing:.06em;color:var(--muted);margin-right:3px}
 .leadwords .lw{font-size:11px;color:var(--ink-2);border:1px solid var(--line);border-radius:4px;padding:3px 7px 4px}
-.lead .srcrow{display:flex;align-items:center;gap:9px;margin-top:auto;padding-top:10px;font-size:11.5px;color:var(--muted);letter-spacing:.02em;flex-wrap:wrap;row-gap:6px}
+.lead .srcrow{display:flex;align-items:center;gap:9px;margin-top:0;padding-top:11px;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:.02em;flex-wrap:wrap;row-gap:8px}
 .lead .srcrow .dot{width:3px;height:3px;border-radius:50%;background:var(--line);display:block}
 .leadpin{margin-left:auto;appearance:none;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--ink-2);background:transparent;border:0;padding:2px 0;cursor:pointer;letter-spacing:.01em}
 .leadpin:not(.on){filter:grayscale(1);opacity:.8}
 .leadpin.on{color:var(--ink)}
-.lead .openlead{font-family:inherit;font-size:12px;font-weight:600;color:var(--ink);margin-left:8px;background:transparent;border:0;border-bottom:1px solid var(--ink);padding:0 0 3px;cursor:pointer}
-.lead figure{margin:0;display:flex;flex-direction:column;gap:5px}
-.lead .photo{width:100%;height:176px;object-fit:cover;object-position:center 42%;display:block;background:var(--paper-2);filter:saturate(.94)}
+.lead .openlead{
+  display:inline-flex;align-items:center;gap:8px;font-family:inherit;
+  font-size:12.5px;font-weight:800;letter-spacing:.01em;line-height:1;color:var(--mission-cream);
+  margin-left:8px;background:var(--mission);border:0;border-radius:3px;
+  padding:10px 14px 11px;cursor:pointer;transition:filter .15s;
+}
+.lead .openlead:hover{filter:brightness(1.07)}
+.lead .openlead .arw{font-weight:700}
+.lead .cta-done{display:none}
+.lead.read .cta-todo{display:none}
+.lead.read .cta-done{display:inline}
+.lead.read .openlead{background:var(--mission-ink)}
+.lead figure{margin:0;display:flex;flex-direction:column;gap:5px;position:relative;height:100%}
+.lead .stamp{
+  display:none;position:absolute;top:10px;right:10px;transform:rotate(-3deg);z-index:2;white-space:nowrap;width:max-content;
+  background:rgba(18,53,31,.94);color:#F1F8EC;border:1.5px solid rgba(255,255,255,.6);border-radius:3px;
+  font-family:'Pretendard';font-size:11px;font-weight:800;letter-spacing:.05em;padding:6px 10px 7px;
+}
+.lead.read .stamp{display:block}
+.lead .photo{width:100%;flex:1;min-height:176px;object-fit:cover;object-position:center 42%;display:block;background:var(--paper-2);filter:saturate(.94)}
 .lead figcaption{font-size:10.5px;color:var(--muted);text-align:right;letter-spacing:.02em}
-.lead .readflag{display:none;font-size:10.5px;font-weight:700;color:var(--green);margin-left:2px}
+.lead .readflag{display:none;font-size:10.5px;font-weight:800;color:#12351F;background:#E8F3E1;border-radius:2px;padding:4px 7px 5px;margin-left:2px;letter-spacing:.02em}
 .lead.read .readflag{display:inline}
 
 /* ---------- 필독 기사 카드 ---------- */
 .grid{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
-  grid-auto-rows:minmax(138px,1fr);flex:1;
-  border-bottom:1px solid var(--ink);
+  column-gap:44px;row-gap:0;
+  grid-auto-rows:minmax(150px,1fr);flex:1;
+  padding:2px 0 0;border-bottom:1px solid var(--ink);
 }
-.grid.filtered{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;flex:0 1 auto}
-.grid.filtered .card{flex:0 0 33.3333%;min-height:160px;border-bottom:1px solid var(--line-soft)}
-.grid.filtered .card.vend{border-right:0}
+.grid.filtered{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;flex:0 1 auto;column-gap:44px;row-gap:22px;padding:6px 0 14px}
+.grid.filtered .card{flex:0 0 calc((100% - 88px)/3);min-height:170px}
+.grid.filtered .card::after{content:none}
+.grid.filtered .card:nth-child(-n+3){border-top:0}
 .card{
-  display:flex;flex-direction:column;padding:8px 22px 7px;min-height:0;text-align:left;
-  background:transparent;border:0;border-right:1px solid var(--line-soft);
-  border-bottom:1px solid var(--line-soft);font-family:inherit;color:inherit;cursor:pointer;
+  display:flex;flex-direction:column;padding:16px 2px 14px;min-height:0;text-align:left;
+  background:transparent;border:0;border-top:1px solid var(--line-soft);
+  font-family:inherit;color:inherit;cursor:pointer;
   position:relative;transition:background .16s;
 }
-.card:nth-child(3n){border-right:0}
-.card:nth-last-child(-n+3){border-bottom:0}
+.card:nth-child(-n+3){border-top:0}
+.card::after{content:"";position:absolute;top:16px;bottom:16px;right:-22px;width:1px;background:var(--line-soft)}
+.card:nth-child(3n)::after{content:none}
 .card:hover{background:rgba(255,255,255,.5)}
 .card .top{display:flex;align-items:center;gap:8px;height:20px}
-.card .top .src{margin-left:auto;font-size:10.5px;color:var(--muted);letter-spacing:.03em}
+.card .top .src{margin-left:auto;font-size:10.5px;font-weight:500;color:var(--muted);letter-spacing:.03em}
 .pin{
   appearance:none;width:20px;height:20px;flex:none;display:grid;place-items:center;
   background:transparent;border:1px solid transparent;border-radius:50%;
@@ -168,14 +219,14 @@ button{font-family:inherit}
 .pin:hover{opacity:.85}
 .pin.on{opacity:1;filter:none;background:var(--paper-3);border-color:#CDBFA6}
 .card h3{
-  font-family:var(--serif);font-weight:400;font-size:17.5px;line-height:1.34;letter-spacing:-.015em;
-  margin:7px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-  min-height:calc(1.34em * 2);
+  font-family:var(--serif);font-weight:400;font-size:18px;line-height:1.36;letter-spacing:-.012em;
+  margin:9px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  min-height:calc(1.36em * 2);-webkit-text-stroke:.36px var(--ink);
 }
-.card .dek{font-size:12px;line-height:1.5;color:var(--ink-2);margin:5px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .cfoot{margin-top:auto;padding-top:7px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.card .dek{font-family:'Pretendard';font-size:12.5px;font-weight:500;line-height:1.55;letter-spacing:-.002em;color:#5C5445;margin:8px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .cfoot{margin-top:auto;padding-top:8px;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
 .card .cfoot .w{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:4px;padding:3px 7px 4px}
-.card .cfoot .w b{font-weight:600;color:var(--ink-2)}
+.card .cfoot .w b{font-weight:700;color:var(--ink-2)}
 .card .cfoot .t{display:inline-flex;align-items:center;gap:4px;color:var(--ink-2)}
 .card .cfoot .go{margin-left:auto;color:var(--ink-2);opacity:0;transition:opacity .15s}
 .card:hover .cfoot .go{opacity:1}
@@ -184,9 +235,9 @@ button{font-family:inherit}
 .card.read h3{color:#3f5c46}
 
 /* ---------- 사진·짧은 뉴스 ---------- */
-.shortnews{padding:3px 0 4px;border-bottom:1px solid var(--ink);display:flex;flex-direction:column}
-.sn-head{display:flex;align-items:center;gap:9px;padding-bottom:3px}
-.sn-title{font-family:var(--serif);font-size:15.5px;letter-spacing:-.01em;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.shortnews{padding:9px 0 4px;border-bottom:1px solid var(--ink);display:flex;flex-direction:column}
+.sn-head{display:flex;align-items:center;gap:9px;padding-bottom:6px}
+.sn-title{font-family:var(--serif);font-size:15.5px;letter-spacing:-.01em;color:var(--ink);display:inline-flex;align-items:center;gap:6px;-webkit-text-stroke:.25px var(--ink)}
 .sn-title .em{font-family:'Pretendard';font-size:14.5px;-webkit-text-stroke:0}
 .sn-note{font-size:10.5px;color:var(--muted);letter-spacing:.01em}
 .sn-count{margin-left:auto;font-size:9.5px;letter-spacing:.14em;color:var(--muted);border:1px solid var(--line);border-radius:2px;padding:3px 7px 4px;white-space:nowrap}
@@ -201,7 +252,7 @@ button{font-family:inherit}
 .sncard .thumb{width:88px;height:58px;object-fit:cover;display:block;background:var(--paper-2);filter:saturate(.95)}
 .sncard .snb{min-width:0;display:flex;flex-direction:column}
 .sncard .snlabel{font-size:9px;font-weight:700;letter-spacing:.12em;color:#8A6A2F;background:#F3E9D2;border:1px solid #E4D4B2;border-radius:2px;padding:2px 5px 3px;align-self:flex-start;line-height:1}
-.sncard .snt{font-family:var(--serif);font-weight:400;font-size:13.5px;line-height:1.3;letter-spacing:-.01em;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sncard .snt{font-family:var(--serif);font-weight:400;font-size:13.5px;line-height:1.3;letter-spacing:-.01em;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:.2px var(--ink)}
 .sncard .sntx{font-size:11px;line-height:1.45;color:var(--ink-2);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sncard .snm{font-size:9.5px;color:var(--muted);margin-top:4px;letter-spacing:.02em}
 
@@ -258,12 +309,14 @@ button{font-family:inherit}
 .pinbtn.on{background:var(--ink);border-color:var(--ink);color:#FBF7EC}
 .sheet .bar .x{background:transparent;border:0;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:4px 6px}
 .sheet .body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:32px;padding:12px 32px 12px;overflow:auto}
-.sheet h2{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.26;letter-spacing:-.022em;margin:8px 0 0;text-wrap:balance;-webkit-text-stroke:.2px var(--ink)}
+.sheet h2{font-family:var(--serif);font-weight:400;font-size:31px;line-height:1.24;letter-spacing:-.018em;margin:9px 0 0;text-wrap:balance;-webkit-text-stroke:.5px var(--ink)}
+.sheet .m-deck{font-family:'Pretendard';font-size:16px;font-weight:600;line-height:1.62;letter-spacing:-.004em;color:#494233;margin:12px 0 0;max-width:62ch;text-wrap:balance}
+.sheet .m-deck:empty{display:none}
 .sheet .meta{display:flex;align-items:center;gap:9px;margin-top:9px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
 .sheet .meta .dot{width:3px;height:3px;border-radius:50%;background:var(--line);display:block}
 .col-l{display:flex;flex-direction:column;min-width:0}
-.m-body{margin-top:14px}
-.m-body p{font-size:16px;line-height:1.85;letter-spacing:-.003em;color:var(--ink);margin:0 0 16px}
+.m-body{margin-top:16px}
+.m-body p{font-family:'Pretendard';font-size:16.5px;line-height:1.92;letter-spacing:-.003em;font-weight:400;color:#2A251D;margin:0 0 18px}
 .m-body p:last-child{margin-bottom:0}
 .sheet .srcbtn{display:inline-flex;align-items:center;gap:7px;margin-top:14px;align-self:flex-start;font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:3px}
 .col-r{display:flex;flex-direction:column;gap:14px;min-width:0}
@@ -435,7 +488,7 @@ button{font-family:inherit}
   #printSheet{display:block !important}
   .print-sheet{font-family:'Pretendard','Apple SD Gothic Neo',sans-serif;color:#000;font-size:8.8pt;line-height:1.45}
   .ps-top{display:flex;justify-content:space-between;font-size:7.2pt;color:#333;border-bottom:.6pt solid #000;padding-bottom:1.2mm;letter-spacing:.03em}
-  .ps-brand{font-family:var(--serif);font-size:23pt;line-height:1.1;text-align:center;letter-spacing:-.03em;margin:1.8mm 0 1mm}
+  .ps-brand{font-family:var(--serif);font-size:23pt;line-height:1.1;text-align:center;letter-spacing:.14em;margin:1.8mm 0 1mm}
   .ps-rules{border-top:1.2pt solid #000;border-bottom:.5pt solid #000;height:1.1mm;margin-bottom:2mm}
   .ps-tag{font-size:7.8pt;font-weight:700;margin-bottom:.5mm}
   .print-sheet h1{font-family:var(--serif);font-size:17.5pt;line-height:1.22;letter-spacing:-.02em;margin:.4mm 0 1.2mm;color:#000}
@@ -464,7 +517,7 @@ button{font-family:inherit}
   .topline > span:first-child{display:none}
   .masthead{padding-top:12px}
   .brandrow{padding:8px 0 10px}
-  .brand{font-size:34px;letter-spacing:-.02em}
+  .brand{font-size:33px;letter-spacing:.15em;margin:0 -.15em 0 0}
   .subline{grid-template-columns:1fr;height:auto;gap:6px;padding:8px 0 9px;text-align:left}
   .subline .greet{grid-row:1;text-align:left;font-size:13px}
   .subline .right{display:none}
@@ -474,21 +527,29 @@ button{font-family:inherit}
   .util{order:-1;justify-content:flex-end;margin-left:0}
   .tool{font-size:11.5px;padding:7px 10px 8px}
   .tool.gear{padding:7px 9px 8px}
-  .lead{grid-template-columns:1fr;gap:0;padding:16px 0 18px}
-  .lead h2{font-size:26px;margin-top:10px}
-  .lead .deck{font-size:13.5px;margin-top:9px}
+  .lead{grid-template-columns:1fr;column-gap:0;row-gap:0;padding:0 15px 16px;margin:14px 0 16px}
+  .lead .mband{order:-2;margin:0 -15px;padding:10px 15px 11px;flex-direction:column;align-items:flex-start;gap:7px;min-height:0}
+  .lead .mbadge{font-size:11.5px;padding:6px 9px 7px}
+  .lead .mstate{margin-left:0;font-size:11px;line-height:1.4}
+  .lead h2{font-size:25px;line-height:1.24;margin-top:10px;-webkit-text-stroke:.42px var(--ink)}
+  .lead .deck{font-size:14.5px;margin-top:9px}
   .lead figure{order:-1;margin-bottom:14px}
   .lead .photo{height:186px}
-  .lead .srcrow .openlead{display:none}
+  .lead .srcrow{padding-top:11px}
+  .lead .srcrow .openlead{display:inline-flex;width:100%;justify-content:center;margin:9px 0 0;padding:11px 14px 12px}
   .leadwords{margin-top:12px}
-  .grid{grid-template-columns:1fr;grid-auto-rows:auto}
+  .grid{grid-template-columns:1fr;column-gap:0;row-gap:0;grid-auto-rows:auto;padding-top:0}
+  .grid.filtered{column-gap:0;row-gap:0}
   .grid.filtered .card{flex:0 0 100%}
-  .card{border-right:0;min-height:0;padding:15px 2px 14px}
-  .card h3{font-size:18px;min-height:0}
+  .card{border-top:1px solid var(--line-soft);min-height:0;padding:18px 2px 16px}
+  .card:nth-child(-n+3){border-top:1px solid var(--line-soft)}
+  .card:first-child{border-top:0}
+  .card::after{display:none}
+  .card h3{font-size:19px;min-height:0}
   .card .dek{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .card:nth-last-child(-n+3){border-bottom:1px solid var(--line-soft)}
   .card:last-child{border-bottom:0}
-  .shortnews{padding:10px 0 10px}
+  .shortnews{padding:12px 0 10px}
   .sn-head{flex-wrap:wrap;row-gap:3px}
   .sn-note{order:3;flex-basis:100%}
   .sn-row{grid-template-columns:1fr}
@@ -530,11 +591,16 @@ button{font-family:inherit}
 }
 @media (min-width:641px) and (max-width:1100px){
   .wrap{padding:0 26px}
-  .lead{grid-template-columns:minmax(0,1fr) 320px;gap:24px}
+  .chips{flex-wrap:wrap;row-gap:9px;padding:8px 0}
+  .fields{flex-wrap:wrap;row-gap:6px;min-width:0}
+  .lead{grid-template-columns:minmax(0,1fr) 296px;column-gap:24px;padding:0 20px 16px;margin:14px 0 16px}
+  .lead .mband{margin:0 -20px;padding:7px 20px}
   .lead h2{font-size:27px}
-  .lead .photo{height:160px}
-  .card{padding:8px 16px 7px}
-  .card h3{font-size:16px}
+  .lead .photo{height:152px}
+  .grid{column-gap:30px}
+  .card{padding:16px 2px 15px}
+  .card::after{right:-15px}
+  .card h3{font-size:16.5px}
   .sheet .body{grid-template-columns:minmax(0,1fr) 330px;gap:24px;padding:12px 24px 24px}
   .sheet h2{font-size:28px}
   .m-body p{font-size:16px}
@@ -546,9 +612,9 @@ button{font-family:inherit}
 <div class="wrap" id="wrap">
 
   <div class="topline">
-    <span>서울 서초 · 잠원</span>
+    <span>어린이 종합 일간지</span>
     <span class="mid" id="t-date">2026년 12월 6일 일요일</span>
-    <span class="right" id="t-edition">제 340 호</span>
+    <span class="right" id="t-edition">제 2026-340호</span>
   </div>
 
   <header class="masthead">
@@ -606,7 +672,7 @@ button{font-family:inherit}
     <div style="text-align:right">
       <a href="https://developer.apple.com/weatherkit/data-source-attribution/">날씨 Apple Weather</a> ·
       <a href="https://www.airkorea.or.kr/">미세먼지 AirKorea</a><br>
-      <span id="f-version">v1.1.0</span> · <span id="f-date">2026-12-06</span>
+      <span id="f-version">v1.2.0</span> · <span id="f-date">2026-12-06</span>
     </div>
   </div>
 </div>
@@ -615,7 +681,7 @@ button{font-family:inherit}
 <div class="veil" id="veil">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
     <div class="bar">
-      <span class="kicker">오늘의 신문 · 기사 읽기</span>
+      <span class="kicker" id="m-kicker">오늘의 신문 · 기사 읽기</span>
       <div class="baract">
         <button class="printbtn" id="printBtn" type="button" title="이 기사를 A4 한 장 문제지로 인쇄해요">🖨️ 인쇄하기</button>
         <button class="pinbtn" id="m-pin" type="button"><span class="em">📌</span> 스크랩</button>
@@ -626,6 +692,7 @@ button{font-family:inherit}
       <div class="col-l">
         <div class="recline"><span class="tag" id="m-tag">과학·우주</span><span class="rec" id="m-time">읽는 데 4분</span></div>
         <h2 id="m-title"></h2>
+        <p class="m-deck" id="m-deck"></p>
         <div class="meta"><span id="m-src"></span><span class="dot"></span><span id="m-date"></span><span class="dot"></span><span id="m-chars"></span><span class="dot"></span><span id="m-len"></span></div>
         <div class="m-body" id="m-paras"></div>
         <a class="srcbtn" id="m-link" href="#" target="_blank" rel="noopener">원문 출처 보기 <span>↗</span></a>
@@ -789,14 +856,14 @@ button{font-family:inherit}
 
 <script>
 /* =========================================================
-   오늘의 신문 (kidsnews) v1.1.0
+   오늘의 신문 (kidsnews) v1.2.0
    · data/feed.json — 장문 4문단 필독 7건 + 사진·단신 3건
    · 퀴즈 2문제를 모두 풀면 읽은 기사로 기록
    · 사진·단신 / 스크랩 / 내 신문 기록(도넛·꺾은선·도장판)
    · ⚙️ 기기 연동 — Apps Script 웹앱(구글 시트)과 읽은 기사·퀴즈·스크랩 동기화
    · 루틴 앱 호환: localStorage 'luka.kidsnews.done.v1'
    ========================================================= */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const DONE_KEY  = 'luka.kidsnews.done.v1';
 const LOG_KEY   = 'luka.kidsnews.log.v1';
 const SYNC_KEY  = 'luka.kidsnews.sync.v1';
@@ -965,12 +1032,19 @@ function minutesOf(a){
 function leadHTML(a){
   const words = (a.words || []).slice(0,3).map(w => `<span class="lw">${esc(w.w)}</span>`).join('');
   const photo = a.image
-    ? `<figure data-open="${esc(a.id)}"><img class="photo" src="${esc(a.image)}" alt="${esc(a.imageCredit || a.title)}"><figcaption>${esc(a.imageCredit || '')}</figcaption></figure>`
-    : `<figure data-open="${esc(a.id)}"><div class="photo" style="display:flex;align-items:center;justify-content:center;font-size:34px">🗞️</div><figcaption>활자로 읽는 1면 기사</figcaption></figure>`;
+    ? `<figure data-open="${esc(a.id)}"><img class="photo" src="${esc(a.image)}" alt="${esc(a.imageCredit || a.title)}"><figcaption>${esc(a.imageCredit || '')}</figcaption><span class="stamp">✅ 미션 완료</span></figure>`
+    : `<figure data-open="${esc(a.id)}"><div class="photo" style="display:flex;align-items:center;justify-content:center;font-size:34px">🗞️</div><figcaption>활자로 읽는 1면 기사</figcaption><span class="stamp">✅ 미션 완료</span></figure>`;
   const n = (a.body||[]).join('').length;
   return `
+    <div class="mband">
+      <span class="mbadge">🎯 오늘의 미션 기사 · 1편 읽고 퀴즈 풀기</span>
+      <span class="mstate">
+        <span class="mtodo">읽고 퀴즈 2문제까지 풀면 <b>오늘 미션 완료</b> · 루틴 앱에도 자동 체크</span>
+        <span class="mdone">✅ 미션 완료</span>
+      </span>
+    </div>
     <div class="lcol">
-      <div class="recline">${tagHTML(a)}<span class="rec">⭐ 오늘의 추천 기사 · 1면</span></div>
+      <div class="recline">${tagHTML(a)}<span class="rec">1면 머리기사</span></div>
       <h2 data-open="${esc(a.id)}">${esc(a.title)}</h2>
       <p class="deck" data-open="${esc(a.id)}">${esc(a.deck || '')}</p>
       <div class="leadwords"><span class="lw-lab">기사 속 낱말</span>${words}</div>
@@ -978,7 +1052,7 @@ function leadHTML(a){
         <span>${esc(a.source)}</span><span class="dot"></span><span>${esc(shortDate(a.sourceDate))}</span><span class="dot"></span><span>${n ? n + '자 · ' : ''}읽는 데 ${esc(minutesOf(a))}</span>
         <span class="readflag">✓ 읽음</span>
         <button class="leadpin" type="button" data-pin="${esc(a.id)}"><span class="pinmark">📌</span> <span class="pintext">스크랩</span></button>
-        <button class="openlead" type="button" data-open="${esc(a.id)}">기사 읽기</button>
+        <button class="openlead" type="button" data-open="${esc(a.id)}"><span class="cta-todo">기사 읽고 퀴즈 풀기</span><span class="cta-done">미션 완료 · 다시 보기</span><span class="arw">→</span></button>
       </div>
     </div>
     ${photo}`;
@@ -1014,7 +1088,7 @@ function render(){
   if (!feed) return;
   const d = parseDate(feed.date) || new Date();
   $('t-date').textContent = koreanDate(d);
-  $('t-edition').textContent = `제 ${feed.edition || dayOfYear(d)} 호`;
+  $('t-edition').textContent = `제 ${d.getFullYear()}-${feed.edition || dayOfYear(d)}호`;
   $('h-greet').textContent = feed.greeting ? `“${feed.greeting}”` : '';
   $('f-date').textContent = feed.date;
   $('f-version').textContent = `v${feed.version || APP_VERSION}`;
@@ -1087,6 +1161,8 @@ function openArticle(id){
   tag.className = 'tag ' + (f.cls || '');
   tag.textContent = a.tag || f.name || '';
   $('m-title').textContent = a.title;
+  $('m-deck').textContent = a.deck || '';
+  $('m-kicker').textContent = (feed && feed.leadId === a.id) ? '🎯 오늘의 미션 기사 · 기사 읽기' : '오늘의 신문 · 기사 읽기';
   $('m-src').textContent = a.source;
   $('m-date').textContent = shortDate(a.sourceDate);
   const n = (a.body||[]).join('').length;
@@ -1638,7 +1714,7 @@ function printHTML(a){
       <div class="ps-opts">${(q.opts || []).map(o => `<span>□ ${esc(o)}</span>`).join('')}</div>
     </div>`).join('');
   const paras = (a.body && a.body.length ? a.body : (a.sum || [])).map(p => `<p>${esc(p)}</p>`).join('');
-  return `<div class="ps-top"><span>서울 서초 · 잠원</span><span>${koreanDate(d)}</span><span>제 ${feed.edition || dayOfYear(d)} 호</span></div>
+  return `<div class="ps-top"><span>어린이 종합 일간지</span><span>${koreanDate(d)}</span><span>제 ${d.getFullYear()}-${feed.edition || dayOfYear(d)}호</span></div>
     <div class="ps-brand">오늘의 신문</div>
     <div class="ps-rules"></div>
     <div class="ps-tag">${esc(a.tag)}</div>

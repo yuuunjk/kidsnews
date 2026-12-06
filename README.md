@@ -1,4 +1,4 @@
-# 오늘의 신문 (kidsnews) v1.1.0
+# 오늘의 신문 (kidsnews) v1.2.0
 
 루카가 매일 아침 읽는 어린이 신문 웹앱입니다. **https://yuuunjk.github.io/kidsnews/**
 
@@ -30,7 +30,7 @@ scripts/requirements.txt
 
 ```json
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "date": "2026-12-06",
   "leadId": "a1",
   "articles": [

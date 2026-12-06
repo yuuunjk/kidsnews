@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-오늘의 신문 — 무료 뉴스 수집기 (v1.1.0)
+오늘의 신문 — 무료 뉴스 수집기 (v1.2.0)
 
 검증된 공개 RSS 피드에서 기사를 모아
   · 금칙어 필터 (아이에게 부적절한 사건·사고·정치·전쟁 기사 제외)
@@ -498,7 +498,7 @@ def build_feed(picked, lead, existing, use_gemini, shorts_pool=None, existing_sh
                 break
 
     return {
-        "version": "1.1.0",
+        "version": "1.2.0",
         "date": today.strftime("%Y-%m-%d"),
         "generatedAt": today.isoformat(timespec="seconds"),
         "edition": today.timetuple().tm_yday,
