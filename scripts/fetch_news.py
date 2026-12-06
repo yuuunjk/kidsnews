@@ -323,7 +323,8 @@ def gemini_editorial(article):
     prompt = build_prompt(article)
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json"},
+        "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json",
+                             "maxOutputTokens": 4096},
     }
     try:
         response = gemini_send(key, model, payload)
@@ -336,14 +337,24 @@ def gemini_editorial(article):
                 GEMINI_MODEL_CACHE[key] = hint
                 response = gemini_send(key, model, payload)
         response.raise_for_status()
-        text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+        result = response.json()
+        candidate = (result.get("candidates") or [{}])[0]
+        text = "".join(part.get("text", "") for part in candidate.get("content", {}).get("parts", []))
         text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
-        data = json.loads(text)
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
+            print(f"  · Gemini 응답 JSON 아님({model}, finish={candidate.get('finishReason')}): "
+                  f"{text[:160]!r}", file=sys.stderr)
+            return None
         body = data.get("body")
         if not (isinstance(body, list) and len(body) >= 1):
+            print(f"  · Gemini 응답에 body 없음({model}): {text[:160]!r}", file=sys.stderr)
             return None
         data["body"] = [clean_text(x) for x in body if clean_text(x)]
         if len(data["body"]) < 4:
+            print(f"  · Gemini 문단 부족({model}: {len(data['body'])}문단) {article['title'][:30]}",
+                  file=sys.stderr)
             return None
         data.setdefault("deck", data["body"][0][:120] if data["body"] else "")
         data.pop("sum", None)
