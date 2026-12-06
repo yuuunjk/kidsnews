@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""fetch_news.py PROMPT 포맷팅 회귀 테스트 (네트워크·API 키 없음).
+
+  python3 scripts/test_prompt_format.py
+
+- GEMINI_API_KEY 가 있어도 없어도 PROMPT.format(=build_prompt) 이 KeyError 없이 통과하는지
+- JSON 예시의 중괄호가 이스케이프되어 결과 프롬프트에는 홑중괄호로 되살아나는지
+- 기사 제목·요약·출처가 제자리에 들어가는지
+를 확인한다. 예전 버그: PROMPT 안의 {"title":...} 를 format 이 필드명으로 읽어
+KeyError: '"title"' 로 죽었다.
+"""
+import importlib.util
+import os
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("fetch_news", ROOT / "fetch_news.py")
+fn = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fn)
+
+FAILS = []
+ARTICLE = {
+    "title": "화성에서 물 흔적 또 발견",
+    "description": '요약문 "따옴표" 와 {중괄호} 가 섞인 설명',
+    "source": "NASA",
+}
+
+
+def check(name, condition, detail=""):
+    ok = bool(condition)
+    print(f"  [{'OK ' if ok else 'FAIL'}] {name}" + (f" — {detail}" if detail and not ok else ""))
+    if not ok:
+        FAILS.append(name)
+
+
+def run(label):
+    print(f"== {label} ==")
+    try:
+        prompt = fn.build_prompt(ARTICLE)
+    except Exception as exc:  # noqa: BLE001
+        check("build_prompt 예외 없음", False, f"{type(exc).__name__}: {exc}")
+        return
+    check("build_prompt 예외 없음", True)
+    check("제목 치환", '제목: 화성에서 물 흔적 또 발견' in prompt)
+    check("요약 치환(따옴표·중괄호 그대로)", '요약: 요약문 "따옴표" 와 {중괄호} 가 섞인 설명' in prompt)
+    check("출처 치환", '출처: NASA' in prompt)
+    check("JSON 예시가 홑중괄호로 복원", '{"title":"...", "deck":"한 줄 소개"' in prompt)
+    check("words 예시 복원", '[{"w":"낱말","d":"뜻"}' in prompt)
+    check("quiz 예시 복원", '{"kind":"content","q":"...","opts":["...","...","..."],"ans":0}' in prompt)
+    check("이중 중괄호가 남지 않음", "{{" not in prompt and "}}" not in prompt)
+    check("템플릿 자리표시자 미노출", "{title}" not in prompt and "{description}" not in prompt
+          and "{source}" not in prompt)
+
+
+before = os.environ.pop("GEMINI_API_KEY", None)
+run("GEMINI_API_KEY 없음")
+check("키 없으면 gemini_editorial 은 네트워크 없이 None", fn.gemini_editorial(ARTICLE) is None)
+
+os.environ["GEMINI_API_KEY"] = "dummy-key-for-format-only"
+run("GEMINI_API_KEY 있음(포맷만 확인, 호출 안 함)")
+if before is not None:
+    os.environ["GEMINI_API_KEY"] = before
+else:
+    os.environ.pop("GEMINI_API_KEY", None)
+
+print()
+if FAILS:
+    print(f"실패 {len(FAILS)}건: {FAILS}")
+    sys.exit(1)
+print("전체 통과")

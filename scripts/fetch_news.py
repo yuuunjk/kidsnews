@@ -238,16 +238,24 @@ PROMPT = """너는 초등학교 6학년(만 11~12세)이 매일 아침 읽는 �
 - JSON 외의 말은 출력하지 않는다.
 
 형식:
-{"title":"...", "deck":"한 줄 소개", "body":["1문단","2문단","3문단","4문단"], "why":"...",
- "words":[{"w":"낱말","d":"뜻"},{"w":"...","d":"..."},{"w":"...","d":"..."}],
- "quiz":[{"kind":"content","q":"...","opts":["...","...","..."],"ans":0},
-         {"kind":"word","q":"...","opts":["...","...","..."],"ans":0}]}
+{{"title":"...", "deck":"한 줄 소개", "body":["1문단","2문단","3문단","4문단"], "why":"...",
+ "words":[{{"w":"낱말","d":"뜻"}},{{"w":"...","d":"..."}},{{"w":"...","d":"..."}}],
+ "quiz":[{{"kind":"content","q":"...","opts":["...","...","..."],"ans":0}},
+         {{"kind":"word","q":"...","opts":["...","...","..."],"ans":0}}]}}
 
 기사:
 제목: {title}
 요약: {description}
 출처: {source}
 """
+# 주의: 위 PROMPT 는 str.format 의 템플릿이다. JSON 예시의 중괄호는 반드시 {{ }} 로
+# 이스케이프하고, 실제로 채울 자리만 {title} {description} {source} 로 둔다.
+
+
+def build_prompt(article):
+    """PROMPT 템플릿에 기사 한 건을 채워 넣는다 (네트워크·API 키 불필요)."""
+    return PROMPT.format(title=article["title"], description=(article.get("description") or "")[:1500],
+                         source=article["source"])
 
 
 def gemini_editorial(article):
@@ -256,8 +264,7 @@ def gemini_editorial(article):
         return None
     url = ("https://generativelanguage.googleapis.com/v1beta/models/"
            "gemini-2.5-flash:generateContent")
-    prompt = PROMPT.format(title=article["title"], description=article["description"][:1500],
-                           source=article["source"])
+    prompt = build_prompt(article)
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.4, "responseMimeType": "application/json"},
