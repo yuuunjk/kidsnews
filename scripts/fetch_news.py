@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-오늘의 신문 — 무료 뉴스 수집기 (v1.2.0 · 2026-12-07 초2~3 주제 필터)
+오늘의 신문 — 무료 뉴스 수집기 (v1.2.0 · 2026-12-08 홍보성 기사 제외·APOD 정리)
 
 검증된 공개 RSS 피드에서 기사를 모아
   · 어른 주제 필터 (주식·코스피·환율·금리·부동산·정치·전쟁·강력 사건·연예 가십 제외,
     아이 눈높이의 생활·경제는 남긴다 — 용돈·저축·은행·마트·장바구니·물가 등)
   · 초2~3이 재미있게 읽을 주제 가점 (동물·자연·우주·과학·발명·로봇·환경·역사·문화·예술·
     스포츠·책·어린이 생활·세계 흥미 소식) + 어린이 매체 가점, 보도자료(PR) 감점
+  · 기업 홍보성 기사는 후보에서 뺀다 — 제품·컬렉션 출시, 브랜드 협업 테마공간·전시,
+    단순 성금·기부, 할인·경품 판촉. (박물관·과학관·국립기관의 전시처럼 아이가 배울 것이
+    있는 기사는 남긴다.)
   · 분야별 상한 (과학 2 · 경제 2 · 세상 2 · 스포츠 1 · 생각 1, 하루 최대 7건)
   · 최근 96시간 안의 기사만
 으로 골라 data/feed.json 을 만든다.
@@ -15,6 +18,9 @@
 GEMINI_API_KEY 가 있으면 gemini-2.5-flash 로 어린이 눈높이
 4문단 장문 본문(약 830~980자) · 왜 그럴까 · 낱말 풀이 · 1분 퀴즈 2문제를 만든다.
 NASA image-article·APOD 같은 2~3줄 단신은 필독 기사에서 빼고 `shorts`(사진·짧은 뉴스)로 보낸다.
+APOD 단신은 깨끗한 APOD 피드(science.nasa.gov/feed/apod-basic)의 제목·설명을 먼저 쓰고,
+NASA 메인 피드 요약에 섞여 오는 홈페이지 메뉴 찌꺼기(Archive·Index·RSS…)와
+제목 앞의 `-` `–` `:` 같은 군더더기는 걷어 낸 뒤 천문 설명 문장만 남긴다.
 1면 미션 기사는 스포츠를 뺀 sci·eco·world·think 에서 고르되, 직전 feed.json 의 1면 분야와
 다른 분야를 먼저 보고(그 안에서 어제 없던 새 기사 → 사진 있는 기사 순), 이틀 연속 같은 분야가 나오지 않게 한다.
 키가 없으면:
@@ -52,6 +58,8 @@ UA = {
 FEEDS = [
     ("sci",   "동아일보", "https://rss.donga.com/science.xml"),
     ("auto",  "어린이동아", "https://kids.donga.com/rss/allArticle.xml"),
+    # APOD은 홈페이지 메뉴가 섞이지 않은 전용 피드를 먼저 본다(둘 다 NASA · 같은 링크는 먼저 온 것을 쓴다).
+    ("sci",   "NASA", "https://science.nasa.gov/feed/apod-basic/"),
     ("sci",   "NASA", "https://www.nasa.gov/feed/"),
     ("sci",   "Science News Explores", "https://www.snexplores.org/feed"),
     ("sci",   "헬로디디", "https://www.hellodd.com/rss/allArticle.xml"),
@@ -155,6 +163,36 @@ KID_SOURCE_BONUS = {"어린이동아": 26, "TIME for Kids": 22, "BBC Newsround":
 # 기업·기관 보도자료(PR)는 아이가 읽을 뉴스가 아니므로 감점
 PR_RE = re.compile(r"㈜|\(주\)|주식회사|대표이사|원장|협회|장학지원|업무협약|밝혔다|진행했다|지원한다|모집|"
                    r"보도자료|입주|분양|할인|이벤트|홍보|캠페인|자격증|교육과정|클래스", re.I)
+
+# 3) 기업 홍보성 기사 — 회사가 자기 소식을 알리는 글은 아이 신문에 싣지 않는다 (2026-12-08).
+#    제목·요약에 아래 모양이 보이면 후보에서 아예 뺀다.
+#    구분해 둔 기준: 홍보는 '회사·브랜드가 무엇을 내놓고 무엇을 열었다'는 말로 나타난다.
+#    (반대로 박물관·과학관·국립기관이 여는 전시는 '개최한다'만으로는 홍보로 보지 않는다 —
+#     아이가 배울 것이 있는 기사까지 걷어 내면 안 되기 때문.)
+PROMO_HARD = (
+    ("단순 성금·기부",
+     r"(?:성금|기탁|기부금|후원금|장학금)[^.]{0,20}\d[\d,\.]*\s*(?:억|만)\s*원?"
+     r"|\d[\d,\.]*\s*(?:억|만)\s*원[^.]{0,20}(?:성금|기탁|기부금|후원금)"
+     r"|(?:이웃사랑|사랑의\s*나눔|희망\s*\d{4}\s*나눔)\s*(?:성금|나눔|캠페인)"),
+    ("브랜드 협업·테마 행사",
+     r"(?:협업|콜라보|컬래버|제휴)[^.]{0,20}(?:테마|공간|전시|행사|상품|프로모션|이벤트|체험)"),
+    ("제품·컬렉션 홍보",
+     r"컬렉션|신제품|신상품|한정판|리미티드|팝업\s*스토어|플래그십|브랜드\s*(?:전시|체험|행사|매장)"),
+    ("할인·판촉 행사",
+     r"할인|경품|사은품|프로모션|쿠폰|덤증정|무료\s*증정"),
+    ("신제품 출시",
+     r"(?:출시|론칭|런칭)\s*(?:한다|했다|할\s*예정|를\s*앞두고|기념)"),
+)
+PROMO_HARD_RE = [(name, re.compile(rx, re.I)) for name, rx in PROMO_HARD]
+# 아이들이 모은 성금·기부는 나눔 소식으로 남긴다 (회사 성금만 걷어 낸다).
+KIDS_GIVING_RE = re.compile(
+    r"(?:어린이|초등학생|초등학교|학생|학교|동아리|반)[\s\S]{0,25}?(?:성금|기부|모금)", re.I)
+# 홍보 색이 짙지만 그 자체로는 뉴스일 수도 있는 모양 — 점수만 깎는다.
+PROMO_SOFT_RE = (
+    re.compile(r"(?:㈜|\(주\)|주식회사|그룹|백화점|면세점|아울렛|호텔|리조트|전망대|타워|브랜드|기업)"
+               r"[^.]{0,30}(?:개최|운영|진행|선보|마련|기념|오픈)", re.I),
+    re.compile(r"공동기획|협찬|체험단|서포터즈|이벤트|기념품|굿즈", re.I),
+)
 # `auto` 피드의 기사를 분야로 나눌 때 보는 말 (위에서부터 먼저 맞는 분야)
 FIELD_HINTS = (
     ("sport", r"축구|야구|농구|배구|올림픽|패럴림픽|마라톤|수영|신기록|우승|결승|월드컵|챔피언|선수"),
@@ -172,6 +210,32 @@ def adult_reason(title: str, description: str = ""):
         if match:
             return name, match.group(0)
     return "", ""
+
+
+def promo_reason(title: str, description: str = ""):
+    """기업 홍보성 기사면 (분류, 걸린 말), 아니면 ('', '').
+
+    아이가 읽을 뉴스가 아닌 '회사 소식'을 후보에서 떼어 내는 자리다.
+    제목을 먼저 보고, 없으면 요약문까지 본다(제목이 주제를 가장 잘 보여 준다).
+    단, 아이들이 모은 성금을 전하는 기사처럼 아이가 주인공인 나눔 소식은 남긴다.
+    """
+    for text in (title or "", description or ""):
+        for name, rx in PROMO_HARD_RE:
+            match = rx.search(text)
+            if not match:
+                continue
+            if name == "단순 성금·기부" and KIDS_GIVING_RE.search(f"{title} {description}"):
+                continue
+            return name, match.group(0)
+    return "", ""
+
+
+def blocked_reason(title: str, description: str = ""):
+    """후보에서 빼야 할 기사인지 — 어른 주제거나 기업 홍보성이면 이유를 준다."""
+    reason = adult_reason(title, description)
+    if reason[0]:
+        return reason
+    return promo_reason(title, description)
 
 
 def kid_score(title: str, description: str = "", source: str = "") -> int:
@@ -193,9 +257,13 @@ def kid_score(title: str, description: str = "", source: str = "") -> int:
             elif d_hits >= 2:      # 제목엔 없어도 요약에 두 번 나오면 주제로 본다
                 score += weight // 2
     score += KID_SOURCE_BONUS.get(source, 0)
-    pr = len(set(PR_RE.findall(f"{title} {description}")))
+    text = f"{title} {description}"
+    pr = len(set(PR_RE.findall(text)))
     if pr:
         score -= 10 + min(pr - 1, 3) * 6
+    soft = {m.group(0) for rx in PROMO_SOFT_RE for m in [rx.search(text)] if m}
+    if soft:                      # 기업 행사·판촉 색이 짙으면 점수를 더 깎는다
+        score -= min(15 + 5 * (len(soft) - 1), 30)
     return score
 
 
@@ -276,6 +344,147 @@ def is_short_item(item):
         if "/image-article/" in link or "/apod-" in link or title.startswith("apod:"):
             return True
     return False
+
+
+# ---------------------------------------------------------------------------
+# NASA APOD 정리 (2026-12-08)
+#   NASA 메인 피드의 APOD 요약에는 science.nasa.gov 홈페이지 메뉴(APOD·Archive·제출·검색·달력·RSS…)와
+#   "Astronomy Picture of the Day" 소개 문구가 함께 딸려 오고, 정작 천문 설명은 잘려 있다.
+#   → 홈페이지 메뉴·소개 문구·'Explanation:' 머리말·'내일의 사진' 꼬리를 걷어 내고,
+#     설명은 깨끗한 APOD 피드(apod-basic)에서 가져온다.
+# ---------------------------------------------------------------------------
+BLOCK_TAG_RE = re.compile(
+    r"</?(?:p|div|br|li|ul|ol|h[1-6]|tr|td|table|section|figure|figcaption|blockquote)\b[^>]*>",
+    re.I,
+)
+APOD_NAV_EN = re.compile(
+    r"(?:Today['’]?s\s+APOD\s+)?Archive\s+Submissions\s+Index\s+Search(?:\s+Calendar)?"
+    r"\s+RSS\s+Education(?:\s+About)?\s+Discuss", re.I)
+APOD_NAV_KO = re.compile(
+    r"아카이브\s*제출(?:\s*색인)?\s*검색(?:\s*달력)?\s*RSS(?:\s*교육)?(?:\s*정보)?\s*(?:소개\s*)?(?:토론)?")
+APOD_INTRO_RE = re.compile(
+    r"(?:Discover\s+the\s+cosmos!\s*)?(?:Each\s+day\s+a\s+different\s+image\s+or\s+photograph"
+    r"[\s\S]{0,220}?professional\s+astronomer\.?"
+    r"|Discover\s+the\s+cosmos!"
+    r"|우주를\s*발견하세요!"
+    r"|(?:매일매일|매일\s*매일)[\s\S]{0,200}?소개됩니다\.?)", re.I)
+APOD_TAIL_RE = re.compile(r"(?:Tomorrow['’]?s\s+[Pp]icture|내일의\s*사진)\s*[:：].*$", re.S)
+# 'APOD: 2026 December 5 –', 'APOD: 2026년 12월 6일:' 같은 머리표
+APOD_DATE_RE = re.compile(
+    r"APOD\s*[:：]?\s*(?:\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일"
+    r"|\d{4}\s+(?:January|February|March|April|May|June|July|August|September|October|November|"
+    r"December)\s+\d{1,2})\s*[:：–\-—]?\s*",
+    re.I)
+# 남은 메뉴 토막을 가려내는 말들 — 설명 문장에서는 나타나지 않는다.
+APOD_JUNK_WORDS_RE = re.compile(
+    r"(?:APOD|Science|Today'?s|Archive|Submissions|Index|Search|Calendar|RSS|Education|About|"
+    r"Discuss|Astronomy\s+Picture|Picture\s+of\s+the\s+Day|아카이브|제출|색인|검색|달력|교육|정보|소개|토론|"
+    r"천문학|오늘의|사진)", re.I)
+APOD_FEED = "https://science.nasa.gov/feed/apod-basic/"
+APOD_INDEX = {}
+
+
+def strip_html(raw: str) -> str:
+    """태그를 걷어 낸다. 문단·줄바꿈 태그는 띄어쓰기로, 글자 꾸밈 태그는 붙여서.
+
+    APOD 설명은 <a>…</a>로 낱말이 이어지므로 'Earth -based'처럼 틈이 생기지 않게 한다.
+    """
+    text = BLOCK_TAG_RE.sub(" ", raw or "")
+    text = re.sub(r"<[^>]+>", "", text)
+    return html.unescape(text)
+
+
+def tidy_text(text: str) -> str:
+    """공백·구두점 주변을 정리한다."""
+    text = re.sub(r"\s+", " ", text or "")
+    text = re.sub(r"\s+([,.;:!?…])", r"\1", text)
+    text = re.sub(r"([(\[])\s+", r"\1", text)
+    text = re.sub(r"\s+([)\]])", r"\1", text)
+    return text.strip()
+
+
+def is_apod(item) -> bool:
+    """NASA 오늘의 천문사진(APOD) 기사인지."""
+    link = normalize_link(item.get("link", ""))
+    title = (item.get("title") or "").lower()
+    return "/apod-" in link or title.startswith("apod:")
+
+
+def clean_apod_title(title: str) -> str:
+    """APOD 제목에서 'APOD:', 날짜, 앞뒤의 대시·콜론 같은 군더더기를 걷어 낸다.
+
+    'APOD: 2026 December 5 – MESSENGER’s First Day' → 'MESSENGER’s First Day'
+    '– 메신저의 첫날' → '메신저의 첫날'
+    """
+    text = tidy_text(clean_text(title))
+    text = re.sub(r"^\s*APOD\s*[:：]?\s*", "", text, flags=re.I)
+    text = APOD_DATE_RE.sub(" ", text).strip()
+    text = re.sub(r"^\s*\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일\s*", "", text)
+    text = re.sub(r"^\s*\d{4}\s+[A-Za-z]{3,9}\s+\d{1,2}\s*", "", text)
+    text = re.sub(r"^[\s\-–—−:~·•|,、.…]+", "", text)
+    text = re.sub(r"[\s\-–—−:~·•|,、…]+$", "", text)
+    return text.strip()
+
+
+def _is_apod_junk_line(line: str) -> bool:
+    """홈페이지 메뉴가 남긴 토막인지 — 메뉴 낱말을 걷어 내면 쓸 말이 거의 없다."""
+    stripped = APOD_JUNK_WORDS_RE.sub(" ", line or "")
+    words = re.findall(r"[0-9A-Za-z가-힣]+", stripped)
+    return len(words) < 4
+
+
+def clean_apod_description(text: str) -> str:
+    """APOD 요약에서 홈페이지 메뉴·소개 문구를 걷어 내고 천문 설명 문장만 남긴다."""
+    text = strip_html(text)
+    # 피드가 잘린 자리(…) 앞의 제목·메뉴 토막을 먼저 날린다.
+    cut = re.match(r"^.{0,300}?(?:…|\.\.\.)(?=\s|$)", text)
+    if cut and not re.search(r"[.!?。]", cut.group(0)[:-1]):
+        text = text[cut.end():]
+    text = APOD_NAV_EN.sub(" ", text)
+    text = APOD_NAV_KO.sub(" ", text)
+    text = re.sub(r"(?:Today['’]?s\s+APOD|오늘의\s*APOD)", " ", text, flags=re.I)
+    text = re.sub(r"(?:APOD\s*)?Astronomy\s*Picture\s*of\s*the\s*Day", " ", text, flags=re.I)
+    text = re.sub(r"(?:APOD\s*)?천문학\s*오늘의\s*사진", " ", text)
+    text = APOD_INTRO_RE.sub(" ", text)
+    text = APOD_TAIL_RE.sub(" ", text)
+    text = re.sub(r"(?:Explanation|설명)\s*[:：]", " ", text, flags=re.I)
+    text = APOD_DATE_RE.sub(" ", text)
+    text = tidy_text(text)
+    lines = [line for line in sentences(text) if not _is_apod_junk_line(line)]
+    return tidy_text(" ".join(lines))
+
+
+def apod_index():
+    """깨끗한 APOD 피드에서 링크별 (제목, 설명)을 모아 둔다. 실패하면 지금까지 모은 것만."""
+    if APOD_INDEX:
+        return APOD_INDEX
+    parsed, _error = fetch_feed(APOD_FEED)
+    if parsed is None:
+        return APOD_INDEX
+    for entry in parsed.entries:
+        link = normalize_link(entry.get("link", ""))
+        if not link:
+            continue
+        APOD_INDEX[link] = {
+            "title": clean_apod_title(entry.get("title", "")),
+            "description": clean_apod_description(entry.get("summary", "")),
+        }
+    print(f"  · APOD 설명 {len(APOD_INDEX)}건 확보", file=sys.stderr)
+    return APOD_INDEX
+
+
+def enrich_apod(item, index=None):
+    """APOD 후보의 제목·설명을 깨끗한 피드의 것으로 바꾸고, 남은 군더더기를 걷어 낸다."""
+    fresh = (index or {}).get(normalize_link(item.get("link", ""))) or {}
+    if fresh.get("title"):
+        item["title"] = fresh["title"]
+    if fresh.get("description"):
+        item["description"] = fresh["description"]
+    item["title"] = clean_apod_title(item.get("title", "")) or item.get("title", "")
+    item["description"] = clean_apod_description(item.get("description", ""))
+    if re.search(r"[가-힣]", item["title"]):
+        item["english"] = False
+    return item
 
 
 OG_CACHE = {}
@@ -657,14 +866,20 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
             continue
         kept = 0
         blocked = 0
+        promo = 0
         for entry in parsed.entries:
             title = clean_text(entry.get("title", ""))
             if not title:
                 continue
             description = clean_text(entry.get("summary", entry.get("description", "")))
             lowered = title.lower()
-            if adult_reason(title, description)[0]:
+            # 어른 주제와 기업 홍보성 기사는 후보에서 뺀다.
+            adult = adult_reason(title, description)
+            if adult[0]:
                 blocked += 1
+                continue
+            if promo_reason(title, description)[0]:
+                promo += 1
                 continue
             published = entry_time(entry)
             age_hours = (now - published).total_seconds() / 3600 if published else 999
@@ -693,12 +908,19 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
                 "kid": kid_score(title, description, source),
             })
             kept += 1
-        note = f"{kept}건 후보" + (f" · 어른 주제 {blocked}건 제외" if blocked else "")
+        note = f"{kept}건 후보" + (f" · 어른 주제 {blocked}건 제외" if blocked else "") + (
+            f" · 홍보성 {promo}건 제외" if promo else "")
         status.append((source, url, "OK", len(parsed.entries), note))
 
     # NASA image-article·APOD 같은 사진 단신은 필독 기사에서 빼고 shorts 로 보낸다.
     shorts_pool = [c for c in candidates if is_short_item(c)]
     main_candidates = [c for c in candidates if not is_short_item(c)]
+    # APOD 은 홈페이지 메뉴가 섞이지 않은 APOD 피드의 제목·설명으로 바꿔 둔다.
+    if any(is_apod(c) for c in shorts_pool):
+        index = apod_index()
+        for c in shorts_pool:
+            if is_apod(c):
+                enrich_apod(c, index)
 
     # 초2~3이 읽을 만한 주제(kid 점수)를 먼저 보고, 같은 점수면 최신 기사를 본다.
     # Gemini 없이 돌 때는 이미 편집본이 있는 기사를 먼저 살린다(본문 품질 유지).
@@ -754,6 +976,24 @@ def normalize_link(link: str) -> str:
 EDITORIAL_KEYS = ("title", "deck", "body", "sum", "why", "words", "quiz", "image", "imageCredit", "len", "chars", "sourceDate")
 
 
+def _sanitize_short(short):
+    """이미 만들어진 APOD 단신의 제목·줄에서 메뉴 찌꺼기·선행 기호를 걷어 낸다.
+
+    지난 지면의 단신을 그대로 다시 쓰면 찌꺼기가 계속 따라오므로,
+    남은 줄이 없으면 None 을 돌려 이 단신은 버리게 한다.
+    """
+    if not is_apod(short):
+        return short
+    short = dict(short)
+    short["title"] = clean_apod_title(short.get("title", "")) or short.get("title", "")
+    lines = [clean_apod_description(line) for line in (short.get("lines") or [])]
+    lines = [line for line in lines if line]
+    if not lines:
+        return None
+    short["lines"] = lines
+    return short
+
+
 def build_shorts(pool, existing_shorts):
     """NASA 오늘의 사진·APOD 같은 단신을 사진·짧은 뉴스 카드로 만든다."""
     by_link = {normalize_link(s.get("link", "")): s for s in (existing_shorts or []) if s.get("link")}
@@ -762,17 +1002,28 @@ def build_shorts(pool, existing_shorts):
         key = normalize_link(item["link"])
         old = by_link.get(key)
         if old:
-            short = dict(old)
+            short = _sanitize_short(old)
+            if short is None:
+                continue
             short["sourceDate"] = old.get("sourceDate") or f"{item['published'].month}월 {item['published'].day}일"
             out.append(short)
             continue
-        title = item["title"]
+        apod = is_apod(item)
+        title = clean_apod_title(item["title"]) if apod else item["title"]
         title = re.sub(r"^APOD:\s*\d{4}\s+\w+\s+\d+[:\s-]*", "", title, flags=re.I).strip() or title
-        description = item["description"]
+        description = clean_apod_description(item["description"]) if apod else item["description"]
+        if apod:                       # 설명은 두세 문장이면 충분하다(번역도 가볍게)
+            description = " ".join(sentences(description)[:3]) or description
         if item["english"]:
             title = translate(title)
             description = translate(description)
+        if apod:                       # 번역문에 남은 메뉴 토막·선행 대시를 한 번 더 걷어 낸다
+            title = clean_apod_title(title) or title
+            description = clean_apod_description(description)
         lines = sentences(description)[:2] or [clean_text(description) or title]
+        lines = [line for line in lines if line]
+        if not lines:
+            continue
         image = item.get("image") or og_image(item["link"])
         out.append({
             "id": f"s{len(out) + 1}",
@@ -794,10 +1045,13 @@ def build_shorts(pool, existing_shorts):
             key = normalize_link(short.get("link", ""))
             if key in have:
                 continue
-            out.append(dict(short))
+            clean = _sanitize_short(short)
+            if clean is None:
+                continue
+            out.append(clean)
             have.add(key)
     if not out and existing_shorts:
-        out = list(existing_shorts)[:3]
+        out = [s for s in (_sanitize_short(x) for x in existing_shorts[:3]) if s]
     for i, short in enumerate(out, start=1):
         short["id"] = f"s{i}"
     return out
