@@ -67,6 +67,21 @@ before = os.environ.pop("GEMINI_API_KEY", None)
 run("GEMINI_API_KEY 없음")
 check("키 없으면 gemini_editorial 은 네트워크 없이 None", fn.gemini_editorial(ARTICLE) is None)
 
+# --- 출처별 문체 지침 -----------------------------------------------------
+print("== 출처별 프롬프트 ==")
+DONGA = dict(ARTICLE, source="어린이동아")
+donga_prompt = fn.build_prompt(DONGA)
+default_prompt = fn.build_prompt(ARTICLE)
+check("어린이동아 — 원문 문체·흐름 보존 지침", "원문의 문체·문장 흐름·핵심 표현과 비유를 최대한 살려서" in donga_prompt)
+check("어린이동아 — 군더더기(기자 이름·캡션) 정리 지침", "기자 이름·사진 설명(캡션)" in donga_prompt)
+check("어린이동아 — 4문단 600자 이상 규격", "4문단으로 정리하고, 공백을 포함해 600자 이상" in donga_prompt)
+check("어린이동아 — 낱말 3개·퀴즈 2개 규격", "어려운 낱말 3개" in donga_prompt and "quiz 는 2문제" in donga_prompt)
+check("어린이동아 — 쉬운 말로 고쳐 쓰는 지침은 빠짐", "아주 쉬운 말로 쓴다" not in donga_prompt)
+check("다른 매체 — 기존 초2~3 쉽게 쓰기 유지", "아주 쉬운 말로 쓴다" in default_prompt)
+check("다른 매체 — 어린이동아 지침 없음", "원문의 문체·문장 흐름" not in default_prompt)
+check("두 프롬프트 모두 치환 잔여물 없음",
+      all("{style}" not in p and "{{" not in p for p in (donga_prompt, default_prompt)))
+
 os.environ["GEMINI_API_KEY"] = "dummy-key-for-format-only"
 run("GEMINI_API_KEY 있음(포맷만 확인, 호출 안 함)")
 if before is not None:
