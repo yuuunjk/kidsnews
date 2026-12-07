@@ -176,12 +176,6 @@ button{font-family:inherit}
 .lead.read .cta-done{display:inline}
 .lead.read .openlead{background:var(--mission-ink)}
 .lead figure{margin:0;display:flex;flex-direction:column;gap:5px;position:relative;height:100%}
-.lead .stamp{
-  display:none;position:absolute;top:10px;right:10px;transform:rotate(-3deg);z-index:2;white-space:nowrap;width:max-content;
-  background:rgba(18,53,31,.94);color:#F1F8EC;border:1.5px solid rgba(255,255,255,.6);border-radius:3px;
-  font-family:'Pretendard';font-size:11px;font-weight:800;letter-spacing:.05em;padding:6px 10px 7px;
-}
-.lead.read .stamp{display:block}
 .lead .photo{width:100%;flex:1;min-height:176px;object-fit:cover;object-position:center 42%;display:block;background:var(--paper-2);filter:saturate(.94)}
 .lead figcaption{font-size:10.5px;color:var(--muted);text-align:right;letter-spacing:.02em}
 .lead .readflag{display:none;font-size:10.5px;font-weight:800;color:#12351F;background:#E8F3E1;border-radius:2px;padding:4px 7px 5px;margin-left:2px;letter-spacing:.02em}
@@ -1066,8 +1060,8 @@ function minutesOf(a){
 function leadHTML(a){
   const words = (a.words || []).slice(0,3).map(w => `<span class="lw">${esc(w.w)}</span>`).join('');
   const photo = a.image
-    ? `<figure data-open="${esc(a.id)}"><img class="photo" src="${esc(a.image)}" alt="${esc(a.imageCredit || a.title)}"><figcaption>${esc(a.imageCredit || '')}</figcaption><span class="stamp">✅ 미션 완료</span></figure>`
-    : `<figure data-open="${esc(a.id)}"><div class="photo" style="display:flex;align-items:center;justify-content:center;font-size:34px">🗞️</div><figcaption>활자로 읽는 1면 기사</figcaption><span class="stamp">✅ 미션 완료</span></figure>`;
+    ? `<figure data-open="${esc(a.id)}"><img class="photo" src="${esc(a.image)}" alt="${esc(a.imageCredit || a.title)}"><figcaption>${esc(a.imageCredit || '')}</figcaption></figure>`
+    : `<figure data-open="${esc(a.id)}"><div class="photo" style="display:flex;align-items:center;justify-content:center;font-size:34px">🗞️</div><figcaption>활자로 읽는 1면 기사</figcaption></figure>`;
   const n = (a.body||[]).join('').length;
   return `
     <div class="mband">
