@@ -269,7 +269,21 @@ button{font-family:inherit}
 .sv-head h2{font-family:var(--serif);font-weight:400;font-size:29px;line-height:1.2;letter-spacing:-.02em;margin:6px 0 0}
 .sv-head h2 .n{font-size:18px;color:var(--ink-2);margin-left:8px}
 .sv-back{font-family:inherit;font-size:12px;font-weight:600;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink);padding:0 0 3px;cursor:pointer}
-.sv-list{margin-top:14px;border-top:1px solid var(--ink)}
+/* 스크랩 분야 모아보기 — 지면의 가는 괘선 톤 */
+.sv-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.sv-filters[hidden]{display:none}
+.svf{
+  appearance:none;display:inline-flex;align-items:baseline;gap:5px;
+  font-family:inherit;font-size:12px;font-weight:500;line-height:1;color:var(--ink-2);
+  background:transparent;border:1px solid var(--line);border-radius:2px;
+  padding:6px 10px 7px;cursor:pointer;white-space:nowrap;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.svf:hover{border-color:#C9BCA4;background:rgba(255,255,255,.5)}
+.svf .c{font-size:9.5px;font-weight:600;color:var(--muted);letter-spacing:0;font-variant-numeric:tabular-nums}
+.svf.on{background:var(--ink);border-color:var(--ink);color:#FBF7EC;font-weight:600}
+.svf.on .c{color:#CFC3A9}
+.sv-list{margin-top:0;border-top:0}
 .sv-row{
   display:grid;grid-template-columns:40px 116px minmax(0,1fr) auto auto;
   grid-template-areas:"no field title meta acts";align-items:center;gap:16px;
@@ -440,6 +454,8 @@ button{font-family:inherit}
 .sitem{display:grid;grid-template-columns:12px minmax(0,1fr) 10px;gap:8px;align-items:center;width:100%;text-align:left;font-family:inherit;background:transparent;border:0;border-bottom:1px solid var(--line-soft);padding:8px 0 9px;cursor:pointer;color:inherit}
 .sitem:last-child{border-bottom:0}
 .sitem:hover .st{text-decoration:underline;text-underline-offset:3px}
+.sitem.off{cursor:default}
+.sitem.off:hover .st{text-decoration:none}
 .sitem .pm{font-size:9.5px;opacity:.8}
 .sitem .st{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--serif);font-size:13px;line-height:1.3;letter-spacing:-.01em}
 .sitem .sm{display:block;margin-top:2px;font-size:10px;color:var(--muted);letter-spacing:.02em}
@@ -559,9 +575,12 @@ button{font-family:inherit}
   .foot{grid-template-columns:1fr;padding:12px 0 18px}
   .scrapview{padding:16px 0 8px}
   .sv-head{flex-direction:column;align-items:flex-start;gap:10px}
-  .sv-row{grid-template-columns:30px minmax(0,1fr);grid-template-areas:"no title" "field field" "meta acts";gap:6px 10px;padding:16px 2px}
+  .sv-filters{gap:5px;margin-top:12px;padding-bottom:9px}
+  .svf{font-size:11px;padding:6px 9px 7px}
+  .sv-row{grid-template-columns:30px minmax(0,1fr) auto;grid-template-areas:"no title title" "no field meta" "no acts acts";gap:5px 10px;padding:16px 2px}
   .sv-row h3{white-space:normal;font-size:16px}
-  .sv-row .meta{text-align:left;grid-area:field;font-size:10px}
+  .sv-row .field{align-self:center}
+  .sv-row .meta{grid-area:meta;text-align:right;align-self:center;font-size:10px}
   .sv-row .acts{grid-area:acts}
   .veil{padding:0;align-items:flex-end}
   #veil{padding:0}
@@ -661,6 +680,14 @@ button{font-family:inherit}
         <h2><span class="em">📌</span>스크랩한 기사 <span class="n" id="svCount">0편</span></h2>
       </div>
       <button class="sv-back" id="backEdition" type="button">오늘의 지면으로 →</button>
+    </div>
+    <div class="sv-filters" id="svFilters" role="group" aria-label="스크랩 분야 모아보기">
+      <button class="svf on" type="button" data-sf="all" aria-pressed="true">전체 <span class="c">0</span></button>
+      <button class="svf" type="button" data-sf="sci" aria-pressed="false">과학·우주 <span class="c">0</span></button>
+      <button class="svf" type="button" data-sf="eco" aria-pressed="false">생활·경제 <span class="c">0</span></button>
+      <button class="svf" type="button" data-sf="world" aria-pressed="false">세상·문화 <span class="c">0</span></button>
+      <button class="svf" type="button" data-sf="sport" aria-pressed="false">스포츠 <span class="c">0</span></button>
+      <button class="svf" type="button" data-sf="think" aria-pressed="false">생각거리 <span class="c">0</span></button>
     </div>
     <div class="sv-list" id="svList"></div>
   </section>
@@ -921,6 +948,7 @@ function deviceId(){
 let log = loadLog();
 let syncCfg = loadSync();
 let feed = null, filter = 'all', cur = null, answers = {}, view = 'edition';
+let scrapFilter = 'all', curArchived = false;
 let statRange = 'week', syncing = false, lastSyncError = '';
 let pendingSync = false, lastAutoSync = 0;
 
@@ -973,6 +1001,8 @@ function savedQuiz(a){
   return (r && r.quiz) || null;
 }
 function recordRead(a){
+  /* 오늘 지면에 없는 기사(스크랩 스냅샷 다시 읽기)는 오늘 읽은 기록·루틴 미션에 넣지 않는다 */
+  if (!a || !feed || !feed.articles.some(x => x.id === a.id)) return false;
   const key = todayKey() + '|' + a.id;
   const pair = quizPairs(a);
   const qz = {};
@@ -1102,6 +1132,7 @@ function render(){
   $('lead').innerHTML = leadHTML(lead);
   $('grid').innerHTML = cards.map((a,i) => cardHTML(a, i, cards.length)).join('');
   renderShorts();
+  hydrateScraps();
   paintReadMarks();
   paintScrapMarks();
   renderScrapPage();
@@ -1157,18 +1188,23 @@ $('chips').addEventListener('click', e => {
 
 /* ---------- 기사 읽기 ---------- */
 function openArticle(id){
-  const a = feed && feed.articles.find(x => x.id === id);
+  const live = feed && feed.articles.find(x => x.id === id);
+  const entry = scrapEntry(id);
+  const a = live || (hasSnapshot(entry) ? entry.article : null);
   if (!a) return;
-  cur = a; restoreAnswers(a);
+  cur = a; curArchived = !live;
+  answers = {};
+  if (!curArchived) restoreAnswers(a);
   const f = FIELD[a.field] || {};
   const tag = $('m-tag');
   tag.className = 'tag ' + (f.cls || '');
   tag.textContent = a.tag || f.name || '';
   $('m-title').textContent = a.title;
   $('m-deck').textContent = a.deck || '';
-  $('m-kicker').textContent = (feed && feed.leadId === a.id) ? '🎯 오늘의 미션 기사 · 기사 읽기' : '오늘의 신문 · 기사 읽기';
-  $('m-src').textContent = a.source;
-  $('m-date').textContent = shortDate(a.sourceDate);
+  $('m-kicker').textContent = curArchived ? '지난 신문 · 스크랩한 기사'
+    : ((feed && feed.leadId === a.id) ? '🎯 오늘의 미션 기사 · 기사 읽기' : '오늘의 신문 · 기사 읽기');
+  $('m-src').textContent = a.source || '';
+  $('m-date').textContent = shortDate(a.sourceDate || a.paperDate || a.date);
   const n = (a.body||[]).join('').length;
   $('m-chars').textContent = n ? `${n}자` : '';
   $('m-chars').style.display = n ? '' : 'none';
@@ -1186,10 +1222,11 @@ function openArticle(id){
   }else wordsBox.style.display = 'none';
   renderQuiz(a);
   paintPinButton(a.id);
-  const done = isRead(a.id);
+  const done = !curArchived && isRead(a.id);
   $('m-done').classList.toggle('show', done);
   $('m-qnote').classList.toggle('done', done);
-  $('m-qnote').textContent = done ? '✓ 오늘 읽은 기사로 기록됐어요.' : '두 문제를 모두 풀면 오늘의 읽은 기사로 기록돼요.';
+  $('m-qnote').textContent = curArchived ? '지난 신문이라 오늘 읽은 기록에는 들어가지 않아요.'
+    : (done ? '✓ 오늘 읽은 기사로 기록됐어요.' : '두 문제를 모두 풀면 오늘의 읽은 기사로 기록돼요.');
   $('veil').classList.add('open');
   document.body.style.overflow = 'hidden';
   $('close').focus();
@@ -1198,6 +1235,7 @@ function closeSheet(){
   $('veil').classList.remove('open');
   document.body.style.overflow = '';
   cur = null;
+  curArchived = false;
 }
 function renderQuiz(a){
   const qs = a.quiz || [];
@@ -1269,6 +1307,8 @@ function answer(qi, oi){
   const box = document.querySelector(`.quiz[data-qi="${qi}"]`);
   if (!box) return;
   paintAnswer(box, qi, oi, cur);
+  /* 스크랩 사본으로 연 지난 신문 — 다시 풀 수는 있지만 오늘 기록·퀴즈 동기화에 넣지 않는다 */
+  if (curArchived) return;
   const total = (cur.quiz || []).length;
   if (Object.keys(answers).length >= total){
     const fresh = recordRead(cur);
@@ -1350,20 +1390,64 @@ function isScrapped(id){
 function liveScraps(){
   return log.scraps.filter(s => !s.deleted).sort((a,b) => (b.ts||0) - (a.ts||0));
 }
+/* 스크랩할 때 본문·낱말·퀴즈를 통째로 담아 두는 사본 — 날짜가 지나도 다시 펼쳐 읽는다 */
+function articleSnapshot(a, scrapDate){
+  return {
+    id: a.id, field: a.field, tag: a.tag || '', title: a.title || '', deck: a.deck || '',
+    source: a.source || '', sourceDate: a.sourceDate || '',
+    paperDate: (feed && feed.date) || '', edition: (feed && feed.edition) || '',
+    len: a.len || '', chars: a.chars || 0, why: a.why || '',
+    body: Array.isArray(a.body) ? a.body.slice() : [],
+    words: Array.isArray(a.words) ? a.words.map(w => ({w:w.w, d:w.d})) : [],
+    quiz: Array.isArray(a.quiz) ? a.quiz.map(q => ({kind:q.kind, q:q.q, opts:(q.opts||[]).slice(), ans:q.ans})) : [],
+    image: a.image || '', imageCredit: a.imageCredit || '',
+    date: scrapDate || todayKey()
+  };
+}
+function hasSnapshot(s){
+  return !!(s && s.article && s.article.title);
+}
+/* 예전에 스크랩한 기사가 오늘 지면에 들어 있으면 사본을 채워 둔다 — updatedAt은 건드리지 않는다 */
+function hydrateScraps(){
+  if (!feed || !Array.isArray(log.scraps)) return false;
+  let changed = false;
+  log.scraps.forEach(s => {
+    if (!s || s.deleted || hasSnapshot(s)) return;
+    const a = feed.articles.find(x => x.id === s.id);
+    if (!a) return;
+    s.article = articleSnapshot(a, s.date);
+    changed = true;
+  });
+  if (changed) saveLog();
+  return changed;
+}
+function newScrap(a){
+  const now = Date.now();
+  const s = {id:a.id, title:a.title, field:a.field, source:a.source, link:a.link || '', date:todayKey(), ts:now, updatedAt:now, deleted:false};
+  s.article = articleSnapshot(a, s.date);
+  return s;
+}
 function toggleScrap(id){
-  const a = feed && feed.articles.find(x => x.id === id);
-  if (!a) return;
   const s = scrapEntry(id);
+  const live = feed && feed.articles.find(x => x.id === id);
+  const snap = (!live && hasSnapshot(s)) ? s.article : null;
+  const a = live || snap;
+  if (!a && !s) return;
   const now = Date.now();
   if (s && !s.deleted){
     s.deleted = true; s.updatedAt = now;
     toast('📌 스크랩을 풀었어요.');
+  }else if (s && a){
+    s.deleted = false; s.updatedAt = now; s.ts = now;
+    s.title = a.title; s.field = a.field; s.source = a.source;
+    if (live){ s.date = todayKey(); s.article = articleSnapshot(live, s.date); }
+    else if (!hasSnapshot(s)) s.article = articleSnapshot(a, s.date);
+    toast('📌 스크랩에 담았어요.');
   }else if (s){
     s.deleted = false; s.updatedAt = now; s.ts = now;
-    s.title = a.title; s.field = a.field; s.source = a.source; s.link = a.link; s.date = todayKey();
     toast('📌 스크랩에 담았어요.');
   }else{
-    log.scraps.push({id, title:a.title, field:a.field, source:a.source, link:a.link, date:todayKey(), ts:now, updatedAt:now, deleted:false});
+    log.scraps.push(newScrap(a));
     toast('📌 스크랩에 담았어요.');
   }
   saveLog();
@@ -1394,15 +1478,41 @@ function paintPinButton(id){
   b.innerHTML = `<span class="em">📌</span> ${on ? '스크랩됨' : '스크랩'}`;
 }
 $('m-pin').addEventListener('click', () => { if (cur) { toggleScrap(cur.id); paintPinButton(cur.id); } });
+function scrapCounts(){
+  const c = {all: liveScraps().length};
+  FIELDS.forEach(k => { c[k] = 0; });
+  liveScraps().forEach(s => { if (s.field && c[s.field] != null) c[s.field]++; });
+  return c;
+}
+function renderScrapFilters(total){
+  const bar = $('svFilters');
+  if (!bar) return;
+  bar.hidden = !total;
+  const c = scrapCounts();
+  bar.querySelectorAll('.svf').forEach(b => {
+    const on = b.dataset.sf === scrapFilter;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const n = b.querySelector('.c');
+    if (n) n.textContent = c[b.dataset.sf] || 0;
+  });
+}
 function renderScrapPage(){
-  const list = liveScraps();
-  if (!list.length){
+  const all = liveScraps();
+  if (!all.length) scrapFilter = 'all';
+  renderScrapFilters(all.length);
+  if (!all.length){
     $('svList').innerHTML = `<div class="sv-empty">아직 스크랩한 기사가 없어요.<br>기사 오른쪽 위의 📌 를 눌러 담아 보세요.</div>`;
     return;
   }
+  const list = scrapFilter === 'all' ? all : all.filter(s => s.field === scrapFilter);
+  if (!list.length){
+    $('svList').innerHTML = `<div class="sv-empty">이 분야에 스크랩한 기사가 없어요.</div>`;
+    return;
+  }
   $('svList').innerHTML = list.map((s, i) => {
-    const inFeed = feed && feed.articles.some(a => a.id === s.id);
-    const act = inFeed
+    const inFeed = !!(feed && feed.articles.some(a => a.id === s.id));
+    const act = (inFeed || hasSnapshot(s))
       ? `<button class="svbtn" type="button" data-open="${esc(s.id)}">읽기</button>`
       : '';
     return `<div class="sv-row">
@@ -1414,6 +1524,12 @@ function renderScrapPage(){
     </div>`;
   }).join('');
 }
+$('svFilters').addEventListener('click', e => {
+  const b = e.target.closest('.svf');
+  if (!b) return;
+  scrapFilter = b.dataset.sf;
+  renderScrapPage();
+});
 document.addEventListener('click', e => {
   const u = e.target.closest('[data-unscrap]');
   if (u){ toggleScrap(u.dataset.unscrap); }
@@ -1714,19 +1830,16 @@ function renderScrapStats(){
     return;
   }
   $('stScrap').innerHTML = list.slice(0,4).map(s => {
-    const inFeed = feed && feed.articles.some(a => a.id === s.id);
-    const attrs = inFeed ? `data-open="${esc(s.id)}"` : `data-link="${esc(s.link||'')}"`;
-    return `<button class="sitem" type="button" ${attrs}>
-      <span class="pm">📌</span>
+    const inFeed = !!(feed && feed.articles.some(a => a.id === s.id));
+    const canOpen = inFeed || hasSnapshot(s);
+    const inner = `<span class="pm">📌</span>
       <span><span class="st">${esc(s.title)}</span><span class="sm">${esc((FIELD[s.field]||{}).name || '')} · ${esc(shortDate(s.date))} 스크랩</span></span>
-      <span class="go">›</span>
-    </button>`;
+      <span class="go">${canOpen ? '›' : ''}</span>`;
+    return canOpen
+      ? `<button class="sitem" type="button" data-open="${esc(s.id)}">${inner}</button>`
+      : `<div class="sitem off">${inner}</div>`;
   }).join('');
 }
-document.addEventListener('click', e => {
-  const l = e.target.closest('[data-link]');
-  if (l && l.dataset.link) window.open(l.dataset.link, '_blank', 'noopener');
-});
 function renderStats(){
   const now = new Date();
   $('stKicker').textContent = `READING RECORD · ${now.getFullYear()}년 ${now.getMonth()+1}월`;
@@ -1740,14 +1853,15 @@ function renderStats(){
 
 /* ---------- 인쇄: A4 한 장 문제지 ---------- */
 function printHTML(a){
-  const d = parseDate(feed.date) || new Date();
+  const d = parseDate(a.paperDate || feed.date) || new Date();
+  const ed = a.edition || feed.edition || dayOfYear(d);
   const words = (a.words || []).map(w => `<li><b>${esc(w.w)}</b> — ${esc(w.d)}</li>`).join('');
   const quiz = (a.quiz || []).map((q, i) => `<div class="ps-q">
       <div class="pq">${q.kind === 'word' ? '낱말' : '기사 내용'} 퀴즈 ${i + 1}. ${esc(q.q)}</div>
       <div class="ps-opts">${(q.opts || []).map(o => `<span>□ ${esc(o)}</span>`).join('')}</div>
     </div>`).join('');
   const paras = (a.body && a.body.length ? a.body : (a.sum || [])).map(p => `<p>${esc(p)}</p>`).join('');
-  return `<div class="ps-top"><span>어린이 종합 일간지</span><span>${koreanDate(d)}</span><span>제 ${d.getFullYear()}-${feed.edition || dayOfYear(d)}호</span></div>
+  return `<div class="ps-top"><span>어린이 종합 일간지</span><span>${koreanDate(d)}</span><span>제 ${d.getFullYear()}-${ed}호</span></div>
     <div class="ps-brand">오늘의 신문</div>
     <div class="ps-rules"></div>
     <div class="ps-tag">${esc(a.tag)}</div>
@@ -1836,8 +1950,17 @@ function mergeList(localList, remoteList, keyOf){
 function applyMerged(data){
   const beforeReads = log.reads.filter(r => !r.deleted).length;
   const beforeScraps = liveScraps().length;
+  /* Apps Script 시트는 스크랩 본문 사본을 모른다 — 서버 응답이 사본을 지우지 못하게 미리 챙긴다 */
+  const localSnaps = new Map();
+  (log.scraps || []).forEach(s => { if (s && s.id && s.article) localSnaps.set(s.id, s.article); });
   log.reads = mergeList(log.reads, data.reads || [], r => r.key || (r.date + '|' + r.id));
   log.scraps = mergeList(log.scraps, data.scraps || [], s => s.id);
+  log.scraps.forEach(s => {
+    if (!s || s.article) return;
+    const snap = localSnaps.get(s.id);
+    if (snap) s.article = snap;
+  });
+  hydrateScraps();
   log.updatedAt = Math.max(Number(log.updatedAt||0), Number(data.updatedAt||0), Date.now());
   saveLog();
   writeDoneFromLog();
@@ -1846,7 +1969,7 @@ function applyMerged(data){
   renderScrapPage();
   if ($('statVeil').classList.contains('open')) renderStats();
   /* 기사 창이 열려 있는 채로 다른 기기의 퀴즈 기록을 받으면 답안을 그 자리에서 되살린다 */
-  if (cur && $('veil').classList.contains('open') && !Object.keys(answers).length && restoreAnswers(cur)){
+  if (cur && !curArchived && $('veil').classList.contains('open') && !Object.keys(answers).length && restoreAnswers(cur)){
     renderQuiz(cur);
     const done = isRead(cur.id);
     $('m-done').classList.toggle('show', done);
