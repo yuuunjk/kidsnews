@@ -1407,12 +1407,15 @@ function articleSnapshot(a, scrapDate){
 function hasSnapshot(s){
   return !!(s && s.article && s.article.title);
 }
-/* 예전에 스크랩한 기사가 오늘 지면에 들어 있으면 사본을 채워 둔다 — updatedAt은 건드리지 않는다 */
+/* 오늘 지면에서 스크랩한 기사인데 사본이 비어 있으면(예전 버전에서 담은 것) 사본을 채운다 — updatedAt은 건드리지 않는다.
+   기사 id(a1…)는 날마다 다시 쓰이므로, 스크랩한 날과 오늘 지면 날짜가 같을 때만 채운다. */
 function hydrateScraps(){
   if (!feed || !Array.isArray(log.scraps)) return false;
   let changed = false;
   log.scraps.forEach(s => {
     if (!s || s.deleted || hasSnapshot(s)) return;
+    if (!s.date) return;
+    if (s.date !== feed.date && s.date !== todayKey()) return;
     const a = feed.articles.find(x => x.id === s.id);
     if (!a) return;
     s.article = articleSnapshot(a, s.date);
