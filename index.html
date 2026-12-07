@@ -224,9 +224,13 @@ button{font-family:inherit}
 .card .cfoot .t{display:inline-flex;align-items:center;gap:4px;color:var(--ink-2)}
 .card .cfoot .go{margin-left:auto;color:var(--ink-2);opacity:0;transition:opacity .15s}
 .card:hover .cfoot .go{opacity:1}
-.card .readtag{display:none;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--green);white-space:nowrap}
+.card .readtag{display:none;align-items:center;gap:3px;font-size:11px;font-weight:700;line-height:1;letter-spacing:.02em;color:#fff;background:#2E6B47;border-radius:999px;padding:4px 9px 4px;white-space:nowrap;box-shadow:0 1px 2px rgba(46,107,71,.22)}
 .card.read .readtag{display:inline-flex}
-.card.read h3{color:#3f5c46}
+.card::before{content:"";position:absolute;left:-12px;top:16px;bottom:16px;width:3px;border-radius:2px;background:transparent;transition:background .16s}
+.card.read{background:rgba(46,107,71,.055);box-shadow:inset 0 0 0 1px rgba(46,107,71,.10)}
+.card.read::before{background:#2E6B47}
+.card.read:hover{background:rgba(46,107,71,.085)}
+.card.read h3{color:#2C4A36;-webkit-text-stroke:.36px #2C4A36}
 
 /* ---------- 사진·짧은 뉴스 ---------- */
 .shortnews{padding:9px 0 4px;border-bottom:1px solid var(--ink);display:flex;flex-direction:column}
@@ -942,6 +946,8 @@ function deviceId(){
 let log = loadLog();
 let syncCfg = loadSync();
 let feed = null, filter = 'all', cur = null, answers = {}, view = 'edition';
+/* 퀴즈 다시 풀기(1회): 문제별 시도 횟수와 지금까지 고른 오답 번호 */
+let tries = {}, misses = {};
 let scrapFilter = 'all', curArchived = false;
 let statRange = 'week', syncing = false, lastSyncError = '';
 let pendingSync = false, lastAutoSync = 0;
@@ -1187,7 +1193,7 @@ function openArticle(id){
   const a = live || (hasSnapshot(entry) ? entry.article : null);
   if (!a) return;
   cur = a; curArchived = !live;
-  answers = {};
+  answers = {}; tries = {}; misses = {};
   if (!curArchived) restoreAnswers(a);
   const f = FIELD[a.field] || {};
   const tag = $('m-tag');
@@ -1256,17 +1262,33 @@ function paintAnswer(box, qi, oi, art){
   const q = ((a && a.quiz) || [])[qi];
   if (!box || !q) return;
   const ans = Number(q.ans);
+  if (!misses[qi]) misses[qi] = [];
+  if (Number(oi) !== ans && !misses[qi].includes(Number(oi))) misses[qi].push(Number(oi));
   box.querySelectorAll('.opt').forEach(b => {
     const i = +b.dataset.oi;
     b.disabled = true;
-    if (i === ans) b.classList.add('ok');
-    else if (i === oi) b.classList.add('no');
+    b.classList.toggle('ok', i === ans);
+    /* 한 번 더 풀기에서 이미 골랐던 오답도 계속 빨강으로 남긴다 */
+    b.classList.toggle('no', i !== ans && misses[qi].includes(i));
   });
   const res = box.querySelector('.qres');
   if (!res) return;
   const right = Number(oi) === ans;
   res.textContent = right ? '정답이에요!' : '아쉬워요. 초록색이 정답이에요.';
   res.classList.toggle('ok', right);
+}
+/* 1차 오답 — 정답은 감추고, 방금 고른 오답만 빨강·비활성으로 두고 나머지는 계속 고르게 한다 */
+function paintRetry(box, qi, oi){
+  box.querySelectorAll('.opt').forEach(b => {
+    if (+b.dataset.oi === Number(oi)){
+      b.disabled = true;
+      b.classList.add('no');
+    }
+  });
+  const res = box.querySelector('.qres');
+  if (!res) return;
+  res.textContent = '아쉬워요! 한 번 더 골라 보세요.';
+  res.classList.remove('ok');
 }
 /* 저장된 기록(내 기기에서 푼 것 + 다른 기기에서 동기화된 것)에서 퀴즈 답안을 되살린다 */
 function restoreAnswers(a){
@@ -1297,9 +1319,18 @@ function answer(qi, oi){
   if (!cur) return;
   const q = (cur.quiz || [])[qi];
   if (!q || answers[qi] != null) return;
-  answers[qi] = oi;
   const box = document.querySelector(`.quiz[data-qi="${qi}"]`);
   if (!box) return;
+  const ans = Number(q.ans), pick = Number(oi);
+  tries[qi] = (tries[qi] || 0) + 1;
+  /* 첫 시도에 틀렸다면 한 번 더 고를 기회를 준다 — 이때는 아직 확정 저장하지 않는다 */
+  if (pick !== ans && tries[qi] === 1){
+    if (!misses[qi]) misses[qi] = [];
+    misses[qi].push(pick);
+    paintRetry(box, qi, pick);
+    return;
+  }
+  answers[qi] = oi;
   paintAnswer(box, qi, oi, cur);
   /* 스크랩 사본으로 연 지난 신문 — 다시 풀 수는 있지만 오늘 기록·퀴즈 동기화에 넣지 않는다 */
   if (curArchived) return;
