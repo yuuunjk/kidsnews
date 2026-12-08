@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-오늘의 신문 — 무료 뉴스 수집기 (v1.2.0 · 2026-12-08 홍보성 기사 제외·APOD 정리)
+오늘의 신문 — 무료 뉴스 수집기 (v1.3.0 · 2026-12-08 주말 별책부록 누적)
 
 검증된 공개 RSS 피드에서 기사를 모아
   · 어른 주제 필터 (주식·코스피·환율·금리·부동산·정치·전쟁·강력 사건·연예 가십 제외,
@@ -1162,7 +1162,7 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
     lead_id = articles[0]["id"] if articles else ""
 
     return {
-        "version": "1.2.0",
+        "version": "1.3.0",
         "date": today.strftime("%Y-%m-%d"),
         "generatedAt": today.isoformat(timespec="seconds"),
         "edition": today.timetuple().tm_yday,
@@ -1173,11 +1173,654 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
     }
 
 
+# ---------------------------------------------------------------------------
+# 🎁 주말 별책부록 (v1.3.0) — 이번 주 기사를 모아 토요일에 세 가지 놀이로
+# ---------------------------------------------------------------------------
+# data/supplement.json
+#   currentWeek : 이번 주(월~)에 발행된 기사 누적 — 요일별 수집 기록과 기사 목록
+#   weekend     : 이번 주 별책부록(OX 5 · 가로세로 퍼즐 · 1등 뉴스 후보) — 토·일 또는 비었을 때 생성
+#   lastWeekend : 지난주 별책부록 — 새 주(월요일)가 시작될 때 weekend 를 옮겨 둔다
+# ---------------------------------------------------------------------------
+SUPPLEMENT_VERSION = "1.3.0"
+SUPP_BEST_MAX = 6
+SUPP_CROSS_WORDS = 5
+SUPP_DAYS = ("월", "화", "수", "목", "금", "토", "일")
+
+
+def _iso(day):
+    return day.strftime("%Y-%m-%d")
+
+
+def monday_of(day):
+    return day - timedelta(days=day.weekday())
+
+
+def saturday_of(day):
+    return monday_of(day) + timedelta(days=5)
+
+
+def _fmt_md(day):
+    return f"{day.month}월 {day.day}일"
+
+
+def load_supplement(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+        if isinstance(data, dict):
+            data.setdefault("currentWeek", None)
+            data.setdefault("weekend", None)
+            data.setdefault("lastWeekend", None)
+            return data
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        pass
+    return {"version": SUPPLEMENT_VERSION, "currentWeek": None, "weekend": None, "lastWeekend": None}
+
+
+def save_supplement(path, data):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, ensure_ascii=False, indent=1)
+        handle.write("\n")
+
+
+def supplement_article(article, date):
+    """이번 주 누적본에 담을 기사 한 편 — 주말 놀이를 이 데이터만으로 만들 수 있게 본문까지 둔다."""
+    link = (article.get("link") or "").strip()
+    return {
+        "key": normalize_link(link) if link else f"{date}|{article.get('title','')}",
+        "date": date,
+        "id": article.get("id", ""),
+        "field": article.get("field", ""),
+        "tag": article.get("tag", ""),
+        "source": article.get("source", ""),
+        "sourceDate": article.get("sourceDate", ""),
+        "title": article.get("title", ""),
+        "deck": article.get("deck", ""),
+        "chars": article.get("chars", 0),
+        "img": article.get("image") or "",
+        "imageCredit": article.get("imageCredit") or "",
+        "words": [{"w": w.get("w", ""), "d": w.get("d", "")} for w in (article.get("words") or [])],
+        "body": [p for p in (article.get("body") or []) if p],
+    }
+
+
+# ── 1등 뉴스 후보 ────────────────────────────────────────────────────────────
+def pick_best(articles, limit=SUPP_BEST_MAX):
+    """이번 주 기사에서 '1등 뉴스' 후보를 고른다 — 분야가 겹치지 않게, 사진·새 기사 먼저."""
+    ordered = sorted(articles, key=lambda a: (a.get("date", ""), a.get("img") or ""), reverse=True)
+    picked, used_field = [], set()
+    for article in ordered:
+        if len(picked) >= limit:
+            break
+        if article.get("field") in used_field:
+            continue
+        used_field.add(article.get("field"))
+        picked.append(article)
+    for article in ordered:
+        if len(picked) >= limit:
+            break
+        if article not in picked:
+            picked.append(article)
+    out = []
+    for article in picked:
+        words = article.get("words") or []
+        out.append({
+            "id": article.get("id", ""),
+            "key": article.get("key", ""),
+            "field": article.get("field", ""),
+            "tag": article.get("tag", ""),
+            "title": article.get("title", ""),
+            "deck": article.get("deck", ""),
+            "source": article.get("source", ""),
+            "sourceDate": article.get("sourceDate", ""),
+            "img": article.get("img") or "",
+            "imageCredit": article.get("imageCredit") or "",
+            "kw": (words[0].get("w") if words else "") or "",
+        })
+    return out
+
+
+# ── OX 퀴즈 ──────────────────────────────────────────────────────────────────
+_NUM_RX = re.compile(r"\d[\d,.]*\s*(?:%|퍼센트|년|월|일|개|명|편|곳|초|분|시간|킬로미터|km|미터|m|도|배|살|번째)?")
+_OX_SKIP_HEAD = ("하지만", "그래서", "그러나", "그런데", "이때", "또한", "그리고", "다만", "결국", "이에", "때문에")
+
+
+def _num_unit(token):
+    match = re.match(r"(\d[\d,.]*)\s*(.*)$", token)
+    if not match:
+        return None, ""
+    return match.group(1), match.group(2)
+
+
+def _clean_ox_sentence(text):
+    text = clean_text(text)
+    text = re.sub(r"\([^)]*\)", "", text)          # 괄호 풀이는 문제를 길게 만든다
+    text = re.sub(r"\s+", " ", text).strip(" ,;")
+    return text
+
+
+def _first_sentence(text, low=20, high=90):
+    for raw in sentences(text or ""):
+        line = _clean_ox_sentence(raw)
+        if low <= len(line) <= high:
+            return line
+    return ""
+
+
+def _wrong_number(number, unit):
+    """그럴듯하지만 틀린 숫자 — 단위는 그대로 두고 값만 바꾼다(같은 기사 숫자를 빌려 오면 우연히 맞을 수 있다)."""
+    raw = number.replace(",", "")
+    try:
+        value = float(raw)
+    except ValueError:
+        return None
+    if re.fullmatch(r"(19|20)\d{2}", raw):
+        return str(int(value) + 2)
+    if unit in ("%", "퍼센트"):
+        return str(int(value - 10) if value >= 95 else int(value + 10))
+    if value >= 1000:
+        return str(int(value) + 100)
+    if value >= 100:
+        return str(int(value) + 10)
+    return str(int(value) + 1)
+
+
+def _ox_score(text):
+    """OX 문제감 점수 — 숫자가 든 사실 문장을 앞세우고 장면 묘사·연결 문장은 뒤로 보낸다."""
+    score = 0
+    if re.search(r"\d", text):
+        score += 8
+    if re.search(r"\d[\d,.]*\s*(?:%|퍼센트|년|월|일|개|명|편|초|분|킬로미터|m)", text):
+        score += 3
+    if 30 <= len(text) <= 65:
+        score += 3
+    if text.startswith(_OX_SKIP_HEAD):
+        score -= 6
+    if text.endswith("?") or "…" in text:
+        score -= 8
+    if re.search(r"(?:지요|지요\.|볼까요|해 보아요)\.$", text):
+        score -= 5
+    if text.startswith(("바로", "이번", "오늘", "여기에")):
+        score -= 2
+    return score
+
+
+def fallback_ox(articles, count=5):
+    """Gemini 없이 만드는 OX — 기사 본문의 숫자 사실 문장을 그대로 쓰거나 숫자 하나만 바꿔 낸다."""
+    ordered = sorted(articles, key=lambda a: (a.get("date", ""), a.get("id", "")), reverse=True)
+    per_article = []
+    for article in ordered:
+        best_true, best_fault = None, None
+        for para in article.get("body") or []:
+            for raw in sentences(para):
+                if raw.startswith(_OX_SKIP_HEAD):
+                    continue
+                text = _clean_ox_sentence(raw)
+                if not (20 <= len(text) <= 82) or not re.search(r"\d", text):
+                    continue
+                score = _ox_score(text)
+                if best_true is None or score > best_true[0]:
+                    match = _NUM_RX.search(text)
+                    best_true = (score, text, match.group(0).strip() if match else "")
+                token_match = _NUM_RX.search(text)
+                if token_match and best_fault is None:
+                    token = token_match.group(0).strip()
+                    number, unit = _num_unit(token)
+                    wrong = _wrong_number(number, unit) if number else None
+                    if wrong and wrong != number:
+                        wrong_token = token.replace(number, wrong, 1)
+                        best_fault = (score + (2 if unit in ("%", "퍼센트", "년") else 0),
+                                      text.replace(token, wrong_token, 1), wrong_token, text)
+        if not best_true and not best_fault:
+            continue
+        credit = f"{article.get('source','')} 「{article.get('title','')}」"
+        base = {
+            "tag": article.get("tag", ""),
+            "field": article.get("field", ""),
+            "src": f"{article.get('source','')} · {article.get('sourceDate','')}".strip(" ·"),
+            "credit": credit,
+            "articleKey": article.get("key", ""),
+        }
+        true_item = None
+        if best_true:
+            _, statement, token = best_true
+            why = _first_sentence(article.get("why")) or article.get("deck", "") or "본문에 그대로 나오는 이야기예요."
+            true_item = dict(base, q=statement, mark=token, a=True, why=why)
+        false_item = None
+        if best_fault:
+            _, statement, token, original = best_fault
+            false_item = dict(base, q=statement, mark=token, a=False, why=f"본문에는 ‘{original}’라고 나와요.")
+        per_article.append({"true": true_item, "false": false_item})
+
+    # 기사마다 한 문제씩 — 맞는 말 3 · 틀린 말 2 로 섞는다.
+    picked = []
+    used = set()
+    for want_true in (True, False, True, False, True):
+        chosen = None
+        for index, item in enumerate(per_article):
+            if index in used:
+                continue
+            question = item["true"] if want_true else item["false"]
+            if question:
+                chosen = (index, question)
+                break
+        if chosen is None:
+            for index, item in enumerate(per_article):
+                if index in used:
+                    continue
+                question = item["false"] if want_true else item["true"]
+                if question:
+                    chosen = (index, question)
+                    break
+        if chosen is None:
+            break
+        used.add(chosen[0])
+        picked.append(chosen[1])
+    if len(picked) < count:                    # 기사가 모자라면 같은 기사에서라도 한 문제 더
+        for item in per_article:
+            if len(picked) >= count:
+                break
+            for key in ("true", "false"):
+                if item[key] and item[key] not in picked:
+                    picked.append(item[key])
+                    break
+    return picked[:count]
+
+
+# ── 가로세로 퍼즐 ────────────────────────────────────────────────────────────
+# 기사 낱말로 교차가 모자랄 때만 쓰는 안전한 낱말 상자(아이가 아는 쉬운 말).
+SUPP_BANK = (
+    ("신문", "세상의 새 소식을 활자로 전하는 종이"),
+    ("기사", "신문에 실린 글"),
+    ("사진", "기사와 함께 붙는 그림"),
+    ("우주", "별과 행성이 가득한 텅 빈 하늘"),
+    ("지구", "우리가 사는 행성"),
+    ("태양", "낮을 밝혀 주는 별"),
+    ("로봇", "사람 대신 일을 하는 기계"),
+    ("과학", "자연의 이치를 알아보는 공부"),
+    ("동물", "스스로 움직이며 사는 생물"),
+    ("바다", "짠물이 가득한 넓은 곳"),
+    ("겨울", "눈이 내리는 추운 계절"),
+    ("축구", "발로 공을 차서 골을 넣는 운동"),
+    ("선수", "경기에서 뛰는 사람"),
+    ("메달", "상을 받을 때 목에 거는 둥근 것"),
+    ("책", "이야기가 담긴 종이 묶음"),
+    ("음악", "소리로 만드는 예술"),
+    ("영화", "화면으로 보는 이야기"),
+    ("친구", "함께 놀고 이야기하는 사이"),
+    ("가족", "함께 사는 가까운 사람들"),
+    ("마음", "기쁘고 슬픈 생각이 머무는 곳"),
+)
+
+
+def _cross_entries(articles):
+    """기사 낱말 풀이에서 퍼즐 낱말 후보를 모은다."""
+    entries, seen = [], set()
+    for article in articles:
+        for word in article.get("words") or []:
+            answer = re.sub(r"\(.*?\)", "", word.get("w", "")).replace(" ", "").strip()
+            if not (2 <= len(answer) <= 6) or not re.fullmatch(r"[가-힣]+", answer):
+                continue
+            if answer in seen:
+                continue
+            seen.add(answer)
+            entries.append({
+                "w": answer,
+                "clue": clean_text(word.get("d", ""))[:60] or f"{answer}의 뜻",
+                "src": f"{article.get('source','')} · {article.get('sourceDate','')}".strip(" ·"),
+            })
+    return entries
+
+
+def _can_place(cells, dirs, word, row, col, dr, dc):
+    """(row,col)에서 dr·dc 방향으로 word 를 놓을 수 있는지 — 교차 칸 수를 돌려준다."""
+    axis = "h" if dc else "v"
+    length = len(word)
+    if (row - dr, col - dc) in cells:
+        return None
+    if (row + dr * length, col + dc * length) in cells:
+        return None
+    crossings = 0
+    for i, ch in enumerate(word):
+        y, x = row + dr * i, col + dc * i
+        current = cells.get((y, x))
+        if current is not None:
+            if current != ch or axis in dirs[(y, x)]:
+                return None
+            crossings += 1
+        else:
+            if (y + dc, x + dr) in cells or (y - dc, x - dr) in cells:
+                return None
+    if dirs and crossings == 0:
+        return None
+    return crossings
+
+
+def _place(cells, dirs, placed, entry, row, col, dr, dc):
+    axis = "h" if dc else "v"
+    cells, dirs, placed = dict(cells), {k: set(v) for k, v in dirs.items()}, dict(placed)
+    word = entry["w"]
+    for i, ch in enumerate(word):
+        y, x = row + dr * i, col + dc * i
+        cells[(y, x)] = ch
+        dirs.setdefault((y, x), set()).add(axis)
+    placed[(row, col, axis)] = entry
+    return cells, dirs, placed
+
+
+def _bounds(cells):
+    rows = [y for y, _ in cells]
+    cols = [x for _, x in cells]
+    return min(rows), max(rows), min(cols), max(cols)
+
+
+def _grow(entries, seed, wanted):
+    """seed 낱말에서 시작해 교차하는 낱말을 차례로 붙인다(작은 빔 서치)."""
+    cells = {(i, 0): ch for i, ch in enumerate(seed["w"])}
+    dirs = {(i, 0): {"v"} for i in range(len(seed["w"]))}
+    placed = {(0, 0, "v"): seed}
+    beam = [(cells, dirs, placed)]
+    for _ in range(wanted - 1):
+        candidates = []
+        for cells, dirs, placed in beam:
+            used = {e["w"] for e in placed.values()}
+            for entry in entries:
+                if entry["w"] in used:
+                    continue
+                for (y, x), ch in list(cells.items()):
+                    for dr, dc in ((0, 1), (1, 0)):
+                        for i, ch2 in enumerate(entry["w"]):
+                            if ch2 != ch:
+                                continue
+                            row, col = y - dr * i, x - dc * i
+                            crossings = _can_place(cells, dirs, entry["w"], row, col, dr, dc)
+                            if crossings is None:
+                                continue
+                            new_cells, new_dirs, new_placed = _place(cells, dirs, placed, entry, row, col, dr, dc)
+                            r0, r1, c0, c1 = _bounds(new_cells)
+                            area = (r1 - r0 + 1) * (c1 - c0 + 1)
+                            side = abs((r1 - r0) - (c1 - c0))
+                            score = crossings * 6 - area / 6 - side * 1.5
+                            candidates.append((score, new_cells, new_dirs, new_placed))
+        if not candidates:
+            break
+        candidates.sort(key=lambda item: item[0], reverse=True)
+        seen, beam = set(), []
+        for _, cells2, dirs2, placed2 in candidates:
+            key = frozenset((row, col, axis, e["w"]) for (row, col, axis), e in placed2.items())
+            if key in seen:
+                continue
+            seen.add(key)
+            beam.append((cells2, dirs2, placed2))
+            if len(beam) >= 10:
+                break
+    return max(beam, key=lambda item: len(item[2]))
+
+
+def _build_crossword(entries, wanted=SUPP_CROSS_WORDS):
+    """낱말 후보(이미 정리된 {w,clue,src})로 교차 퍼즐을 만든다."""
+    entries = list(entries)
+    # 기사 낱말만으로 교차가 모자랄 때를 대비해 안전한 낱말 상자를 늘 함께 둔다(기사 낱말을 먼저 고른다).
+    have = {e["w"] for e in entries}
+    entries.extend({"w": word, "clue": clue, "src": "오늘의 신문 · 낱말 상자"}
+                   for word, clue in SUPP_BANK if word not in have)
+    entries = entries[:80]
+    if len(entries) < 3:
+        return None
+    best = None
+    for seed in entries:
+        result = _grow(entries, seed, wanted)
+        words = result[2]
+        article_words = sum(1 for e in words.values() if not e["src"].startswith("오늘의 신문 · 낱말 상자"))
+        rank = (article_words, len(words))
+        if best is None or rank > best[0]:
+            best = (rank, result)
+    _, (cells, dirs, placed) = best
+    if len(placed) < 4:
+        return None
+
+    # 격자 정리 — 좌상단부터 번호를 매기고(가로 먼저) 칸·낱말을 만든다.
+    r0, r1, c0, c1 = _bounds(cells)
+    starts = {}
+    for (row, col, axis), entry in placed.items():
+        starts[(row, col, axis)] = entry
+    number = 0
+    words = []
+    for row in range(r0, r1 + 1):
+        for col in range(c0, c1 + 1):
+            if (row, col) not in cells:
+                continue
+            cell_no = 0
+            for axis in ("h", "v"):
+                entry = starts.get((row, col, axis))
+                if not entry:
+                    continue
+                if not cell_no:
+                    number += 1
+                    cell_no = number
+                words.append({
+                    "no": cell_no,
+                    "dir": "a" if axis == "h" else "d",
+                    "r": row - r0,
+                    "c": col - c0,
+                    "ans": entry["w"],
+                    "clue": entry["clue"],
+                    "src": entry["src"],
+                    "cells": [[row - r0 + (0 if axis == "h" else i), col - c0 + (i if axis == "h" else 0)]
+                              for i in range(len(entry["w"]))],
+                })
+    words.sort(key=lambda w: (w["r"], w["c"], 0 if w["dir"] == "a" else 1))
+    first_no = words[0]["no"] if words else 0
+    given = [word["cells"][0] for word in words if word["no"] == first_no][:1]
+    return {
+        "rows": r1 - r0 + 1,
+        "cols": c1 - c0 + 1,
+        "cells": [{"r": row - r0, "c": col - c0, "ch": ch} for (row, col), ch in sorted(cells.items())],
+        "given": given,
+        "words": words,
+    }
+
+
+def build_crossword(articles, wanted=SUPP_CROSS_WORDS):
+    """기사 낱말 풀이로 교차 퍼즐을 만든다(모자라면 안전한 낱말 상자를 보탬다)."""
+    return _build_crossword(_cross_entries(articles), wanted)
+
+
+# ── Gemini 로 주말 놀이 만들기 ────────────────────────────────────────────────
+SUPP_PROMPT = """너는 초등학교 2~3학년(만 8~9세)이 주말에 푸는 어린이 신문 「주말 별책부록」의 편집장이다.
+아래 이번 주 기사들로 ① 뉴스 OX 퀴즈 5문제 ② 가로세로 낱말 퍼즐의 낱말 5개를 만들어라.
+
+규칙:
+- 사실만 쓴다. 기사에 없는 내용을 지어내지 않는다. 숫자·이름·날짜는 기사 그대로.
+- 무섭거나 자극적인 표현, 정치·전쟁·주식·사건사고 이야기는 쓰지 않는다.
+- OX 문제(q)는 25~70자 한 문장. 기사 속 사실을 그대로 쓰거나, 숫자·날짜 하나만 살짝 바꿔 거짓으로 만든다.
+  · a 는 true(맞는 말) 또는 false(틀린 말).
+  · q 에서 맞고 틀림을 가르는 숫자나 낱말 하나를 mark 에 그대로 적는다(없으면 빈 문자열).
+  · why 는 1~2문장. 틀린 문제는 본문에 나온 올바른 사실을 알려 준다.
+  · 문제마다 기사가 겹치지 않게 하고, 맞는 말 3개·틀린 말 2개로 섞는다.
+- 가로세로 낱말(w)은 2~5글자 한국어 명사 5개. clue 는 20자 안팎의 쉬운 뜻풀이.
+  서로 글자가 겹쳐 교차할 수 있도록 기사에 나온 낱말을 우선 고른다.
+- JSON 외의 말은 출력하지 않는다.
+
+형식:
+{{"ox":[{{"q":"...","mark":"...","a":true,"why":"...","credit":"출처 · 기사 제목"}}],
+ "cross":[{{"w":"낱말","clue":"뜻풀이"}}]}}
+
+기사:
+{digest}
+"""
+
+
+def gemini_supplement(articles):
+    """Gemini 로 OX·퍼즐 낱말을 만든다. 키가 없거나 형식이 어긋나면 (None, None)."""
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        return None, None
+    model = gemini_model(key)
+    if not model:
+        return None, None
+    lines = []
+    for index, article in enumerate(sorted(articles, key=lambda a: a.get("date", ""), reverse=True)[:12], start=1):
+        words = ", ".join(w.get("w", "") for w in (article.get("words") or []))
+        body = clean_text(" ".join(article.get("body") or []))[:520]
+        lines.append(f"{index}. [{article.get('tag','')}] {article.get('title','')} ({article.get('source','')}"
+                     f" · {article.get('sourceDate','')})\n   낱말: {words}\n   본문: {body}")
+    prompt = SUPP_PROMPT.format(digest="\n".join(lines))
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.5, "responseMimeType": "application/json", "maxOutputTokens": 4096},
+    }
+    try:
+        response = gemini_send(key, model, payload)
+        if response.status_code == 404:
+            hint = gemini_hint(response.text, model)
+            if hint:
+                GEMINI_MODEL_CACHE[key] = hint
+                response = gemini_send(key, hint, payload)
+        response.raise_for_status()
+        result = response.json()
+        candidate = (result.get("candidates") or [{}])[0]
+        text = "".join(part.get("text", "") for part in candidate.get("content", {}).get("parts", []))
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! 별책부록 Gemini 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return None, None
+    text = re.sub(r"^```(?:json)?|```$", "", (text or "").strip(), flags=re.M).strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        print(f"  · 별책부록 Gemini JSON 아님: {text[:120]!r}", file=sys.stderr)
+        return None, None
+    ox, cross = [], []
+    by_title = {a.get("title", ""): a for a in articles}
+    for item in data.get("ox") or []:
+        statement = clean_text(item.get("q", ""))
+        if not (12 <= len(statement) <= 110) or not isinstance(item.get("a"), bool):
+            continue
+        mark = clean_text(item.get("mark", ""))
+        if mark and mark not in statement:
+            mark = ""
+        credit = clean_text(item.get("credit", ""))
+        article = by_title.get(credit.split("·")[-1].strip().strip("「」"), None)
+        if article is None:
+            article = next((a for a in articles if a.get("title", "") and a["title"] in credit), None)
+        ox.append({
+            "tag": (article or {}).get("tag", ""),
+            "field": (article or {}).get("field", ""),
+            "src": f"{(article or {}).get('source','')} · {(article or {}).get('sourceDate','')}".strip(" ·"),
+            "credit": credit or "오늘의 신문",
+            "articleKey": (article or {}).get("key", ""),
+            "q": statement, "mark": mark, "a": item["a"],
+            "why": clean_text(item.get("why", ""))[:220],
+        })
+    for item in data.get("cross") or []:
+        answer = re.sub(r"[^가-힣]", "", item.get("w", ""))
+        if 2 <= len(answer) <= 5:
+            cross.append({"w": answer, "clue": clean_text(item.get("clue", ""))[:60] or f"{answer}의 뜻",
+                          "src": "오늘의 신문 · 이번 주 낱말"})
+    if len(ox) < 3:
+        ox = None
+    if len(cross) < 4:
+        cross = None
+    return ox, cross
+
+
+# ── 주말 별책부록 만들기 ─────────────────────────────────────────────────────
+def build_weekend(current_week, use_gemini=False, today=None):
+    """이번 주 누적 기사로 OX·퍼즐·1등 뉴스 후보를 만든다."""
+    today = today or datetime.now(KST)
+    articles = [a for a in (current_week or {}).get("articles", []) if a.get("title")]
+    if not articles:
+        return None
+    ox, cross_words = (gemini_supplement(articles) if use_gemini else (None, None))
+    engine = "gemini"
+    if not ox:
+        ox = fallback_ox(articles)
+        engine = "local"
+    cross = build_crossword(articles)
+    if cross_words:
+        merged = list(cross_words) + _cross_entries(articles)
+        better = build_crossword_from_entries(merged)
+        if better:
+            cross = better
+            engine = "gemini"
+    saturday = saturday_of(today)
+    week_start = (current_week or {}).get("weekStart") or _iso(monday_of(today))
+    return {
+        "weekStart": week_start,
+        "date": _iso(saturday),
+        "edition": saturday.timetuple().tm_yday,
+        "title": f"{_fmt_md(monday_of(saturday))}~{saturday.day}일",
+        "engine": engine,
+        "generatedAt": today.isoformat(timespec="seconds"),
+        "articleCount": len(articles),
+        "ox": ox,
+        "cross": cross,
+        "best": pick_best(articles),
+    }
+
+
+def build_crossword_from_entries(entries, wanted=SUPP_CROSS_WORDS):
+    """이미 모은 낱말 후보로 교차 퍼즐을 만든다(Gemini 낱말 + 기사 낱말)."""
+    cleaned, seen = [], set()
+    for entry in entries:
+        answer = re.sub(r"[^가-힣]", "", entry.get("w", ""))
+        if not (2 <= len(answer) <= 6) or answer in seen:
+            continue
+        seen.add(answer)
+        cleaned.append({"w": answer, "clue": entry.get("clue", "") or f"{answer}의 뜻",
+                        "src": entry.get("src", "오늘의 신문 · 이번 주 낱말")})
+    if len(cleaned) < 4:
+        return None
+    return _build_crossword(cleaned, wanted)
+
+
+def update_supplement(feed, path, use_gemini=False, today=None):
+    """매일 도는 수집기에서 부른다 — 이번 주 기사를 쌓고, 주말이면 별책부록을 만든다."""
+    today = today or datetime.now(KST)
+    data = load_supplement(path)
+    week_start = monday_of(today)
+    current = data.get("currentWeek") or {}
+    if current.get("weekStart") != _iso(week_start):
+        # 새 주(월요일) — 지난주 별책부록을 보관하고 이번 주를 새로 연다.
+        if current.get("weekStart") and data.get("weekend"):
+            data["lastWeekend"] = data["weekend"]
+        data["weekend"] = None
+        current = {"weekStart": _iso(week_start), "weekEnd": _iso(saturday_of(today)),
+                   "daysCollected": [], "articles": []}
+        data["currentWeek"] = current
+    keys = {a.get("key") for a in current.get("articles", [])}
+    added = 0
+    for article in feed.get("articles") or []:
+        if blocked_reason(article.get("title", ""), article.get("deck", ""))[0]:
+            continue                      # 아이가 읽지 않을 어른 주제·홍보 기사는 주말 놀이에서도 뺀다
+        snapshot = supplement_article(article, feed.get("date", ""))
+        if snapshot["key"] in keys:
+            continue
+        current.setdefault("articles", []).append(snapshot)
+        keys.add(snapshot["key"])
+        added += 1
+    date = feed.get("date", "")
+    if date and date not in current.setdefault("daysCollected", []):
+        current["daysCollected"].append(date)
+        current["daysCollected"].sort()
+    if current.get("articles") and (today.weekday() >= 5 or not data.get("weekend")):
+        data["weekend"] = build_weekend(current, use_gemini=use_gemini, today=today)
+    data["version"] = SUPPLEMENT_VERSION
+    data["generatedAt"] = today.isoformat(timespec="seconds")
+    return data, added
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="data/feed.json")
+    parser.add_argument("--supp-out", default="",
+                        help="주말 별책부록 누적 파일 (기본: feed.json 과 같은 폴더의 supplement.json)")
+    parser.add_argument("--supp-weekend", action="store_true",
+                        help="오늘 요일과 상관없이 별책부록(OX·퍼즐·1등 뉴스)을 다시 만든다 (미리보기·점검용)")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    supp_out = args.supp_out or os.path.join(os.path.dirname(args.out) or ".", "supplement.json")
 
     print("오늘의 신문 — 뉴스 수집 시작")
     existing = load_existing(args.out)
@@ -1212,6 +1855,35 @@ def main():
         json.dump(feed, handle, ensure_ascii=False, indent=1)
         handle.write("\n")
     print(f"저장: {args.out}")
+
+    # 🎁 주말 별책부록 — 이번 주 기사를 쌓고, 토·일(또는 비었을 때) 세 가지 놀이를 만든다.
+    try:
+        if args.supp_weekend:
+            data = load_supplement(supp_out)
+            week = data.get("currentWeek")
+            if week:
+                data["weekend"] = build_weekend(week, use_gemini=use_gemini)
+            else:
+                print("  ! 이번 주 누적 기사가 없어 별책부록을 건너뜀", file=sys.stderr)
+            if week:
+                data["version"] = SUPPLEMENT_VERSION
+                data["generatedAt"] = datetime.now(KST).isoformat(timespec="seconds")
+                save_supplement(supp_out, data)
+                added = 0
+            else:
+                data = None
+        else:
+            data, added = update_supplement(feed, supp_out, use_gemini=use_gemini)
+            save_supplement(supp_out, data)
+        if data:
+            week = data.get("currentWeek") or {}
+            weekend = data.get("weekend") or {}
+            print(f"별책부록: 이번 주 {len(week.get('articles', []))}건 · 모은 날 {len(week.get('daysCollected', []))}일"
+                  f" · 새로 담음 {added}건 · 주말 놀이 "
+                  f"{'OX ' + str(len(weekend.get('ox', []))) + ' · 퍼즐 ' + str(len((weekend.get('cross') or {}).get('words', []))) + '낱말 · 1등 후보 ' + str(len(weekend.get('best', []))) + '편 (' + str(weekend.get('engine', '')) + ')' if weekend else '아직 없음'}")
+            print(f"저장: {supp_out}")
+    except Exception as exc:  # noqa: BLE001 — 별책부록이 실패해도 오늘 신문은 그대로 나간다.
+        print(f"! 별책부록 갱신 실패: {type(exc).__name__}: {exc}", file=sys.stderr)
 
 
 if __name__ == "__main__":

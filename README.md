@@ -1,4 +1,4 @@
-# 오늘의 신문 (kidsnews) v1.2.0
+# 오늘의 신문 (kidsnews) v1.3.0
 
 루카가 매일 아침 읽는 어린이 신문 웹앱입니다. **https://yuuunjk.github.io/kidsnews/**
 
@@ -8,6 +8,7 @@
 - 카드 아래 **📷 한눈에 보는 사진·짧은 뉴스** — NASA 오늘의 사진 같은 단신을 썸네일 카드로 분리하고, 누르면 사진·단신 팝업
 - 상단 칩 **📰 전체 · 🚀 과학·우주 · 🪙 생활·경제 · 🌍 세상·문화 · ⚽ 스포츠 · 💭 생각거리** + **📌 스크랩 · 📊 통계 · ⚙️ 설정**
 - **📌 스크랩** — 화면 위 **전체 · 과학·우주 · 생활·경제 · 세상·문화 · 스포츠 · 생각거리** 장르 칩(장르별 편수 표시)으로 모아보기. 스크랩할 때 기사 본문·낱말 풀이·퀴즈를 함께 저장해 두므로 날짜가 지나도 스크랩 목록의 **읽기**로 다시 펼쳐 읽을 수 있습니다(지난 기사는 오늘 읽은 기록·루틴 미션에 들어가지 않음). 사본이 없는 예전 스크랩은 제목·분야·날짜만 보입니다.
+- **🎁 주말 별책부록** (v1.3.0) — 상단 `🎁 주말 별책부록` 버튼. **평일**에는 `토요일까지 D-N` + `N편 모였어요` + 요일 칩(월~금 ✓) + 진행 막대로 이번 주 기사를 모으는 중이고, **토·일**에는 세 가지 놀이가 열립니다 — **⭕❌ 뉴스 OX 퀴즈 5문제**(별 모으기·해설·출처) · **🧩 가로세로 퍼즐**(기사 낱말이 실제 글자로 교차, `다시 풀기`) · **★ 이번 주 1등 뉴스**(기사 6편 중 하나 고르기 + 한마디). 푼 상태는 `localStorage['luka.kidsnews.supp.v1']` 에 주별로 남고, 다음 주 월요일에 지난주 별책부록이 `지난주 별책부록 다시 보기` 로 보관됩니다. `?supplement=weekend` · `?supplement=weekday`(＋`&tab=ox|cross|best`)로 요일과 상관없이 미리 볼 수 있어요.
 - **📊 내 신문 기록** — 분야별 도넛+편식 체크, 주간/월간 꺾은선(읽은 편수 실선·정답률 점선), 월간 신문 읽은 날 지면(연속일), 퀴즈 정답률(내용/낱말 분리), 스크랩 목록
 - 퀴즈 2문제를 **모두 풀어야** 읽은 기사로 집계됩니다. 그때 오늘 날짜와 읽은 기사가 `localStorage['luka.kidsnews.done.v1']` 에 저장되고, 같은 `yuuunjk.github.io` 도메인의 **루틴 앱**이 이 값을 읽어 포켓몬센터 미션 `📰 신문 1편 읽기` 를 자동으로 체크합니다.
 - **⚙️ 기기 연동** — 태블릿(갤럭시 탭 S9)·폰·PC의 읽은 기사·퀴즈 정답·스크랩을 구글 시트(Apps Script)로 동기화
@@ -16,14 +17,17 @@
 ## 구조
 
 ```
-index.html                 앱 (정적 한 장, data/feed.json 을 읽음)
+index.html                 앱 (정적 한 장, data/feed.json·data/supplement.json 을 읽음)
 data/feed.json             오늘의 기사 — 기사 7편(body 4문단) + 사진·단신 3건(shorts)
+data/supplement.json       🎁 주말 별책부록 — 이번 주 기사 누적 + OX·퍼즐·1등 뉴스(weekend/lastWeekend)
 assets/                    기사 사진 (NASA 공개 이미지 · Wikimedia Commons CC0 · 원문 공개 이미지)
 manifest.webmanifest       PWA 매니페스트
 sw.js                      서비스 워커 — 오늘 기사는 네트워크 우선, 화면·사진은 캐시 우선
 icon-192.png / icon-512.png / apple-touch-icon.png   기본 아이콘
 apps-script/kidsnews_apps-script.gs   기기 연동용 Apps Script (downloads/에도 같은 파일)
 scripts/fetch_news.py      무료 RSS 수집 · 금칙어 필터 · 분야 상한 · Gemini 장문 편집 · 단신 분리
+                           · 주말 별책부록 누적/생성(OX · 교차 퍼즐 · 1등 뉴스)
+scripts/test_supplement.py 별책부록 생성 점검 (네트워크 없음)
 scripts/requirements.txt
 ```
 
@@ -86,9 +90,16 @@ scripts/requirements.txt
 `scripts/fetch_news.py` 는 검증된 공개 RSS에서 기사를 모아 `data/feed.json` 을 만듭니다.
 
 ```bash
-python3 scripts/fetch_news.py            # data/feed.json 갱신
-python3 scripts/fetch_news.py --dry-run  # 파일을 쓰지 않고 결과만 확인
+python3 scripts/fetch_news.py                 # data/feed.json + data/supplement.json 갱신
+python3 scripts/fetch_news.py --dry-run       # 파일을 쓰지 않고 결과만 확인
+python3 scripts/fetch_news.py --supp-weekend  # 오늘 요일과 상관없이 주말 놀이를 다시 만들기(미리보기·점검)
 ```
+
+주말 별책부록(`data/supplement.json`)은 같은 실행에서 함께 갱신됩니다.
+- 이번 주(월~) 발행 기사를 `currentWeek.articles` 에 쌓고, `daysCollected` 에 발행한 날을 남깁니다.
+- 토·일(또는 `weekend` 가 비었을 때) Gemini 로 **OX 5문제**와 **퍼즐 낱말**을 만들고, 글자가 실제로 교차하도록 자체 배치 알고리즘으로 격자를 짭니다(교차가 모자라면 안전한 낱말 상자로 채웁니다). Gemini 가 없거나 응답이 어긋나면 본문 숫자 사실 문장으로 OX 를, 기사 낱말 풀이로 퍼즐을 만드는 폴백으로 안전하게 돌아갑니다.
+- 1등 뉴스 후보는 이번 주 기사에서 분야가 겹치지 않게 최대 6편. 사진이 없으면 낱말을 큰 활자로 보여 주는 활자 카드로 그립니다.
+- 새 주 월요일이 되면 직전 `weekend` 를 `lastWeekend` 로 옮겨 `지난주 별책부록 다시 보기` 로 남깁니다.
 
 - 최근 96시간 기사만, 금칙어(사건·사고·정치·전쟁 등) 제외, 분야별 상한(과학 2·경제 2·세상 2·스포츠 1·생각 1, 하루 7건)
 - NASA `image-article`·APOD 같은 2~3줄 단신은 필독에서 빼고 `shorts` 로 분리합니다. APOD은 `science.nasa.gov/feed/apod-basic` 의 깨끗한 제목·설명을 먼저 쓰고, 홈페이지 메뉴 찌꺼기(Archive·Index·RSS…)와 제목 앞의 `-` `–` `:` 는 걷어 냅니다.
@@ -98,7 +109,7 @@ python3 scripts/fetch_news.py --dry-run  # 파일을 쓰지 않고 결과만 확
 - 키가 없으면 같은 링크의 기존 편집본(body·why·words·quiz)을 그대로 살리고, 새 기사는 피드 요약문으로 안전하게 폴백합니다
 - 1면 추천은 스포츠를 뺀 `sci/eco/world/think` 에서만 고릅니다
 
-매일 06:30 KST 자동 갱신을 원하면 GitHub Actions에 `python3 scripts/fetch_news.py` → `data/feed.json` 커밋 워크플로를 추가하고, 저장소 **Settings → Secrets and variables → Actions** 에 `GEMINI_API_KEY` 를 넣으세요.
+매일 06:30 KST 자동 갱신을 원하면 GitHub Actions에 `python3 scripts/fetch_news.py` → `data/feed.json`·`data/supplement.json` 커밋 워크플로를 추가하고, 저장소 **Settings → Secrets and variables → Actions** 에 `GEMINI_API_KEY` 를 넣으세요.
 
 ## 출처와 사진
 

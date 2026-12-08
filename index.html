@@ -626,6 +626,532 @@ button{font-family:inherit}
   .m-body p{font-size:18.5px;line-height:1.95}
   .sh-top,.st-col{padding-left:24px;padding-right:24px}
 }
+
+/* ---------- 🎁 주말 별책부록 진입 버튼 (v1.3.0) ---------- */
+.tool.supp{gap:6px}
+.tool.supp .sup-lbl{font-size:12.5px;font-weight:600;line-height:1}
+.tool.supp .sup-lbl.short{display:none}
+.tool.supp .sup-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-weight:400;font-size:10.5px;letter-spacing:.02em;line-height:1;
+  min-width:25px;height:18px;padding:0 5px;border-radius:999px;
+  background:var(--paper-3);color:var(--ink-2);border:1px solid #D9CDB6;
+}
+.tool.supp.supp-open{border-color:var(--gold);color:#7A4A11;background:#F8EFDA}
+.tool.supp.supp-open .sup-badge{background:var(--gold);border-color:var(--gold);color:#FFF9EC}
+body.supp-on .masthead, body.supp-on .chips{display:none}
+body.supp-on #edition, body.supp-on #scrapView{display:none}
+@media (max-width:640px){
+  .tool.supp .sup-lbl.long{display:none}
+  .tool.supp .sup-lbl.short{display:inline}
+  .tool.supp{padding:7px 9px 8px;gap:4px}
+  .tool.supp .sup-lbl{font-size:11.5px}
+}
+
+
+@font-face{font-family:'ChosunIlboMyungjo';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/Chosunilbo_myungjo.woff') format('woff');font-weight:normal;font-display:swap}
+@font-face{font-family:'Pretendard';src:url('https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+#suppView{
+  --paper:#FAF6EC;--paper-2:#F4EEE1;--paper-3:#EFE7D6;
+  --ink:#211D18;--ink-2:#57503f;--muted:#948A79;
+  --line:#DFD5C2;--line-soft:#E9E1D1;
+  --sci:#2E5F8C;--eco:#9A6A1F;--world:#6C4E7C;--sport:#2F6B4F;--think:#A7442E;
+  --green:#2F6B4F;--gold:#B4772A;--stamp:#9C3B26;
+  --card:#FFFDF8;--card-2:#FBF7ED;
+  --mint:#E8F0E3;--mint-2:#DCE9D8;--mint-line:#BFD3BC;
+  --cream:#F8EFDA;--cream-line:#E7D6B2;
+  --serif:'ChosunIlboMyungjo','Nanum Myeongjo','Noto Serif KR','Noto Serif CJK KR',serif;
+  --sans:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+}
+#suppView *{box-sizing:border-box}
+#suppView html, #suppView body{margin:0}
+#suppView body{
+  background:var(--paper);color:var(--ink);
+  font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;
+  word-break:keep-all;overflow-wrap:break-word;
+}
+#suppView button{font-family:inherit;color:inherit}
+
+/* ── 지면 상단 ───────────────────────────── */
+
+#suppView .sup-head{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;
+  column-gap:32px;padding:16px 0 13px;border-bottom:2px solid var(--ink);
+}
+#suppView .kicker{font-size:10.5px;font-weight:600;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+#suppView .kicker b{color:var(--gold);font-weight:700}
+#suppView .hl h1{
+  font-family:var(--serif);font-weight:400;font-size:48px;line-height:1.06;
+  letter-spacing:-.015em;margin:7px 0 0;-webkit-text-stroke:.4px var(--ink);
+  display:flex;align-items:center;gap:12px;
+}
+#suppView .hl h1 .gift{font-size:33px;line-height:1;-webkit-text-stroke:0;filter:saturate(.95)}
+#suppView .hr{display:flex;flex-direction:column;align-items:flex-end;gap:11px;max-width:540px}
+#suppView .hr p{margin:0;font-size:13px;line-height:1.7;color:var(--ink-2);text-align:right;letter-spacing:-.002em}
+#suppView .hr p b{font-weight:700;color:var(--ink)}
+#suppView .pills{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#suppView .pill{
+  appearance:none;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+  background:var(--card);border:1px solid #D9CDB6;border-radius:999px;
+  font-size:13px;font-weight:600;letter-spacing:-.002em;line-height:1;color:var(--ink);
+  padding:11px 17px 12px;cursor:pointer;transition:background .15s,color .15s,border-color .15s,box-shadow .15s;
+}
+#suppView .pill .e{font-size:13px;line-height:1}
+#suppView .pill:hover{border-color:#C3B49A}
+#suppView .pill.on{background:var(--ink);border-color:var(--ink);color:#FBF7EC;box-shadow:0 6px 14px -10px rgba(33,29,24,.9)}
+#suppView .pill.on .e{filter:saturate(1.05)}
+#suppView .starg{font-family:var(--serif);color:var(--gold);font-weight:400;letter-spacing:0;font-style:normal}
+#suppView .starg.big{font-size:23px;line-height:1;transform:translateY(-1px)}
+#suppView .pill .starg{font-size:14px}
+#suppView .pill.on .starg{color:#F0C169}
+#suppView .pill.locked{opacity:.5;cursor:default}
+
+/* ── 공통 패널 ───────────────────────────── */
+#suppView .mode-pane{display:none;padding-top:16px;flex:1;min-height:0}
+#suppView .wd-hero{min-height:420px}
+#suppView[data-mode="weekend"] #supWeekend{display:block}
+#suppView[data-mode="weekday"] #supWeekday{display:block}
+#suppView .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 22px -24px rgba(60,45,20,.7)}
+#suppView .rh{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:-.004em}
+#suppView .rh .cnt{margin-left:auto;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+#suppView .tag{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;letter-spacing:.02em}
+#suppView .tag::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+#suppView .t-sci{color:var(--sci)}.t-eco{color:var(--eco)}.t-world{color:var(--world)}.t-sport{color:var(--sport)}.t-think{color:var(--think)}
+#suppView .ghost{
+  appearance:none;background:transparent;border:1px solid var(--line);border-radius:4px;
+  font-size:11.5px;font-weight:600;color:var(--ink-2);padding:9px 13px 10px;cursor:pointer;transition:border-color .15s,color .15s;
+}
+#suppView .ghost:hover{border-color:#C3B49A;color:var(--ink)}
+
+/* ── 1. OX 퀴즈 ──────────────────────────── */
+#suppView .corner{display:none}
+#suppView .corner.on{display:block}
+#suppView .ox-grid{display:grid;grid-template-columns:minmax(0,1fr) 336px;column-gap:20px;align-items:start}
+#suppView .ox-card{padding:20px 28px 18px;min-height:600px;display:flex;flex-direction:column}
+#suppView .qx-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px 0 4px}
+#suppView .qx-top{display:flex;align-items:center;gap:10px}
+#suppView .qx-no{font-size:12px;letter-spacing:.04em;color:var(--muted)}
+#suppView .qx-no b{font-family:var(--serif);font-size:16px;color:var(--ink);font-weight:400;margin:0 1px}
+#suppView .qx-src{margin-left:auto;font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+#suppView .qx-rule{border-top:1px dashed var(--line);margin:13px 0 0}
+#suppView .qx-q{
+  font-family:var(--serif);font-weight:400;font-size:29px;line-height:1.62;letter-spacing:-.014em;
+  text-align:center;margin:0 auto;max-width:800px;-webkit-text-stroke:.3px var(--ink);
+}
+#suppView .qx-q mark{background:linear-gradient(180deg,transparent 12%,rgba(214,172,72,.28) 12%,rgba(214,172,72,.28) 88%,transparent 88%);color:inherit;padding:0 2px}
+#suppView .qx-hint{text-align:center;font-size:12.5px;color:var(--muted);margin:16px 0 0}
+#suppView .qx-acts{display:flex;justify-content:center;gap:18px;margin:30px 0 0;flex-wrap:wrap}
+#suppView .oxbtn{
+  appearance:none;flex:0 0 300px;height:86px;display:flex;align-items:center;justify-content:center;gap:12px;
+  background:#FEFBF4;border:1px solid #DCCFB6;border-radius:7px;
+  font-family:var(--serif);font-size:25px;letter-spacing:.01em;color:var(--ink);
+  cursor:pointer;transition:background .16s,border-color .16s,transform .12s,box-shadow .16s;
+}
+#suppView .oxbtn:hover{background:#FFFDF8;border-color:#C6B698;box-shadow:0 6px 16px -14px rgba(60,45,20,.9);transform:translateY(-1px)}
+#suppView .oxbtn .mk{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;font-size:19px;line-height:1}
+#suppView .oxbtn.o .mk{border:2.5px solid var(--green);border-radius:50%;width:25px;height:25px;font-size:0}
+#suppView .oxbtn.x .mk{color:var(--stamp);font-weight:600}
+#suppView .oxbtn.o .mk::before{content:""}
+#suppView .oxbtn.on-ok{background:#EDF4EA;border-color:#9EC2A2;box-shadow:inset 0 0 0 1px #9EC2A2}
+#suppView .oxbtn.on-no{background:#FBEDE9;border-color:#D9A79A;box-shadow:inset 0 0 0 1px #D9A79A}
+#suppView .oxbtn.dim{opacity:.45}
+#suppView .oxbtn[disabled]{cursor:default;transform:none;box-shadow:none}
+
+#suppView .qx-fb{margin:20px 0 0;border-radius:6px;background:var(--card-2);border:1px solid var(--line-soft);border-left:3px solid var(--gold);padding:13px 16px 14px;display:none}
+#suppView .qx-fb.show{display:block}
+#suppView .qx-fb.bad{border-left-color:var(--stamp);background:#FBF3EE}
+#suppView .qx-fb .fbv{font-size:13.5px;font-weight:800;letter-spacing:-.004em;display:flex;align-items:center;gap:6px}
+#suppView .qx-fb.ok .fbv{color:#245A36}
+#suppView .qx-fb.bad .fbv{color:var(--stamp)}
+#suppView .qx-fb p{margin:6px 0 0;font-size:13px;line-height:1.72;color:var(--ink-2)}
+#suppView .qx-fb .src{margin-top:7px;font-size:10.5px;color:var(--muted);letter-spacing:.01em}
+
+#suppView .qx-nav{margin-top:0;padding-top:14px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--line-soft)}
+#suppView .dots{display:flex;align-items:center;gap:6px}
+#suppView .dot{
+  appearance:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;
+  font-family:var(--serif);font-size:13px;color:var(--ink-2);cursor:pointer;display:grid;place-items:center;padding:0;
+  transition:background .15s,border-color .15s,color .15s;
+}
+#suppView .dot:hover{border-color:#C3B49A}
+#suppView .dot.cur{background:var(--ink);border-color:var(--ink);color:#FBF7EC}
+#suppView .dot.ok{border-color:#9EC2A2;background:#EDF4EA;color:#245A36}
+#suppView .dot.no{border-color:#D9A79A;background:#FBEDE9;color:var(--stamp)}
+#suppView .qx-nav .nx{margin-left:auto;display:flex;gap:8px}
+
+#suppView .ox-rail{display:flex;flex-direction:column;gap:12px}
+#suppView .rail-stars{padding:14px 16px 15px}
+#suppView .stars{display:flex;gap:5px;margin:10px 0 12px;font-size:23px;line-height:1;letter-spacing:1px}
+#suppView .star{color:#DFD3BB;transition:color .2s}
+#suppView .star.on{color:var(--gold)}
+#suppView .rail-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+#suppView .rail-list li{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2)}
+#suppView .rail-list i{
+  font-style:normal;width:19px;height:19px;flex:none;border:1px solid var(--line);border-radius:50%;
+  display:grid;place-items:center;font-size:9.5px;color:var(--muted);background:#FCF9F1;
+}
+#suppView .rail-list .st{font-size:12px;color:var(--muted)}
+#suppView .rail-list .st.ok{color:#245A36;font-weight:600}
+#suppView .rail-list .st.no{color:var(--stamp);font-weight:600}
+#suppView .rail-list li.on i{border-color:var(--ink);color:var(--ink);font-weight:700}
+
+#suppView .rail-how{padding:14px 16px 15px}
+#suppView .how-box{margin-top:9px;background:#F8F2E3;border-radius:5px;padding:10px 12px;font-size:11.5px;line-height:1.7;color:var(--ink-2)}
+#suppView .moon{
+  border:1px dashed #DCD0BB;border-radius:8px;padding:12px 14px;
+  font-size:11.5px;line-height:1.72;color:var(--muted);background:transparent;
+}
+#suppView .moon b{color:var(--ink-2);font-weight:600}
+
+/* ── 2. 가로세로 퍼즐 ────────────────────── */
+#suppView .xw-gridwrap{display:grid;grid-template-columns:minmax(340px,520px) minmax(0,1fr);column-gap:20px;align-items:stretch}
+#suppView .xw-left{padding:18px 20px 14px;display:flex;flex-direction:column}
+#suppView .xh{display:flex;align-items:center;gap:8px}
+#suppView .xh-t{font-size:13px;font-weight:700;letter-spacing:-.004em}
+#suppView .xh-n{margin-left:auto;font-size:11px;color:var(--muted)}
+#suppView .xw-board{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 0 10px}
+#suppView .xw-grid{display:grid;grid-template-columns:repeat(var(--xw-cols,4),1fr);gap:8px;justify-content:center;margin:0 auto;width:100%;max-width:min(100%,calc(var(--xw-cols,4) * 88px + (var(--xw-cols,4) - 1) * 8px))}
+#suppView .cell{
+  position:relative;width:100%;height:auto;aspect-ratio:1;border:1px solid #D5C8B0;border-radius:5px;background:#FFFCF5;
+  display:grid;place-items:center;font-family:var(--serif);font-size:34px;line-height:1;color:var(--ink);
+  cursor:pointer;transition:background .14s,border-color .14s,box-shadow .14s;user-select:none;
+}
+#suppView .cell .n{position:absolute;left:5px;top:3px;font-family:var(--sans);font-size:9.5px;font-weight:600;color:#A79781;letter-spacing:0}
+#suppView .cell .tick{position:absolute;right:5px;bottom:3px;font-size:9px;color:#7FA383;opacity:0}
+#suppView .cell.blank{border:0;background:transparent;cursor:default;pointer-events:none}
+#suppView .cell.word{background:#E6F0E1;border-color:#AEC7AA}
+#suppView .cell.given{background:var(--cream);border-color:var(--cream-line)}
+#suppView .cell.given .tick, #suppView .cell.filled .tick{opacity:1}
+#suppView .cell.filled{background:#F2F8EF;border-color:#CFE0CB}
+#suppView .cell.word.filled{background:#E6F0E1;border-color:#AEC7AA}
+#suppView .cell.cur{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#suppView .cell.hit{animation:hit .3s ease}
+@keyframes hit{0%{background:#F6DAD0;border-color:#C9745B}100%{}}
+#suppView .xw-cap{text-align:center;font-size:10.5px;color:var(--muted);margin:12px 0 0;line-height:1.6}
+#suppView .xw-words{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding-top:13px;margin-top:12px}
+#suppView .wbtn{
+  appearance:none;display:inline-flex;align-items:center;gap:4px;height:38px;min-width:60px;justify-content:center;
+  border:1px solid var(--line);border-radius:4px;background:#FEFBF4;cursor:pointer;
+  font-size:12px;font-weight:600;color:var(--ink-2);letter-spacing:.01em;transition:all .15s;
+}
+#suppView .wbtn .ws{font-size:11px;color:#D8CBB2}
+#suppView .wbtn:hover{border-color:#C3B49A}
+#suppView .wbtn.on{background:var(--ink);border-color:var(--ink);color:#FBF7EC;font-weight:700}
+#suppView .wbtn.on .ws{color:#FBF7EC}
+#suppView .wbtn.done .ws{color:var(--gold)}
+#suppView .wbtn.done{border-color:#C9DCC6;background:#F0F6ED;color:#245A36}
+#suppView .wbtn.done.on{background:var(--ink);border-color:var(--ink);color:#FBF7EC}
+
+#suppView .xw-right{display:flex;flex-direction:column;gap:14px;min-width:0}
+#suppView .clues{padding:13px 16px 11px}
+#suppView .clue-group + .clue-group{margin-top:9px;border-top:1px solid var(--line-soft);padding-top:9px}
+#suppView .cg-head{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--muted)}
+#suppView .cg-head .ar{font-size:11px;color:var(--green)}
+#suppView .cg-head .c{margin-left:auto;font-weight:600;letter-spacing:.02em}
+#suppView .clue{
+  display:flex;gap:9px;align-items:flex-start;padding:6px 9px;border-radius:5px;cursor:pointer;
+  border:1px solid transparent;transition:background .14s,border-color .14s;margin-top:3px;
+}
+#suppView .clue:hover{background:#FBF7EC}
+#suppView .clue.sel{background:var(--cream);border-color:var(--cream-line)}
+#suppView .clue.done{opacity:.62}
+#suppView .clue .cn{
+  flex:none;width:20px;height:20px;border-radius:50%;background:#EFE7D6;color:var(--ink-2);
+  font-size:10.5px;font-weight:700;display:grid;place-items:center;margin-top:1px;
+}
+#suppView .clue.sel .cn{background:var(--green);color:#F6FBF4}
+#suppView .clue.done .cn{background:#DCE9D8;color:#245A36}
+#suppView .clue .ct{min-width:0}
+#suppView .clue .cq{font-size:12.5px;line-height:1.55;color:var(--ink);letter-spacing:-.004em}
+#suppView .clue .cs{margin-top:1px;font-size:10px;color:var(--muted)}
+#suppView .clue .cl{margin-left:auto;flex:none;font-size:10.5px;color:var(--muted);padding-top:2px}
+
+#suppView .now{padding:14px 16px 13px;display:flex;flex-direction:column}
+#suppView .now-top{display:flex;align-items:center;gap:8px}
+#suppView .now-t{font-size:12.5px;font-weight:700;letter-spacing:-.004em}
+#suppView .now-m{margin-left:auto;font-size:11px;color:var(--muted)}
+#suppView .now-clue{margin:10px 0 0;font-size:13.5px;line-height:1.65;color:var(--ink)}
+#suppView .now-meta{margin:8px 0 0;font-size:10.5px;color:var(--muted)}
+#suppView .tiles{display:flex;gap:7px;justify-content:center;margin:12px 0 0;flex-wrap:wrap}
+#suppView .tile{
+  width:44px;height:44px;border:1px dashed #D9CDB6;border-radius:4px;background:#FFFCF5;
+  display:grid;place-items:center;font-family:var(--serif);font-size:22px;color:var(--ink);
+}
+#suppView .tile.fill{background:var(--mint);border:1px solid var(--mint-line)}
+#suppView .tile.given{background:var(--cream);border:1px solid var(--cream-line);color:var(--ink-2)}
+#suppView .tile.hit{animation:hit .3s ease}
+#suppView .bank{display:flex;gap:8px;justify-content:center;margin:12px 0 0;flex-wrap:wrap}
+#suppView .bank button{
+  appearance:none;width:46px;height:44px;border:1px solid #D5C8B0;border-radius:5px;background:#FEFBF4;
+  font-family:var(--serif);font-size:22px;color:var(--ink);cursor:pointer;
+  box-shadow:0 2px 0 #EFE6D3;transition:transform .1s,background .15s,border-color .15s;
+}
+#suppView .bank button:hover{background:#FFFDF8;transform:translateY(-1px)}
+#suppView .bank button:active{transform:translateY(1px);box-shadow:none}
+#suppView .bank button.hit{animation:shake .3s ease;border-color:#C9745B;background:#FBEDE9}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
+#suppView .now-hint{margin:12px 0 0;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.6}
+#suppView .done-banner{
+  display:none;margin-top:12px;border-radius:6px;background:#EDF4EA;border:1px solid #BFD3BC;
+  padding:11px 13px;font-size:12px;line-height:1.65;color:#245A36;
+}
+#suppView .done-banner.show{display:block}
+#suppView .done-banner b{font-weight:800}
+#suppView .done-banner button{margin-top:8px}
+
+/* ── 3. 이번 주 1등 뉴스 ─────────────────── */
+#suppView .best-head{display:flex;align-items:flex-end;gap:10px;padding:0 2px 11px}
+#suppView .best-head h2{margin:0;font-family:var(--serif);font-weight:400;font-size:27px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;-webkit-text-stroke:.3px var(--ink)}
+#suppView .best-head p{margin:0 0 4px;font-size:12.5px;color:var(--ink-2)}
+#suppView .best-count{margin-left:auto;font-size:11.5px;color:var(--muted);padding-bottom:4px}
+#suppView .best-count b{color:var(--gold);font-weight:700}
+#suppView .best-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 14px}
+#suppView .bcard{
+  background:var(--card);border:1px solid var(--line);border-radius:7px;overflow:hidden;cursor:pointer;
+  display:flex;flex-direction:column;transition:box-shadow .18s,transform .18s,border-color .18s;position:relative;
+}
+#suppView .bcard:hover{transform:translateY(-2px);box-shadow:0 14px 26px -22px rgba(60,45,20,.8);border-color:#CBBDA3}
+#suppView .bphoto{position:relative;height:112px;background:var(--paper-2);overflow:hidden}
+#suppView .bphoto img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.9)}
+#suppView .bcred{position:absolute;left:0;right:0;bottom:0;padding:14px 9px 5px;font-size:9px;color:#F7F1E4;letter-spacing:.01em;background:linear-gradient(180deg,rgba(20,15,8,0),rgba(20,15,8,.62))}
+#suppView .brib{
+  position:absolute;right:8px;top:8px;display:none;align-items:center;gap:4px;
+  background:#FFFDF8;border:1px solid var(--gold);border-radius:3px;color:#8A5A18;
+  font-size:10px;font-weight:800;letter-spacing:.02em;padding:4px 7px 5px;
+}
+#suppView .breact{
+  position:absolute;left:8px;top:8px;display:none;align-items:center;gap:4px;
+  background:rgba(255,253,248,.94);border-radius:3px;color:var(--ink);
+  font-size:10px;font-weight:700;padding:4px 7px 5px;letter-spacing:.01em;
+}
+#suppView .bcard.sel{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),0 12px 24px -20px rgba(140,95,25,.9)}
+#suppView .bcard.sel .brib{display:inline-flex}
+#suppView .bcard.sel .breact.show{display:inline-flex}
+#suppView .bbody{padding:11px 13px 12px;display:flex;flex-direction:column;flex:1}
+#suppView .bbody h3{
+  font-family:var(--serif);font-weight:400;font-size:18px;line-height:1.4;letter-spacing:-.012em;margin:7px 0 0;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;-webkit-text-stroke:.3px var(--ink);
+}
+#suppView .bbody p{margin:6px 0 0;font-size:12px;line-height:1.55;color:#5C5445;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#suppView .bsrc{margin-top:auto;padding-top:8px;font-size:10.5px;color:var(--muted);letter-spacing:.01em}
+#suppView .best-band{
+  margin-top:13px;background:var(--card);border:1px solid var(--line);border-radius:7px;
+  padding:11px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+#suppView .bb-title{font-size:13px;font-weight:700;letter-spacing:-.004em;display:flex;align-items:center;gap:7px;min-width:0}
+#suppView .bb-title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#suppView .bb-empty{font-size:12.5px;color:var(--muted)}
+#suppView .chips{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#suppView .rchip{
+  appearance:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;
+  border:1px solid var(--line);border-radius:999px;background:#FEFBF4;font-size:11.5px;font-weight:600;color:var(--ink-2);
+  cursor:pointer;white-space:nowrap;transition:all .15s;
+}
+#suppView .rchip:hover{border-color:#C3B49A;color:var(--ink)}
+#suppView .rchip.on{background:var(--ink);border-color:var(--ink);color:#FBF7EC}
+#suppView .bb-right{margin-left:auto;font-size:11px;color:var(--muted);text-align:right;line-height:1.55}
+#suppView .bb-right b{color:var(--ink);font-weight:700}
+
+/* ── 4. 평일 모드 ────────────────────────── */
+#suppView .wd{display:grid;grid-template-columns:minmax(0,1fr) 392px;column-gap:20px;align-items:stretch}
+#suppView .wd-hero{padding:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
+#suppView .wd-band{
+  display:flex;align-items:center;gap:12px;
+  background:linear-gradient(180deg,#FAF2DE,#F5E9CE);border-bottom:1px solid var(--cream-line);
+  padding:13px 34px 14px;
+}
+#suppView .wd-band .lb{font-size:11px;font-weight:700;letter-spacing:.13em;color:#8A6A2F}
+#suppView .wd-band b{font-family:var(--serif);font-weight:400;font-size:38px;line-height:.86;letter-spacing:-.02em;color:#7A4A11}
+#suppView .wd-band .note{margin-left:auto;font-size:11.5px;color:#9A7B45;letter-spacing:.01em;text-align:right}
+#suppView .wd-hero-in{padding:24px 34px 28px;display:flex;flex-direction:column;flex:1;justify-content:center}
+#suppView .wd-title{
+  font-family:var(--serif);font-weight:400;font-size:46px;line-height:1.22;letter-spacing:-.018em;
+  margin:0;max-width:760px;-webkit-text-stroke:.35px var(--ink);text-wrap:balance;
+}
+#suppView .wd-nums{display:flex;align-items:flex-end;gap:24px;margin:26px 0 0;flex-wrap:wrap}
+#suppView .wd-num{display:flex;align-items:flex-end;gap:9px}
+#suppView .wd-num b{font-family:var(--serif);font-weight:400;font-size:74px;line-height:.86;letter-spacing:-.035em;color:var(--ink)}
+#suppView .wd-num span{font-size:14px;color:var(--ink-2);padding-bottom:8px}
+#suppView .wd-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:26px 0 0;max-width:600px}
+#suppView .day{
+  height:68px;border:1px solid var(--line);border-radius:6px;background:#FFFCF5;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-size:14.5px;font-weight:600;color:var(--ink-2);position:relative;
+}
+#suppView .day i{font-style:normal;font-size:12.5px;color:#C3B49A;line-height:1}
+#suppView .day.on{background:#EDF4EA;border-color:#BFD3BC;color:#245A36}
+#suppView .day.on i{color:#3E7A4C;font-weight:700}
+#suppView .day.today{box-shadow:inset 0 0 0 1px #9EC2A2}
+#suppView .day.today{background:#E4F0E0;border-color:#9EC2A2}
+#suppView .day.today i{color:#2F6B4F}
+#suppView .wd-bar{height:7px;border-radius:99px;background:var(--paper-3);margin:26px 0 0;overflow:hidden}
+#suppView .wd-bar i{display:block;height:100%;background:var(--green);border-radius:99px}
+#suppView .wd-oneline{margin:24px 0 0;font-size:13.5px;line-height:1.7;color:var(--ink-2);letter-spacing:-.002em}
+#suppView .wd-oneline b{color:var(--ink);font-weight:700}
+#suppView .wd-side{display:flex;flex-direction:column;justify-content:flex-start}
+#suppView .wd-last{flex:1;display:flex;flex-direction:column;padding:17px 18px 16px}
+#suppView .last-main{margin-top:14px}
+#suppView .last-body{
+  background:var(--card-2);border:1px solid var(--line-soft);border-radius:6px;
+  padding:4px 16px 11px;
+}
+#suppView .last-plays{list-style:none;margin:0;padding:0}
+#suppView .last-plays li{
+  display:flex;align-items:center;gap:10px;padding:15px 0;border-bottom:1px solid var(--line-soft);
+  font-size:12.5px;color:var(--ink-2);letter-spacing:-.002em;
+}
+#suppView .last-plays li:last-child{border-bottom:0}
+#suppView .last-plays .pi{
+  flex:none;width:32px;height:32px;border-radius:50%;background:#FFFCF5;border:1px solid var(--cream-line);
+  display:grid;place-items:center;font-size:14px;line-height:1;color:var(--ink-2);
+}
+#suppView .last-plays .pi .starg{font-size:15px;line-height:1}
+#suppView .last-plays i{
+  margin-left:auto;font-style:normal;width:18px;height:18px;border-radius:50%;
+  background:#E7F0E2;color:#2F6B4F;font-size:9.5px;font-weight:700;display:grid;place-items:center;
+}
+#suppView .last-quote{margin-top:14px}
+#suppView .last-best{margin:0;font-family:var(--serif);font-size:15.5px;line-height:1.55;letter-spacing:-.012em;color:var(--ink)}
+#suppView .last-meta{margin:7px 0 0;font-size:10.5px;color:var(--muted);letter-spacing:.01em}
+#suppView .wd-last .ghost{margin-top:auto;width:100%}
+
+/* ── 바닥 ────────────────────────────────── */
+
+
+/* ── 좁은 화면 ───────────────────────────── */
+@media (max-width:1100px) and (min-width:641px){
+  #suppView .sup-head{grid-template-columns:minmax(0,1fr);row-gap:12px}
+  #suppView .hr{align-items:flex-start;max-width:none}
+  #suppView .hr p{text-align:left}
+  #suppView .pills{justify-content:flex-start}
+  #suppView .ox-grid{grid-template-columns:minmax(0,1fr) 288px}
+  #suppView .xw-gridwrap{grid-template-columns:360px minmax(0,1fr)}
+  #suppView .xw-grid{gap:7px}
+  #suppView .cell{font-size:25px}
+  #suppView .best-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #suppView .wd{grid-template-columns:minmax(0,1fr) 330px}
+}
+@media (max-width:900px) and (min-width:641px){
+  #suppView .xw-gridwrap{grid-template-columns:minmax(0,1fr);row-gap:12px}
+  #suppView .xw-left{min-height:0}
+  #suppView .xw-grid{gap:8px}
+  #suppView .cell{font-size:34px}
+  #suppView .xw-right{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:12px}
+}
+@media (max-width:640px){
+  #suppView .sup-head{grid-template-columns:minmax(0,1fr);row-gap:11px;padding:12px 0 11px}
+  #suppView .hl h1{font-size:33px;gap:8px}
+  #suppView .hl h1 .gift{font-size:24px}
+  #suppView .kicker{font-size:9.5px;letter-spacing:.16em}
+  #suppView .hr{align-items:flex-start;max-width:none;gap:9px}
+  #suppView .hr p{text-align:left;font-size:12px}
+  #suppView .pills{justify-content:flex-start;gap:6px}
+  #suppView .pill{font-size:11.5px;padding:9px 11px 10px;gap:5px}
+  #suppView .pill .e{font-size:11.5px}
+  #suppView .mode-pane{padding-top:12px}
+  #suppView .ox-grid{grid-template-columns:minmax(0,1fr);row-gap:12px}
+  #suppView .ox-card{padding:16px 16px 14px;min-height:0}
+  #suppView .qx-q{font-size:21px;margin-top:26px;line-height:1.6}
+  #suppView .qx-acts{gap:10px;margin-top:20px}
+  #suppView .oxbtn{flex:1 1 0;height:70px;font-size:20px;gap:8px}
+  #suppView .qx-nav{flex-wrap:wrap;row-gap:8px}
+  #suppView .qx-nav .nx{margin-left:0;width:100%}
+  #suppView .qx-nav .nx .ghost{flex:1}
+  #suppView .xw-gridwrap{grid-template-columns:minmax(0,1fr);row-gap:12px}
+  #suppView .xw-left{min-height:0;padding:15px 14px 13px}
+  #suppView .xw-grid{gap:7px}
+  #suppView .cell{font-size:26px}
+  #suppView .clues{padding:13px 14px 11px}
+  #suppView .clue .cq{font-size:12.5px}
+  #suppView .now{padding:14px 14px 13px}
+  #suppView .tile{width:38px;height:38px;font-size:19px}
+  #suppView .bank button{width:40px;height:38px;font-size:19px}
+  #suppView .best-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  #suppView .best-head{flex-wrap:wrap;row-gap:4px}
+  #suppView .best-head h2{font-size:22px}
+  #suppView .best-count{margin-left:0;padding-bottom:0}
+  #suppView .bphoto{height:158px}
+  #suppView .best-band{gap:9px}
+  #suppView .bb-right{margin-left:0;text-align:left;width:100%}
+  #suppView .wd{grid-template-columns:minmax(0,1fr);row-gap:12px}
+  #suppView .wd-hero{padding:0;min-height:0}
+  #suppView .wd-band{padding:10px 17px 11px;gap:9px}
+  #suppView .wd-band .lb{font-size:10px}
+  #suppView .wd-band b{font-size:29px}
+  #suppView .wd-band .note{font-size:10.5px}
+  #suppView .wd-hero-in{padding:16px 17px 16px}
+  #suppView .wd-title{font-size:26px;margin-top:0}
+  #suppView .wd-nums{gap:16px;margin-top:18px}
+  #suppView .wd-num b{font-size:44px}
+  #suppView .wd-num span{padding-bottom:5px}
+  #suppView .wd-days{gap:6px;margin-top:18px}
+  #suppView .day{height:52px;font-size:12.5px}
+  #suppView .wd-bar{margin-top:18px;height:6px}
+  #suppView .wd-oneline{margin-top:15px;font-size:12.5px}
+  #suppView .wd-last{padding:14px 16px 14px}
+  #suppView .last-main{margin-top:12px}
+  #suppView .last-body{padding:3px 14px 9px}
+  #suppView .last-plays li{padding:8px 0}
+  #suppView .last-plays .pi{width:28px;height:28px;font-size:13px}
+  #suppView .last-quote{margin-top:12px}
+}
+
+/* ── 주말 별책부록 화면 틀 (v1.3.0) ─────────── */
+#suppView{display:none;flex-direction:column;flex:1;min-height:0;padding-top:2px}
+#suppView.show{display:flex}
+#suppView .sup-back{
+  appearance:none;display:inline-flex;align-items:center;gap:6px;
+  border:1px solid var(--line);background:transparent;border-radius:999px;
+  font-family:var(--sans);font-size:11.5px;font-weight:600;color:var(--ink-2);
+  padding:7px 12px 8px;line-height:1;cursor:pointer;white-space:nowrap;
+  transition:border-color .15s,color .15s,background .15s;
+}
+#suppView .sup-back:hover{border-color:#C3B49A;color:var(--ink);background:rgba(255,255,255,.5)}
+#suppView .sup-back .ar{font-size:12px;color:var(--gold)}
+#suppView .sup-weekday-lead{margin:0 0 12px;font-size:12px;color:var(--muted);letter-spacing:.01em;padding:0 2px}
+#suppView .sup-empty{
+  border:1px dashed var(--line);border-radius:8px;background:rgba(255,253,248,.6);
+  padding:26px 24px;text-align:center;font-size:13px;line-height:1.8;color:var(--ink-2);
+}
+#suppView .sup-empty b{display:block;font-family:var(--serif);font-weight:400;font-size:19px;color:var(--ink);margin-bottom:6px}
+#suppView .sup-empty .big{font-size:26px;display:block;margin-bottom:4px}
+#suppView .sup-note{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  margin:0 0 12px;padding:9px 13px;border:1px solid var(--cream-line);background:linear-gradient(180deg,#FAF2DE,#F7EDD6);
+  border-radius:6px;font-size:12px;color:#7A4A11;letter-spacing:-.002em;
+}
+#suppView .sup-note b{font-weight:800}
+#suppView .sup-note .ghost{margin-left:auto;background:rgba(255,255,255,.65)}
+#suppView .last-plays .starg{font-size:15px;line-height:1}
+#suppView .wd-last .ghost[disabled]{opacity:.45;cursor:default}
+#suppView .wd-last .last-empty{
+  margin-top:14px;border:1px dashed var(--line);border-radius:6px;padding:16px 14px;
+  font-size:12px;line-height:1.75;color:var(--muted);text-align:center;
+}
+#suppView .wd-last .last-empty b{display:block;color:var(--ink-2);font-size:12.5px;margin-bottom:3px}
+
+/* 1등 뉴스 — 사진이 없으면 활자 카드로 */
+#suppView .bphoto.typo{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
+  background:linear-gradient(180deg,#FBF5E7 0%,#F2E7CF 100%);border-bottom:1px solid var(--line-soft);
+}
+#suppView .bphoto.typo.f-sci{background:linear-gradient(180deg,#EEF3F8 0%,#DCE6F0 100%)}
+#suppView .bphoto.typo.f-eco{background:linear-gradient(180deg,#FAF2E1 0%,#F0E2C4 100%)}
+#suppView .bphoto.typo.f-world{background:linear-gradient(180deg,#F5EFF7 0%,#E7DCEE 100%)}
+#suppView .bphoto.typo.f-sport{background:linear-gradient(180deg,#EDF4ED 0%,#D9E7DB 100%)}
+#suppView .bphoto.typo.f-think{background:linear-gradient(180deg,#FAEFEA 0%,#F1DDD2 100%)}
+#suppView .bphoto.typo::before{content:"";position:absolute;left:14px;right:14px;top:50%;border-top:1px solid rgba(33,29,24,.08)}
+#suppView .bphoto.typo .kw{position:relative;background:inherit;padding:2px 10px}
+#suppView .bphoto.typo .fe{position:absolute;left:10px;top:8px;font-size:13px;line-height:1;opacity:.9}
+#suppView .bphoto.typo .kw{
+  font-family:var(--serif);font-weight:400;font-size:25px;line-height:1.1;letter-spacing:-.03em;
+  color:var(--ink);-webkit-text-stroke:.3px var(--ink);padding:0 10px;text-align:center;
+}
+#suppView .bphoto.typo .kt{font-size:9.5px;letter-spacing:.14em;color:#A79781}
+#suppView .bphoto.typo .bcred{background:linear-gradient(180deg,rgba(20,15,8,0),rgba(20,15,8,.28))}
+#suppView .bphoto.noimg{background:var(--paper-2)}
+
 </style>
 </head>
 <body>
@@ -659,6 +1185,7 @@ button{font-family:inherit}
       <button class="chip" data-f="think" type="button"><span class="e">💭</span>생각거리</button>
     </div>
     <div class="util">
+      <button class="tool supp" id="suppBtn" type="button" aria-pressed="false" aria-label="주말 별책부록"><span class="ic">🎁</span><span class="sup-lbl long">주말 별책부록</span><span class="sup-lbl short">별책부록</span><span class="sup-badge" id="suppBadge">D-3</span></button>
       <button class="tool" id="scrapBtn" type="button" aria-pressed="false"><span class="ic">📌</span>스크랩 <b id="scrapCount">0</b></button>
       <button class="tool" id="statBtn" type="button"><span class="ic">📊</span>통계</button>
       <button class="tool gear" id="setBtn" type="button" aria-label="기기 연동 설정" title="기기 연동 설정">⚙️</button>
@@ -690,6 +1217,64 @@ button{font-family:inherit}
     <div class="sv-list" id="svList"></div>
   </section>
 
+  <!-- 🎁 주말 별책부록 (v1.3.0) -->
+  <section class="suppview" id="suppView" data-mode="weekday" aria-label="주말 별책부록">
+    <div class="sup-head">
+      <div class="hl">
+        <div class="kicker">Weekend Supplement · <b>이번 주 복습 놀이</b></div>
+        <h1><span class="gift">🎁</span><span>주말 별책부록</span></h1>
+      </div>
+      <div class="hr">
+        <button class="sup-back" id="suppBack" type="button"><span class="ar">←</span> 오늘의 신문</button>
+        <p id="suppIntro"></p>
+        <div class="pills" id="suppPills">
+          <button class="pill" type="button" data-tab="cross"><span class="e">🧩</span>가로세로 퍼즐</button>
+          <button class="pill" type="button" data-tab="best"><span class="e"><b class="starg">★</b></span>이번 주 1등 뉴스</button>
+          <button class="pill on" type="button" data-tab="ox"><span class="e">⭕❌</span>뉴스 OX 퀴즈</button>
+        </div>
+      </div>
+    </div>
+    <div id="suppBanner"></div>
+
+    <main class="mode-pane" id="supWeekend">
+      <section class="corner on" id="supCorner-ox">
+        <div class="ox-grid">
+          <section class="panel ox-card" id="oxCard"></section>
+          <aside class="ox-rail">
+            <section class="panel rail-stars" id="oxStars"></section>
+            <section class="panel rail-how">
+              <div class="rh"><span>? 이렇게 놀아요</span></div>
+              <div class="how-box">기사를 떠올리며 <b>⭕ 맞아요</b> 또는 <b>✕ 아니에요</b>를 눌러요. 그러면 짧은 해설이 나와요. 맞히면 별이 하나씩 쌓여요.</div>
+            </section>
+            <div class="moon">🌙 다음 주 토요일 아침에 새 별책부록이 와요. 오늘 푼 퀴즈와 별은 이 화면에 그대로 남아 있어요.</div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="corner" id="supCorner-cross">
+        <div class="xw-gridwrap">
+          <section class="panel xw-left" id="xwLeft"></section>
+          <div class="xw-right">
+            <section class="panel clues" id="xwClues"></section>
+            <section class="panel now" id="xwNow"></section>
+          </div>
+        </div>
+      </section>
+
+      <section class="corner" id="supCorner-best">
+        <div class="best-head">
+          <h2><span class="starg big">★</span>이번 주 1등 뉴스</h2>
+          <p>제일 마음에 든 기사 하나에 도장을 찍어요</p>
+          <span class="best-count" id="bestCount"></span>
+        </div>
+        <div class="best-grid" id="bestGrid"></div>
+        <div class="best-band" id="bestBand"></div>
+      </section>
+    </main>
+
+    <main class="mode-pane" id="supWeekday"></main>
+  </section>
+
   <div class="foot">
     <div>
       출처 · <span id="f-sources">NASA · BBC Newsround · 동아일보 · Science News Explores · TIME for Kids · News for Kids</span><br>
@@ -697,7 +1282,7 @@ button{font-family:inherit}
     </div>
     <div style="text-align:right">
       날씨 Apple Weather · 미세먼지 AirKorea<br>
-      <span id="f-version">v1.2.0</span> · <span id="f-date">2026-12-06</span>
+      <span id="f-version">v1.3.0</span> · <span id="f-date">2026-12-06</span>
     </div>
   </div>
 </div>
@@ -879,7 +1464,7 @@ button{font-family:inherit}
 
 <script>
 /* =========================================================
-   오늘의 신문 (kidsnews) v1.2.0
+   오늘의 신문 (kidsnews) v1.3.0
    · data/feed.json — 장문 4문단 기사 7편 + 사진·단신 3건
    · 퀴즈 2문제를 모두 풀면 읽은 기사로 기록
    · 사진·단신 / 스크랩 / 내 신문 기록(도넛·꺾은선·읽은 날 달력)
@@ -887,7 +1472,7 @@ button{font-family:inherit}
    · 루틴 앱 호환: localStorage 'luka.kidsnews.done.v1'
    · 🔄 새로고침 유지 (2026-12-08) — 보던 지면(1면·스크랩)과 분야 칩을 localStorage 'luka.kidsnews.page.v1'에 적어 두고 다시 열 때 그 자리로
    ========================================================= */
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const DONE_KEY  = 'luka.kidsnews.done.v1';
 const LOG_KEY   = 'luka.kidsnews.log.v1';
 const SYNC_KEY  = 'luka.kidsnews.sync.v1';
@@ -967,7 +1552,8 @@ function readPageState(){
 function savePageState(){
   const f = PAGE_FILTERS.includes(filter) ? filter : 'all';
   const sf = PAGE_FILTERS.includes(scrapFilter) ? scrapFilter : 'all';
-  try{ localStorage.setItem(PAGE_KEY, JSON.stringify({ view: view === 'scrap' ? 'scrap' : 'edition', f, sf, at: Date.now() })); }catch(e){}
+  const v = suppOpen ? 'supp' : (view === 'scrap' ? 'scrap' : 'edition');
+  try{ localStorage.setItem(PAGE_KEY, JSON.stringify({ view: v, smode: suppMode, f, sf, at: Date.now() })); }catch(e){}
 }
 function paintChips(){
   document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === filter));
@@ -979,6 +1565,7 @@ function restorePageState(){
   scrapFilter = PAGE_FILTERS.includes(s.sf) ? s.sf : 'all';
   paintChips();
   if (s.view === 'scrap' && liveScraps().length) showScrap();   /* 담은 기사가 없으면 오늘 지면으로 */
+  else if (s.view === 'supp') suppRestore = (s.smode === 'weekend') ? 'weekend' : 'weekday';
 }
 /* 그 분야 기사가 오늘 지면에 하나도 없으면(날이 바뀜) 전체 분야로 돌아간다 */
 function ensureFilterHasContent(){
@@ -2215,6 +2802,672 @@ function toast(msg){
   toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
 }
 
+/* ══════════════════════════════════════════════════════════════
+   🎁 주말 별책부록 (v1.3.0)
+   · 평일 — 이번 주 기사를 모으는 중(토요일까지 D-N · 요일 칩 · 진행 막대)
+   · 주말 — 🧩 가로세로 퍼즐 · ★ 이번 주 1등 뉴스 · ⭕❌ 뉴스 OX 퀴즈
+   · 푼 상태는 이 기기의 localStorage 'luka.kidsnews.supp.v1' 에 주(weekStart)별로 남긴다.
+   · ?supplement=weekend|weekday 로 요일과 상관없이 미리 볼 수 있다(개발·확인용).
+   ══════════════════════════════════════════════════════════════ */
+const SUPP_KEY = 'luka.kidsnews.supp.v1';
+const SUPP_FIELD_EMOJI = {sci:'🚀', eco:'🪙', world:'🌍', sport:'⚽', think:'💭'};
+let SUPP = null, suppOpen = false, suppMode = 'weekday', suppTab = 'ox', suppWeek = 'current';
+let suppRestore = '';
+let suppStore = (function(){
+  try{
+    const o = JSON.parse(localStorage.getItem(SUPP_KEY) || 'null');
+    if (o && typeof o === 'object' && o.weeks && typeof o.weeks === 'object') return o;
+  }catch(e){}
+  return {v:1, weeks:{}};
+})();
+function saveSuppStore(){
+  try{ localStorage.setItem(SUPP_KEY, JSON.stringify(suppStore)); }catch(e){}
+}
+function kstNow(){
+  const now = new Date();
+  /* 기기 시간대와 상관없이 한국 시간 기준 요일·날짜를 쓴다 */
+  return new Date(now.getTime() + now.getTimezoneOffset() * 60000 + 9 * 3600000);
+}
+function kstDateKey(d){ return dateKey(d || kstNow()); }
+function isWeekendKST(){ const d = kstNow().getDay(); return d === 0 || d === 6; }
+function daysLeftToSaturday(){
+  /* 토요일 아침까지 남은 평일 수 — 화요일이면 수·목·금 세 날 = D-3 */
+  const day = kstNow().getDay();            /* 0=일 … 6=토 */
+  if (day === 6) return 0;
+  if (day === 0) return -1;                 /* 일요일 — 이미 열림 */
+  return 5 - day;
+}
+function suppSaturdayKey(){
+  const d = kstNow();
+  const diff = (6 - d.getDay() + 7) % 7;
+  const sat = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+  return {key: dateKey(sat), date: sat};
+}
+function suppStateFor(weekend){
+  const s = suppWeekState(weekend && weekend.weekStart);
+  const sig = weekend ? JSON.stringify([
+    (weekend.ox || []).map(q => q.q),
+    ((weekend.cross || {}).words || []).map(w => w.no + ':' + w.ans),
+    (weekend.best || []).map(b => b.title)
+  ]) : '';
+  if (weekend && s.sig !== sig){
+    s.sig = sig; s.ox = []; s.ox_i = 0;
+    s.xw = {cells:{}, solved:{}, cur:0};
+    s.best = {sel:null, react:null};
+    saveSuppStore();
+  }
+  return s;
+}
+function suppWeekend(){
+  if (!SUPP) return null;
+  return suppWeek === 'last' ? (SUPP.lastWeekend || null) : (SUPP.weekend || null);
+}
+function suppWeekState(weekStart){
+  const key = weekStart || 'none';
+  if (!suppStore.weeks[key]) suppStore.weeks[key] = {ox:[], xw:{cells:{}, solved:{}, cur:0}, best:{sel:null, react:null}};
+  const s = suppStore.weeks[key];
+  if (!Array.isArray(s.ox)) s.ox = [];
+  if (!s.xw || typeof s.xw !== 'object') s.xw = {cells:{}, solved:{}, cur:0};
+  if (!s.xw.cells) s.xw.cells = {};
+  if (!s.xw.solved) s.xw.solved = {};
+  if (typeof s.xw.cur !== 'number') s.xw.cur = 0;
+  if (!s.best) s.best = {sel:null, react:null};
+  return s;
+}
+function paintSuppEntry(){
+  const btn = $('suppBtn'), badge = $('suppBadge');
+  if (!btn || !badge) return;
+  const weekendNow = isWeekendKST();
+  btn.classList.toggle('supp-open', weekendNow);
+  const left = daysLeftToSaturday();
+  badge.textContent = weekendNow ? '열림' : (left > 0 ? 'D-' + left : (left === 0 ? '내일' : '열림'));
+  btn.setAttribute('aria-label', weekendNow ? '주말 별책부록 열림' : '주말 별책부록 미리 보기');
+}
+function suppCounts(){
+  const week = (SUPP && SUPP.currentWeek) || {};
+  const articles = week.articles || [];
+  const days = week.daysCollected || [];
+  return {articles, days, count: articles.length};
+}
+function fieldEmoji(f){ return SUPP_FIELD_EMOJI[f] || '📰'; }
+function markQ(text, mark){
+  const safe = esc(text || '');
+  if (!mark) return safe;
+  const at = safe.indexOf(esc(mark));
+  if (at < 0) return safe;
+  const m = esc(mark);
+  return safe.slice(0, at) + '<mark>' + m + '</mark>' + safe.slice(at + m.length);
+}
+
+/* ── 화면 열기 / 닫기 ─────────────────────────── */
+async function loadSupplement(){
+  try{
+    const r = await fetch('data/supplement.json?v=' + APP_VERSION, {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const o = await r.json();
+    if (o && (o.currentWeek || o.weekend || o.lastWeekend)) SUPP = o;
+  }catch(e){ /* 아직 파일이 없으면 오늘 지면으로 임시 화면을 만든다 */ }
+  paintSuppEntry();
+}
+function fallbackSupp(){
+  const sat = suppSaturdayKey();
+  const monday = new Date(sat.date.getFullYear(), sat.date.getMonth(), sat.date.getDate() - 5);
+  const today = kstDateKey();
+  const date = (feed && feed.date) || today;
+  const articles = ((feed && feed.articles) || []).map(a => ({
+    key: a.id, date, id: a.id, field: a.field, tag: a.tag, title: a.title, deck: a.deck,
+    source: a.source, sourceDate: a.sourceDate, words: a.words || [], img: a.image || '', body: a.body || []
+  }));
+  return { version: APP_VERSION, generatedAt: '',
+    currentWeek: { weekStart: dateKey(monday), weekEnd: dateKey(sat.date), daysCollected: [date], articles },
+    weekend: null, lastWeekend: null };
+}
+function showSupp(mode, tab){
+  if (!SUPP) SUPP = fallbackSupp();
+  suppOpen = true;
+  suppMode = mode || (isWeekendKST() ? 'weekend' : 'weekday');
+  suppWeek = 'current';
+  if (tab && ['ox','cross','best'].includes(tab)) suppTab = tab;
+  if (!['ox','cross','best'].includes(suppTab)) suppTab = 'ox';
+  document.body.classList.add('supp-on');
+  $('suppView').classList.add('show');
+  $('suppView').setAttribute('data-mode', suppMode);
+  $('edition').style.display = 'none';
+  $('scrapView').classList.remove('show');
+  $('scrapBtn').classList.remove('on');
+  $('scrapBtn').setAttribute('aria-pressed','false');
+  paintSuppTopline();
+  renderSupp();
+  savePageState();
+  window.scrollTo(0, 0);
+  try{ history.replaceState(null, '', suppUrl()); }catch(e){}
+}
+function hideSupp(){
+  suppOpen = false;
+  document.body.classList.remove('supp-on');
+  $('suppView').classList.remove('show');
+  $('edition').style.display = '';
+  suppWeek = 'current';
+  if (feed) render();
+  savePageState();
+  try{ history.replaceState(null, '', location.pathname + location.hash); }catch(e){}
+}
+function suppUrl(){
+  const url = new URL(location.href);
+  if (suppOpen){
+    url.searchParams.set('supplement', suppMode);
+    if (suppMode === 'weekend') url.searchParams.set('tab', suppTab); else url.searchParams.delete('tab');
+  }else{
+    url.searchParams.delete('supplement');
+    url.searchParams.delete('tab');
+  }
+  return url.pathname + url.search + url.hash;
+}
+function paintSuppTopline(){
+  if (suppMode === 'weekday' && feed){
+    const d0 = parseDate(feed.date) || kstNow();
+    $('t-date').textContent = koreanDate(d0);
+    $('t-edition').textContent = `제 ${d0.getFullYear()}-${feed.edition || dayOfYear(d0)}호`;
+    return;
+  }
+  const weekend = suppWeekend() || (SUPP && SUPP.weekend) || {};
+  const sat = suppSaturdayKey();
+  const d = parseDate(weekend.date) || sat.date;
+  $('t-date').textContent = koreanDate(d);
+  $('t-edition').textContent = `제 ${d.getFullYear()}-${weekend.edition || dayOfYear(d)}호 · 별책부록`;
+}
+function renderSupp(){
+  const weekend = suppWeekend();
+  if (suppMode === 'weekend' && !weekend){
+    suppMode = 'weekday';
+    $('suppView').setAttribute('data-mode','weekday');
+    toast('이번 주 별책부록은 토요일 아침에 열려요.');
+  }
+  paintSuppTopline();
+  renderSuppIntro();
+  renderSuppPills();
+  const bn = $('suppBanner');
+  if (bn){
+    if (suppMode === 'weekend' && suppWeek === 'last' && weekend){
+      bn.innerHTML = `<div class="sup-note">🗂 <b>지난주 별책부록</b> · ${esc(shortDate(weekend.date))} 토요일 · 다시 보고 있어요 <button class="ghost" type="button" data-supp="this-week">이번 주 별책부록 →</button></div>`;
+    }else bn.innerHTML = '';
+  }
+  $('supWeekend').classList.toggle('on', suppMode === 'weekend');
+  $('supWeekday').classList.toggle('on', suppMode === 'weekday');
+  if (suppMode === 'weekend'){
+    renderOx(); renderXw(); renderBest();
+    document.querySelectorAll('#suppView .corner').forEach(c => c.classList.toggle('on', c.id === 'supCorner-' + suppTab));
+  }else{
+    renderSuppWeekday();
+  }
+  try{ history.replaceState(null, '', suppUrl()); }catch(e){}
+}
+function renderSuppIntro(){
+  const {count} = suppCounts();
+  const weekend = (SUPP && SUPP.weekend) || null;
+  const last = (SUPP && SUPP.lastWeekend) || null;
+  if (suppMode === 'weekday'){
+    $('suppIntro').innerHTML = '<b>평일</b>에는 이번 주 기사를 차곡차곡 모아 둬요.<br>토요일 아침, 세 가지 놀이로 찾아와요.';
+  }else if (suppWeek === 'last' && last){
+    $('suppIntro').innerHTML = `<b>${esc(last.title || '지난주')}</b> 신문에 나온 기사 ${last.articleCount || (last.best || []).length}편으로 만든 지난주 별책부록.`;
+  }else{
+    const range = (weekend && weekend.title) || '';
+    $('suppIntro').innerHTML = `<b>${esc(range)}</b> 신문에 나온 기사 ${count}편으로 만든 주말 놀이.<br>읽은 기사를 떠올리며 하나씩 놀아 보세요.`;
+  }
+}
+function renderSuppPills(){
+  const box = $('suppPills');
+  box.style.display = (suppMode === 'weekend') ? '' : 'none';
+  box.querySelectorAll('.pill').forEach(b => b.classList.toggle('on', b.dataset.tab === suppTab));
+}
+
+/* ── 평일 ─────────────────────────────────────── */
+function renderSuppWeekday(){
+  const week = (SUPP && SUPP.currentWeek) || {};
+  const {articles, days, count} = suppCounts();
+  const sat = suppSaturdayKey();
+  const left = daysLeftToSaturday();
+  const today = kstNow();
+  const monday = new Date(sat.date.getFullYear(), sat.date.getMonth(), sat.date.getDate() - 5);
+  const names = ['월','화','수','목','금'];
+  let chips = '';
+  for (let i = 0; i < 5; i++){
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    const key = dateKey(d);
+    const collected = days.includes(key);
+    const isToday = key === kstDateKey(today);
+    const cls = 'day' + (collected ? ' on' : '') + (isToday ? ' today' : '');
+    chips += `<span class="${cls}">${names[i]}<i>${collected ? '✓' : '○'}</i></span>`;
+  }
+  const filled = names.length ? Math.min(100, Math.round(days.filter(k => {
+    const d = parseDate(k);
+    return d && d >= monday && d <= sat.date;
+  }).length / 5 * 100)) : 0;
+  const dLabel = left > 0 ? 'D-' + left : '열림';
+  const note = isWeekendKST() ? '오늘 열렸어요' : `${sat.date.getMonth() + 1}월 ${sat.date.getDate()}일 토요일`;
+  const last = (SUPP && SUPP.lastWeekend) || null;
+  const lastState = last ? suppWeekState(last.weekStart) : null;
+  const lastDone = (state) => {
+    if (!state || !last) return {ox:false, xw:false, best:false};
+    const ox = last.ox || [];
+    const got = ox.filter((q, i) => state.ox[i] === q.a).length;
+    const words = (last.cross || {}).words || [];
+    const solved = words.filter(w => state.xw.solved[w.no]).length;
+    return {ox: ox.length > 0 && got === ox.length, xw: words.length > 0 && solved === words.length, best: state.best && state.best.sel != null};
+  };
+  const done = lastDone(lastState);
+  const bestTitle = (state) => {
+    if (!state || !last || state.best.sel == null) return '';
+    return ((last.best || [])[state.best.sel] || {}).title || '';
+  };
+  const side = last
+    ? `<section class="panel wd-last">
+         <div class="rh"><span>🗂 지난주 별책부록</span><span class="cnt">${esc(shortDate(last.date))} 토요일</span></div>
+         <div class="last-main">
+           <div class="last-body"><ul class="last-plays">
+             <li><span class="pi">🧩</span>가로세로 퍼즐<i>${done.xw ? '✓' : ''}</i></li>
+             <li><span class="pi"><b class="starg">★</b></span>이번 주 1등 뉴스<i>${done.best ? '✓' : ''}</i></li>
+             <li><span class="pi">⭕❌</span>뉴스 OX 퀴즈<i>${done.ox ? '✓' : ''}</i></li>
+           </ul></div>
+           <div class="last-quote">
+             <p class="last-best">${bestTitle(lastState) ? '「' + esc(bestTitle(lastState)) + '」' : '지난주 별책부록을 다시 볼 수 있어요.'}</p>
+             <p class="last-meta">${bestTitle(lastState) ? '그날 1등으로 고른 기사' : '지난주 세 가지 놀이'}</p>
+           </div>
+         </div>
+         <button class="ghost" id="lastWeekBtn" type="button">다시 보기 →</button>
+       </section>`
+    : `<section class="panel wd-last">
+         <div class="rh"><span>🗂 지난주 별책부록</span><span class="cnt">아직 없음</span></div>
+         <div class="last-main">
+           <div class="last-body"><ul class="last-plays">
+             <li><span class="pi">🧩</span>가로세로 퍼즐<i></i></li>
+             <li><span class="pi"><b class="starg">★</b></span>이번 주 1등 뉴스<i></i></li>
+             <li><span class="pi">⭕❌</span>뉴스 OX 퀴즈<i></i></li>
+           </ul></div>
+           <div class="last-quote">
+             <p class="last-best">「이번 주 토요일, 첫 별책부록이 열려요」</p>
+             <p class="last-meta">세 가지 놀이를 마치면 다음 주부터 여기서 다시 볼 수 있어요</p>
+           </div>
+         </div>
+         <button class="ghost" type="button" disabled>다시 보기 →</button>
+       </section>`;
+  $('supWeekday').innerHTML = `
+    <div class="wd">
+      <section class="panel wd-hero">
+        <div class="wd-band">
+          <span class="lb">토요일까지</span><b>${dLabel}</b>
+          <span class="note">${note}</span>
+        </div>
+        <div class="wd-hero-in">
+          <h2 class="wd-title">이번 주 기사를 모으고 있어요</h2>
+          <div class="wd-nums"><div class="wd-num"><b>${count}</b><span>편 모였어요</span></div></div>
+          <div class="wd-days">${chips}</div>
+          <div class="wd-bar"><i style="width:${filled}%"></i></div>
+          <p class="wd-oneline"><b>토요일 아침</b>에 세 가지 놀이가 열려요.</p>
+        </div>
+      </section>
+      <aside class="wd-side">${side}</aside>
+    </div>`;
+  const btn = $('lastWeekBtn');
+  if (btn) btn.addEventListener('click', () => {
+    suppWeek = 'last';
+    suppMode = 'weekend';
+    $('suppView').setAttribute('data-mode','weekend');
+    $('supWeekday').classList.remove('on');
+    $('supWeekend').classList.add('on');
+    renderSupp();
+    window.scrollTo(0, 0);
+  });
+}
+
+/* ── OX 퀴즈 ──────────────────────────────────── */
+function renderOx(){
+  const weekend = suppWeekend() || {};
+  const OX = weekend.ox || [];
+  const state = suppStateFor(weekend);
+  const i = Math.min(state.ox_i || 0, Math.max(0, OX.length - 1));
+  const q = OX[i];
+  if (!q){
+    $('oxCard').innerHTML = `<div class="sup-empty"><span class="big">📭</span><b>아직 만들어진 문제가 없어요</b>이번 주 기사가 모이면 OX 퀴즈가 열려요.</div>`;
+    $('oxStars').innerHTML = '';
+    return;
+  }
+  const a = state.ox[i];
+  const done = (a === true || a === false);
+  let h = '';
+  h += `<div class="qx-top"><span class="qx-no">문제 <b>${i + 1}</b> / ${OX.length}</span>` +
+       (q.tag ? `<span class="tag t-${esc(q.field || 'sci')}">${esc(q.tag)}</span>` : '') +
+       `<span class="qx-src">${esc(q.src || '')}</span></div>`;
+  h += '<div class="qx-rule"></div><div class="qx-body">';
+  h += `<p class="qx-q">${markQ(q.q, q.mark)}</p>`;
+  h += '<p class="qx-hint">기사를 떠올리며 골라 보세요</p><div class="qx-acts">';
+  let clsO = 'oxbtn o', clsX = 'oxbtn x';
+  if (done){ clsO += (a === true ? ' on-ok' : ' dim'); clsX += (a === false ? ' on-no' : ' dim'); }
+  h += `<button class="${clsO}" type="button" data-ox="1"${done ? ' disabled' : ''}><span class="mk"></span>맞아요</button>`;
+  h += `<button class="${clsX}" type="button" data-ox="0"${done ? ' disabled' : ''}><span class="mk">✕</span>아니에요</button>`;
+  h += '</div>';
+  if (done){
+    const ok = (a === q.a);
+    h += `<div class="qx-fb show ${ok ? 'ok' : 'bad'}"><div class="fbv">${ok ? '⭕ 맞았어요!' : '✕ 아니에요'}</div>` +
+         `<p>${esc(q.why || '')}</p><div class="src">출처 · ${esc(q.credit || q.src || '')}</div></div>`;
+  }
+  h += '</div><div class="qx-nav"><div class="dots">';
+  for (let k = 0; k < OX.length; k++){
+    let c = 'dot' + (k === i ? ' cur' : '');
+    if (state.ox[k] === true || state.ox[k] === false) c += (state.ox[k] === OX[k].a ? ' ok' : ' no');
+    h += `<button class="${c}" type="button" data-go="${k}">${k + 1}</button>`;
+  }
+  h += '</div><div class="nx">';
+  h += `<button class="ghost" type="button" data-prev="1"${i === 0 ? ' disabled style="opacity:.45"' : ''}>← 이전</button>`;
+  if (i < OX.length - 1) h += `<button class="ghost" type="button" data-next="1" style="border-color:#CFC1A6">${done ? '다음 문제' : '건너뛰기'} →</button>`;
+  else if (done) h += `<button class="ghost" type="button" data-tab-go="cross" style="border-color:#CFC1A6">가로세로 퍼즐로 →</button>`;
+  h += '</div></div>';
+  $('oxCard').innerHTML = h;
+
+  const got = OX.filter((qq, k) => state.ox[k] === qq.a).length;
+  let r = `<div class="rh"><span>🌟 모은 별</span><span class="cnt">${got} / ${OX.length}</span></div><div class="stars">`;
+  for (let s = 0; s < OX.length; s++) r += `<span class="star${s < got ? ' on' : ''}">★</span>`;
+  r += '</div><ol class="rail-list">';
+  OX.forEach((qq, j) => {
+    const v = state.ox[j];
+    let lab = '아직 안 풀었어요', cls = 'st';
+    if (v === true || v === false){
+      if (v === qq.a){ lab = '맞았어요'; cls = 'st ok'; }
+      else { lab = '틀렸어요 · 별은 다음에'; cls = 'st no'; }
+    }
+    r += `<li class="${j === i ? 'on' : ''}"><i>${j + 1}</i><span class="${cls}">${lab}</span></li>`;
+  });
+  r += '</ol>';
+  $('oxStars').innerHTML = r;
+}
+
+/* ── 가로세로 퍼즐 ────────────────────────────── */
+function renderXw(){
+  const weekend = suppWeekend() || {};
+  const XW = (weekend.cross || {});
+  const words = XW.words || [];
+  const state = suppStateFor(weekend);
+  const xw = state.xw;
+  if (!words.length){
+    $('xwLeft').innerHTML = `<div class="sup-empty"><span class="big">🧩</span><b>퍼즐을 준비하고 있어요</b>이번 주 기사 낱말로 가로세로 퍼즐을 만들면 여기서 풀 수 있어요.</div>`;
+    $('xwClues').innerHTML = ''; $('xwNow').innerHTML = '';
+    return;
+  }
+  if (xw.cur >= words.length) xw.cur = 0;
+  const cur = words[xw.cur];
+  const cellsInfo = {};
+  (XW.cells || []).forEach(c => { cellsInfo[c.r + ',' + c.c] = c.ch; });
+  const given = new Set((XW.given || []).map(g => g[0] + ',' + g[1]));
+  const starts = {};
+  words.forEach(w => {
+    if (w.dir === 'a') starts[w.r + ',' + w.c] = w.no;
+    else if (!starts[w.r + ',' + w.c]) starts[w.r + ',' + w.c] = w.no;
+  });
+  const curCells = new Set((cur.cells || []).map(c => c[0] + ',' + c[1]));
+  const emptyLeft = (cur.cells || []).filter(c => !xw.cells[c[0] + ',' + c[1]]);
+  const cursorKey = emptyLeft.length ? emptyLeft[0][0] + ',' + emptyLeft[0][1] : null;
+  const solvedCount = words.filter(w => xw.solved[w.no]).length;
+  const allDone = solvedCount === words.length;
+
+  let g = `<div class="xh"><span class="xh-t">🧩 이번 주 낱말 퍼즐</span><span class="xh-n">${solvedCount} / ${words.length} 낱말</span></div>`;
+  g += `<div class="xw-board"><div class="xw-grid" style="--xw-cols:${XW.cols || 4}">`;
+  for (let r = 0; r < (XW.rows || 0); r++){
+    for (let c = 0; c < (XW.cols || 0); c++){
+      const key = r + ',' + c;
+      if (!(key in cellsInfo)){ g += '<div class="cell blank"></div>'; continue; }
+      const filled = xw.cells[key];
+      let cls = 'cell';
+      if (curCells.has(key)) cls += ' word';
+      if (given.has(key)) cls += ' given';
+      if (filled) cls += ' filled';
+      if (cursorKey === key) cls += ' cur';
+      const num = starts[key] ? `<span class="n">${starts[key]}</span>` : '';
+      g += `<div class="${cls}" data-cell="${key}">${num}${filled ? esc(filled) : (given.has(key) ? esc(cellsInfo[key]) : '')}<span class="tick">✓</span></div>`;
+    }
+  }
+  g += '</div><p class="xw-cap">칸을 누르면 그 낱말로 넘어가요 · 연한 칸은 미리 채워 준 글자예요</p></div>';
+  g += '<div class="xw-words">';
+  words.forEach((word, index) => {
+    const done = !!xw.solved[word.no];
+    g += `<button class="wbtn${index === xw.cur ? ' on' : ''}${done ? ' done' : ''}" type="button" data-w="${index}">` +
+         `<span class="ws">${done ? '★' : '☆'}</span>${word.no}${word.dir === 'a' ? '→' : '↓'}</button>`;
+  });
+  g += '</div>';
+  $('xwLeft').innerHTML = g;
+
+  const group = (dir, label) => {
+    const list = words.map((w, i) => ({w, i})).filter(o => o.w.dir === dir);
+    let h = `<div class="clue-group"><div class="cg-head"><span class="ar">${dir === 'a' ? '→' : '↓'}</span>${label}` +
+            `<span class="c">${list.length}개</span></div>`;
+    list.forEach(o => {
+      const done = !!xw.solved[o.w.no];
+      h += `<div class="clue${o.i === xw.cur ? ' sel' : ''}${done ? ' done' : ''}" data-clue="${o.i}">` +
+           `<span class="cn">${o.w.no}</span><div class="ct"><div class="cq">${esc(o.w.clue)}</div>` +
+           `<div class="cs">${esc(o.w.src || '')}</div></div>` +
+           `<span class="cl">${o.w.ans.length}글자</span></div>`;
+    });
+    return h + '</div>';
+  };
+  $('xwClues').innerHTML = '<div class="rh"><span>열쇠</span></div>' + group('a', '가로 열쇠') + group('d', '세로 열쇠');
+
+  const done = !!xw.solved[cur.no];
+  const rem = emptyLeft.length;
+  let n = `<div class="now-top"><span class="now-t">${done ? '완성한 낱말' : '지금 푸는 낱말'}</span>` +
+          `<span class="now-m">${cur.no}번 ${cur.dir === 'a' ? '가로' : '세로'} · ${cur.ans.length}글자</span></div>`;
+  n += `<p class="now-clue">${esc(cur.clue)}</p>`;
+  n += `<div class="now-meta">${rem > 0 ? rem + '칸 남았어요' : '다 채웠어요'}</div>`;
+  if (!allDone){
+    n += '<div class="tiles">';
+    (cur.cells || []).forEach((cell, k) => {
+      const key = cell[0] + ',' + cell[1];
+      const v = xw.cells[key];
+      let cls = 'tile';
+      if (given.has(key)) cls += ' given';
+      if (v) cls += ' fill';
+      n += `<div class="${cls}">${v ? esc(v) : (given.has(key) ? esc(cellsInfo[key]) : '')}</div>`;
+    });
+    n += '</div>';
+    if (!done){
+      const need = [];
+      (cur.cells || []).forEach((cell, k) => {
+        const key = cell[0] + ',' + cell[1];
+        if (!xw.cells[key] && !given.has(key)) need.push(cur.ans[k]);
+      });
+      need.sort((a, b) => a.localeCompare(b, 'ko'));
+      n += '<div class="bank">';
+      need.forEach((ch, idx) => { n += `<button type="button" data-letter="${esc(ch)}" data-i="${idx}">${esc(ch)}</button>`; });
+      n += '</div><p class="now-hint">글자를 누르면 다음 칸에 들어가요 · 틀린 글자는 자리가 아니에요</p>';
+    }else{
+      n += '<p class="now-hint">이 낱말은 다 채웠어요. 다른 낱말을 골라 보세요.</p>';
+    }
+  }
+  n += `<div class="done-banner${allDone ? ' show' : ''}">🎉 <b>이번 주 낱말 퍼즐 완성!</b> ${words.length}낱말을 모두 채워 별 ${words.length}개를 모았어요.<br><button class="ghost" type="button" id="xwReset">다시 풀기</button></div>`;
+  $('xwNow').innerHTML = n;
+}
+function xwPick(index){
+  const weekend = suppWeekend() || {};
+  const state = suppStateFor(weekend);
+  state.xw.cur = index;
+  saveSuppStore();
+  renderXw();
+}
+function xwFill(letter){
+  const weekend = suppWeekend() || {};
+  const words = (weekend.cross || {}).words || [];
+  const state = suppStateFor(weekend);
+  const xw = state.xw;
+  const word = words[xw.cur];
+  if (!word) return false;
+  const given = new Set(((weekend.cross || {}).given || []).map(g => g[0] + ',' + g[1]));
+  const cells = word.cells || [];
+  let pos = -1;
+  for (let k = 0; k < cells.length; k++){
+    const key = cells[k][0] + ',' + cells[k][1];
+    if (!xw.cells[key] && !given.has(key)){ pos = k; break; }
+  }
+  if (pos < 0) return false;
+  if (letter !== word.ans[pos]) return false;
+  xw.cells[cells[pos][0] + ',' + cells[pos][1]] = letter;
+  const left = cells.filter((c, k) => !xw.cells[c[0] + ',' + c[1]] && !given.has(c[0] + ',' + c[1])).length;
+  if (left === 0){
+    xw.solved[word.no] = true;
+    const doneAll = words.every(w => xw.solved[w.no]);
+    toast(doneAll ? `🎉 ${words.length}낱말을 모두 채웠어요. 별 ${words.length}개!` : '낱말을 완성했어요! 별 하나 ★');
+    if (!doneAll){
+      for (let k = 1; k <= words.length; k++){
+        const next = (xw.cur + k) % words.length;
+        if (!xw.solved[words[next].no]){ xw.cur = next; break; }
+      }
+    }
+  }
+  saveSuppStore();
+  renderXw();
+  return true;
+}
+
+/* ── 이번 주 1등 뉴스 ─────────────────────────── */
+function renderBest(){
+  const weekend = suppWeekend() || {};
+  const BEST = weekend.best || [];
+  const state = suppStateFor(weekend);
+  const sel = state.best.sel;
+  const react = state.best.react;
+  const REACTS = [
+    {e:'🥹', t:'너무 신기해요'},
+    {e:'💡', t:'새로 알았어요'},
+    {e:'😍', t:'재미있었어요'},
+    {e:'👩‍👦', t:'엄마·아빠한테 들려줄래요'}
+  ];
+  let h = '';
+  BEST.forEach((b, i) => {
+    const on = (sel === i);
+    const picked = REACTS.filter(x => x.t === react)[0];
+    const photo = b.img
+      ? `<div class="bphoto"><img src="${esc(b.img)}" alt=""><span class="bcred">${esc(b.imageCredit || ('사진 · ' + b.source))}</span>`
+      : `<div class="bphoto typo f-${esc(b.field || 'sci')}"><span class="fe">${fieldEmoji(b.field)}</span><span class="kw">${esc(b.kw || '')}</span><span class="kt">이 기사의 낱말</span><span class="bcred">사진 없이 활자로 실은 기사</span>`;
+    h += `<article class="bcard${on ? ' sel' : ''}" data-b="${i}" tabindex="0">` + photo +
+         `<span class="brib">👑 이번 주 1등</span>` +
+         (on && picked ? `<span class="breact show">${picked.e} ${esc(picked.t)}</span>` : '') +
+         `</div><div class="bbody"><span class="tag t-${esc(b.field || 'sci')}">${esc(b.tag || '')}</span>` +
+         `<h3>${esc(b.title)}</h3><p>${esc(b.deck || '')}</p>` +
+         `<span class="bsrc">${esc(b.source || '')} · ${esc(b.sourceDate || '')}</span></div></article>`;
+  });
+  $('bestGrid').innerHTML = h || `<div class="sup-empty"><span class="big">★</span><b>1등 뉴스 후보를 모으는 중</b>이번 주 기사가 모이면 여기서 하나를 고를 수 있어요.</div>`;
+  $('bestCount').innerHTML = `👑 <b>${sel == null ? 0 : 1}</b>편 골랐어요`;
+  let band = '';
+  if (sel == null){
+    band = '<span class="bb-empty">👑 아직 1등 뉴스를 고르지 않았어요 · 마음에 든 기사 하나를 눌러 보세요.</span>';
+  }else{
+    band = `<span class="bb-title">👑 <span>「${esc((BEST[sel] || {}).title || '')}」</span></span><div class="chips">`;
+    REACTS.forEach(r => {
+      band += `<button class="rchip${react === r.t ? ' on' : ''}" type="button" data-react="${esc(r.t)}"><span>${r.e}</span>${esc(r.t)}</button>`;
+    });
+    band += `</div><span class="bb-right">내 1등 뉴스 · <b>${react ? esc(react) : '한마디 고르기'}</b><br>왜 그랬는지 엄마·아빠한테 한마디 들려줘요</span>`;
+  }
+  $('bestBand').innerHTML = band;
+}
+
+/* ── 별책부록 클릭 ────────────────────────────── */
+document.addEventListener('click', e => {
+  if (!suppOpen) return;
+  const t = e.target;
+  const oxBtn = t.closest('[data-ox]');
+  if (oxBtn){
+    const weekend = suppWeekend() || {};
+    const state = suppStateFor(weekend);
+    state.ox[state.ox_i || 0] = (oxBtn.dataset.ox === '1');
+    saveSuppStore(); renderOx(); return;
+  }
+  const go = t.closest('[data-go]');
+  if (go){
+    const weekend = suppWeekend() || {};
+    const state = suppStateFor(weekend);
+    state.ox_i = +go.dataset.go; saveSuppStore(); renderOx(); return;
+  }
+  const prev = t.closest('[data-prev]');
+  if (prev){
+    const weekend = suppWeekend() || {};
+    const state = suppStateFor(weekend);
+    state.ox_i = Math.max(0, (state.ox_i || 0) - 1); saveSuppStore(); renderOx(); return;
+  }
+  const next = t.closest('[data-next]');
+  if (next){
+    const weekend = suppWeekend() || {};
+    const state = suppStateFor(weekend);
+    state.ox_i = Math.min(((weekend.ox || []).length - 1), (state.ox_i || 0) + 1); saveSuppStore(); renderOx(); return;
+  }
+  const tabGo = t.closest('[data-tab-go]');
+  if (tabGo){ suppTab = tabGo.dataset.tabGo; renderSupp(); return; }
+  const w = t.closest('[data-w]');
+  if (w){ xwPick(+w.dataset.w); return; }
+  const cell = t.closest('[data-cell]');
+  if (cell){
+    const key = cell.dataset.cell;
+    const weekend = suppWeekend() || {};
+    const words = (weekend.cross || {}).words || [];
+    const state = suppStateFor(weekend);
+    const cur = words[state.xw.cur];
+    let target = words.findIndex((word, i) => (word.cells || []).some(c => c[0] + ',' + c[1] === key));
+    if (target < 0) return;
+    if (cur && (cur.cells || []).some(c => c[0] + ',' + c[1] === key)) target = state.xw.cur;
+    xwPick(target); return;
+  }
+  const clue = t.closest('[data-clue]');
+  if (clue){ xwPick(+clue.dataset.clue); return; }
+  const letter = t.closest('[data-letter]');
+  if (letter){
+    if (!xwFill(letter.dataset.letter)){
+      letter.classList.remove('hit'); void letter.offsetWidth; letter.classList.add('hit');
+      setTimeout(() => letter.classList.remove('hit'), 320);
+    }
+    return;
+  }
+  const reset = t.closest('#xwReset');
+  if (reset){
+    const weekend = suppWeekend() || {};
+    const state = suppStateFor(weekend);
+    state.xw = {cells:{}, solved:{}, cur:0};
+    saveSuppStore(); renderXw(); toast('퍼즐을 처음부터 다시 시작해요'); return;
+  }
+  const card = t.closest('[data-b]');
+  if (card){
+    const weekend = suppWeekend() || {};
+    const state = suppStateFor(weekend);
+    state.best.sel = +card.dataset.b; saveSuppStore(); renderBest();
+    if (window.innerWidth < 700) $('bestBand').scrollIntoView({block:'nearest', behavior:'smooth'});
+    return;
+  }
+  const react = t.closest('[data-react]');
+  if (react){
+    const weekend = suppWeekend() || {};
+    const state = suppStateFor(weekend);
+    state.best.react = (state.best.react === react.dataset.react) ? null : react.dataset.react;
+    saveSuppStore(); renderBest(); return;
+  }
+  const pill = t.closest('#suppPills .pill');
+  if (pill){ suppTab = pill.dataset.tab; renderSupp(); return; }
+  const back = t.closest('#suppBack');
+  if (back){ hideSupp(); return; }
+  const thisWeek = t.closest('[data-supp="this-week"]');
+  if (thisWeek){
+    suppWeek = 'current'; suppMode = 'weekend';
+    $('suppView').setAttribute('data-mode','weekend');
+    renderSupp(); return;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (!suppOpen) return;
+  const card = e.target.closest && e.target.closest('#bestGrid [data-b]');
+  if (card && (e.key === 'Enter' || e.key === ' ')){
+    e.preventDefault(); card.click();
+  }
+  if (e.key === 'Escape' && suppOpen && !document.querySelector('.veil.open')) hideSupp();
+});
+$('suppBtn').addEventListener('click', () => {
+  if (suppOpen) hideSupp();
+  else showSupp(isWeekendKST() ? 'weekend' : 'weekday');
+});
+
 /* ---------- 시작 ---------- */
 if ('serviceWorker' in navigator){
   window.addEventListener('load', () => {
@@ -2227,6 +3480,7 @@ if ('serviceWorker' in navigator){
   migrateDone();
   paintScrapMarks();
   paintSyncUI();
+  paintSuppEntry();
   restorePageState();          /* 🔄 새로고침 전에 보던 지면(1면·스크랩)과 분야 칩을 되돌린다 */
   try{
     const r = await fetch('data/feed.json?v=' + APP_VERSION, {cache:'no-store'});
@@ -2235,6 +3489,18 @@ if ('serviceWorker' in navigator){
     if (!feed.articles || !feed.articles.length) throw new Error('기사가 없어요');
     render();
     ensureFilterHasContent();   /* 되돌린 분야에 오늘 기사가 없으면 전체로 */
+    await loadSupplement();
+    /* ?supplement=weekend|weekday — 요일과 상관없이 미리 보기 (개발·확인용) */
+    const params = new URLSearchParams(location.search);
+    const preview = params.get('supplement');
+    if (preview === 'weekend' || preview === 'weekday'){
+      const tab = params.get('tab');
+      if (tab && ['ox','cross','best'].includes(tab)) suppTab = tab;
+      showSupp(preview, suppTab);
+    }else if (suppRestore){
+      showSupp(suppRestore);
+      suppRestore = '';
+    }
     if (syncCfg.url && syncCfg.token){
       lastAutoSync = Date.now();
       doSync({silent:true, showError:false});
