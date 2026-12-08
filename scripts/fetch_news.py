@@ -11,7 +11,8 @@
   · 기업 홍보성 기사는 후보에서 뺀다 — 제품·컬렉션 출시, 브랜드 협업 테마공간·전시,
     단순 성금·기부, 할인·경품 판촉. (박물관·과학관·국립기관의 전시처럼 아이가 배울 것이
     있는 기사는 남긴다.)
-  · 분야별 상한 (과학 2 · 경제 2 · 세상 2 · 스포츠 1 · 생각 1, 하루 최대 7건)
+  · 분야 균형 (과학·우주 2 · 세상·문화 2 · 스포츠 2 · 생활·경제와 생각거리 합쳐 1, 하루 최대 7건 —
+    어느 분야도 3편으로 쏠리지 않게)
   · 최근 96시간 안의 기사만
 으로 골라 data/feed.json 을 만든다.
 
@@ -193,7 +194,7 @@ PROMO_SOFT_RE = (
                r"[^.]{0,30}(?:개최|운영|진행|선보|마련|기념|오픈)", re.I),
     re.compile(r"공동기획|협찬|체험단|서포터즈|이벤트|기념품|굿즈", re.I),
 )
-# `auto` 피드의 기사를 분야로 나눌 때 보는 말 (위에서부터 먼저 맞는 분야)
+# `auto` 피드의 기사를 분야로 나눌 때 보는 말 (점수가 같으면 이 순서로 정한다)
 FIELD_HINTS = (
     ("sport", r"축구|야구|농구|배구|올림픽|패럴림픽|마라톤|수영|신기록|우승|결승|월드컵|챔피언|선수"),
     ("sci", r"우주|화성(?!시)|태양|행성|로켓|위성|망원경|과학|실험|발명|연구|로봇|인공지능|(?<![A-Za-z])AI(?![A-Za-z])|"
@@ -201,6 +202,9 @@ FIELD_HINTS = (
     ("eco", r"용돈|저축|(?<![가-힣])은행|화폐|동전|(?<![가-힣])마트|장보기|물가|과일|채소|급식|가격|경제|재래시장"),
     ("world", r"역사|유물|박물관|문화재|미술|음악|축제|그림책|동화|도서관|공연"),
 )
+FIELD_HINT_RE = {field: re.compile(rx, re.I) for field, rx in FIELD_HINTS}
+# 제목이 분야를 말해 주지 않는 '책 소개' 기사 — '과학동화'라는 한 마디로 과학·우주가 되지 않게.
+BOOK_INTRO_RE = re.compile(r"동화|그림책|출간|펴냈|출판|신간|시리즈|작가|보고서|동시집|이야기책|책을")
 
 
 def adult_reason(title: str, description: str = ""):
@@ -302,17 +306,48 @@ def kid_score(title: str, description: str = "", source: str = "") -> int:
     return score
 
 
+def _field_words(field: str, text: str):
+    """그 분야 낱말이 글에 몇 가지로 나왔는지(같은 낱말은 한 번만)."""
+    return {match.group(0) for match in FIELD_HINT_RE[field].finditer(text or "")}
+
+
 def guess_field(title: str, description: str = "") -> str:
-    """여러 분야가 섞인 피드(어린이동아)의 기사 하나에 분야를 붙인다."""
-    text = f"{title or ''} {description or ''}"
-    for field, rx in FIELD_HINTS:
-        if re.search(rx, text, re.I):
+    """여러 분야가 섞인 피드(어린이동아)의 기사 하나에 분야를 붙인다.
+
+    제목에 나온 말을 세 배로 세고, 요약에만 스쳐 나온 말은 한 번으로 센다. 요약에서
+    설명을 덧붙이다 나온 말 한 마디(‘뇌과학’의 ‘과학’)로 분야가 정해지지 않게 하려는 것이다.
+    제목이 분야를 말해 주지 않는 책·동화 소개 기사는 세상·문화(책 이야기)로 본다.
+    """
+    title, description = title or "", description or ""
+    scores = {}
+    for field, _rx in FIELD_HINTS:
+        in_title = _field_words(field, title)
+        in_desc = _field_words(field, description) - in_title
+        score = 3 * min(len(in_title), 3) + min(len(in_desc), 3)
+        if score:
+            scores[field] = score
+    if not scores:
+        return "world"
+    if BOOK_INTRO_RE.search(title) and not any(_field_words(f, title) for f, _ in FIELD_HINTS):
+        return "world"
+    best = max(scores.values())
+    for field, _rx in FIELD_HINTS:          # 점수가 같으면 위에 있는 분야로
+        if scores.get(field) == best:
             return field
     return "world"
 
-FIELD_CAP = {"sci": 2, "eco": 2, "world": 2, "sport": 1, "think": 1}
-# 7편이 안 차면 분야 상한을 하나씩 풀어 채운다(스포츠는 1편 유지)
-FIELD_CAP_RELAXED = {f: c + (0 if f == "sport" else 1) for f, c in FIELD_CAP.items()}
+
+# 하루 7편을 네 분야가 고르게 나눠 갖는다 (2026-12-09 사용자 확정):
+#   과학·우주 2 · 세상·문화 2 · 스포츠 2 · (생활·경제 + 생각거리) 1
+# eco·think 는 한 칸을 함께 쓰고, 그 칸이 비면 둘을 합쳐 2편까지 늘려 7편을 채운다.
+# 어느 분야도 3편으로 쏠리지 않게 2편 상한을 지킨다.
+FIELD_CAP = {"sci": 2, "world": 2, "sport": 2, "eco": 1, "think": 1}
+FIELD_CAP_RELAXED = {"sci": 2, "world": 2, "sport": 2, "eco": 2, "think": 2}
+# 함께 쓰는 칸 — ((분야 묶음), 그 묶음이 가질 수 있는 편수)
+FIELD_SHARED_CAP = ((("eco", "think"), 1),)
+FIELD_SHARED_CAP_RELAXED = ((("eco", "think"), 2),)
+# 장문 기사가 정말 모자란 날에만 쓰는 마지막 상한(이때는 분야가 겹쳐도 7편을 채운다)
+FIELD_CAP_LAST = {f: 7 for f in FIELD_CAP}   # 7 = 하루 최대 편수(사실상 상한 없음)
 # 이번 주에 지식·원리형 기사가 아직 없을 때 과학·기술·상식 후보에 더하는 점수
 KNOWLEDGE_PICK_BONUS = 45
 MAX_TOTAL = 7
@@ -940,6 +975,7 @@ def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=Fal
             field = feed_field if feed_field != "auto" else guess_field(title, description)
             candidates.append({
                 "field": field,
+                "field_source": "feed" if feed_field != "auto" else "guess",
                 "source": source,
                 "title": title,
                 "description": description,
@@ -1025,6 +1061,55 @@ def normalize_link(link: str) -> str:
 
 
 EDITORIAL_KEYS = ("title", "deck", "body", "sum", "why", "words", "quiz", "image", "imageCredit", "len", "chars", "sourceDate")
+
+# 기사 사진으로 쓸 수 없는 주소 — 사이트 로고·자리표시 그림·빈 칸. (진짜 기사 사진만 싣는다)
+NOT_PHOTO_RE = re.compile(
+    r"(?:^|[/_.-])(?:logo|logos|favicon|default|placeholder|noimage|no[-_]?image|blank|spacer|spacer\.gif|"
+    r"opengraph[-_]default|common[-_]img)(?:[/_.-]|$)", re.I)
+
+
+def valid_photo(url: str) -> str:
+    """기사 사진으로 쓸 수 있는 주소인지 — http(s) 이고 로고·자리표시 그림이 아닐 때만 돌려준다."""
+    url = (url or "").strip()
+    if not url.lower().startswith(("http://", "https://")):
+        return ""
+    if re.search(r"\.svg(?:\?|$)", url, re.I):
+        return ""
+    if NOT_PHOTO_RE.search(url):
+        return ""
+    return url
+
+
+def article_photo(item, editorial=None):
+    """기사 대표 사진 — 피드에 실린 사진 → 원문 페이지의 og:image 순으로 고른다.
+
+    단신(build_shorts)과 같은 방식이다. 둘 다 없거나 로고·자리표시 그림이면 사진 없이 간다.
+    """
+    editorial = editorial or {}
+    for candidate in (editorial.get("image"), item.get("image"), og_image(item.get("link", ""))):
+        photo = valid_photo(candidate)
+        if photo:
+            return photo
+    return ""
+
+
+def resolve_field(item, editorial=None):
+    """기사의 분야를 정한다.
+
+    피드가 분야를 정해 준 기사(sci·eco·world·sport·think)는 그 분야를 그대로 쓴다.
+    auto 피드에서 guess_field 가 붙인 분야도 그대로 두고, Gemini 응답이 다른 field 를 실어
+    보내더라도 제목·요약에 그 분야 낱말이 둘 이상 있고 원래 분야 낱말은 없을 때만 받아들인다.
+    (『우정 이야기』가 응답의 field 하나로 과학·우주가 되는 일을 막는다.)
+    """
+    field = item.get("field") or "world"
+    suggested = (editorial or {}).get("field")
+    if isinstance(suggested, str) and suggested in FIELD_NAME and suggested != field:
+        text = f"{item.get('title') or ''} {item.get('description') or ''}"
+        if (item.get("field_source") == "guess"
+                and len(_field_words(suggested, text)) >= 2
+                and not _field_words(field, text)):
+            field = suggested
+    return field
 
 
 def _sanitize_short(short):
@@ -1140,10 +1225,14 @@ def make_article(item, old, use_gemini, index):
               file=sys.stderr)
         return None
 
+    # 분야는 피드·guess_field 가 정한 것을 쓴다 — 응답의 field 가 덮어쓰지 못하게 한다.
+    field = resolve_field(item, editorial)
+    editorial.pop("field", None)
+
     article = {
         "id": f"a{index}",
-        "field": item["field"],
-        "tag": FIELD_NAME[item["field"]],
+        "field": field,
+        "tag": FIELD_NAME[field],
         "source": item["source"],
         "sourceDate": editorial.get("sourceDate") or source_date,
         "len": "4분" if chars >= 880 else "3분",
@@ -1156,20 +1245,27 @@ def make_article(item, old, use_gemini, index):
         "quiz": editorial.get("quiz", []),
         "link": item["link"],
     }
-    image = editorial.get("image") or (item["image"] if item["source"] == "NASA" else "")
+    image = article_photo(item, editorial)
     if image:
         article["image"] = image
         article["imageCredit"] = editorial.get("imageCredit") or f"사진 {item['source']}"
     return article
 
 
-def _take_articles(articles, counts, tried, candidates, existing, use_gemini, caps):
-    """분야 상한(caps)을 지키며 장문 조건을 통과한 기사를 articles 에 채운다."""
+def _field_full(field, counts, caps, shared=()):
+    """그 분야가 상한(또는 함께 쓰는 칸)에 찼는지."""
+    if counts.get(field, 0) >= caps.get(field, 0):
+        return True
+    return any(field in group and sum(counts.get(f, 0) for f in group) >= cap
+               for group, cap in shared)
+
+
+def _take_articles(articles, counts, tried, candidates, existing, use_gemini, caps, shared=()):
+    """분야 상한(caps)과 함께 쓰는 칸(shared)을 지키며 장문 조건을 통과한 기사를 채운다."""
     for item in candidates:
         if len(articles) >= MAX_TOTAL:
             return
-        field = item["field"]
-        if counts.get(field, 0) >= caps.get(field, 0):
+        if _field_full(item["field"], counts, caps, shared):
             continue
         key = normalize_link(item["link"])
         # 한 후보는 한 번만 편집을 시도한다(Gemini 호출을 두 번 하지 않도록).
@@ -1178,6 +1274,9 @@ def _take_articles(articles, counts, tried, candidates, existing, use_gemini, ca
         tried.add(key)
         article = make_article(item, existing.get(key), use_gemini, index=len(articles) + 1)
         if article is None:
+            continue
+        field = article["field"]      # 분야가 다시 정해졌을 수 있으니 그 분야로 다시 본다
+        if _field_full(field, counts, caps, shared):
             continue
         articles.append(article)
         counts[field] = counts.get(field, 0) + 1
@@ -1188,7 +1287,9 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
     """장문 조건을 통과한 기사만 모으고, 그중에서 1면 미션 기사를 고른다.
 
     편집이 모자라 탈락한 후보는 다음 후보로 계속 매꿔 최대 7편을 노린다.
-    그래도 7편이 안 차면 분야 상한을 하나씩 풀고, 마지막에는 후보 순서대로 채운다.
+    분야는 과학·우주 2 · 세상·문화 2 · 스포츠 2 · (생활·경제 + 생각거리) 1 로 먼저 고르고,
+    7편이 안 차면 생활·경제·생각거리 칸만 하나 더 연다. 그래도 모자란 날에만 분야 상한을 풀어
+    후보 순서대로 채운다(그때는 stderr 로 알린다).
     (어른 주제는 collect() 에서 이미 빠졌으므로 이 폴백도 안전하다.)
     must_knowledge 가 True 면 지식·원리형 후보를 맨 앞에 두어, 주 1회 지식형 기사를 보장한다.
     """
@@ -1198,12 +1299,17 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
         if knowledge:
             candidates = knowledge + [c for c in candidates if not c.get("knowledge")]
     articles, counts, tried = [], {f: 0 for f in FIELD_CAP}, set()
-    _take_articles(articles, counts, tried, candidates, existing, use_gemini, FIELD_CAP)
-    if len(articles) < MAX_TOTAL:
-        _take_articles(articles, counts, tried, candidates, existing, use_gemini, FIELD_CAP_RELAXED)
+    # 1) 네 분야 고르게 — 과학·우주 2 · 세상·문화 2 · 스포츠 2 · (생활·경제 + 생각거리) 1
+    _take_articles(articles, counts, tried, candidates, existing, use_gemini,
+                   FIELD_CAP, FIELD_SHARED_CAP)
+    # 2) 7편이 모자라면 생활·경제와 생각거리 칸만 하나 더 연다(다른 분야는 2편 그대로)
     if len(articles) < MAX_TOTAL:
         _take_articles(articles, counts, tried, candidates, existing, use_gemini,
-                       {f: MAX_TOTAL for f in FIELD_CAP})
+                       FIELD_CAP_RELAXED, FIELD_SHARED_CAP_RELAXED)
+    # 3) 그래도 모자란 날(정말 장문 기사가 없는 날)에만 분야 상한을 풀어 7편을 채운다
+    if len(articles) < MAX_TOTAL:
+        print("  ! 장문 기사가 모자라 분야 상한을 풀고 남은 후보로 채웁니다.", file=sys.stderr)
+        _take_articles(articles, counts, tried, candidates, existing, use_gemini, FIELD_CAP_LAST)
 
     if articles:
         # 1면 후보는 이미 장문 검사를 통과한 기사들뿐이다.
