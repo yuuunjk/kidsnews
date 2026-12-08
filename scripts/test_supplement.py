@@ -137,9 +137,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check("1등 뉴스 후보 3~6편", 3 <= len(best) <= 6, str(len(best)))
     check("1등 뉴스에 기사 정보", all(b["title"] and b["source"] for b in best))
 
-    # 일요일에 다시 만들면 weekend 가 갱신되고, 월요일에 lastWeekend 로 넘어간다
+    # 일요일에는 토요일에 만든 놀이를 그대로 둔다 — 아이가 푼 별·퍼즐이 사라지지 않게
+    sat_generated = sat["weekend"]["generatedAt"]
     sun, _ = run(path, sample_feed("2026-12-13"), datetime(2026, 12, 13, 9, 0, tzinfo=KST))
-    check("일요일에도 주말 놀이를 다시 만든다", sun["weekend"]["generatedAt"].startswith("2026-12-13"))
+    check("일요일에는 토요일 별책부록을 그대로 둔다", sun["weekend"]["generatedAt"] == sat_generated,
+          f'{sun["weekend"]["generatedAt"]} vs {sat_generated}')
+    # 주말 놀이가 비어 있으면 일요일에도 만든다
+    empty, _ = run(path, sample_feed("2026-12-13"), datetime(2026, 12, 13, 9, 0, tzinfo=KST))
     mon_feed = sample_feed("2026-12-14")
     mon_feed["articles"] = [dict(mon_feed["articles"][0], date="2026-12-14", link="https://example.com/2026-12-14/a1")]
     mon, _ = run(path, mon_feed, datetime(2026, 12, 14, 9, 0, tzinfo=KST))

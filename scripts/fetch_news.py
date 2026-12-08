@@ -1804,7 +1804,10 @@ def update_supplement(feed, path, use_gemini=False, today=None):
     if date and date not in current.setdefault("daysCollected", []):
         current["daysCollected"].append(date)
         current["daysCollected"].sort()
-    if current.get("articles") and (today.weekday() >= 5 or not data.get("weekend")):
+    # 토요일에 새로 만들고, 일요일에는 그대로 둔다 — 아이가 토요일에 푼 별·퍼즐이 사라지지 않게.
+    existing = data.get("weekend") or {}
+    stale = (existing.get("weekStart") != current["weekStart"]) or not existing
+    if current.get("articles") and (today.weekday() == 5 or stale):
         data["weekend"] = build_weekend(current, use_gemini=use_gemini, today=today)
     data["version"] = SUPPLEMENT_VERSION
     data["generatedAt"] = today.isoformat(timespec="seconds")
