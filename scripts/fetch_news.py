@@ -238,6 +238,41 @@ def blocked_reason(title: str, description: str = ""):
     return promo_reason(title, description)
 
 
+# 3) 지식·원리형 기사 — 과학·자연·기술·사회의 '왜·어떻게'를 다루는 기사.
+#    주말 OX 가 일정·숫자 암기가 아니라 원리 문제가 되려면, 이번 주 기사에 이런 기사가
+#    최소 한 편은 있어야 한다. collect() 가 매일 이 여부를 보고 지식형 후보를 앞세운다.
+KNOWLEDGE_STRONG = re.compile(
+    r"원리|현상|기후|온난화|엘니뇨|우주|천문|과학|기술|발명|연구|실험|뇌|심리|생태|진화|"
+    r"화학|물리|생물|에너지|양자|암호|인공지능|(?<![A-Za-z])AI(?![A-Za-z])|로봇|반도체|배터리|"
+    r"면역|유전|중력|전기|엔진|자동차|우정|감정|기억|수면|소화|광합성|진공|부력|마찰|"
+    r"동물|식물|숲|바다|멸종|서식지")
+KNOWLEDGE_SOCIAL = re.compile(
+    r"법|제도|규정|경제|화폐|역사|문화|환경|사회|시민|권리|면허|세금|은행|저축")
+KNOWLEDGE_SOCIAL_HITS = 2
+
+
+def is_knowledge_article(article) -> bool:
+    """과학·자연·기술·사회의 원리·개념을 풀어 주는 '지식형' 기사인가.
+
+    과학 분야는 그대로 지식형으로 보고, 다른 분야는 제목·소개·낱말에 과학·기술 말이
+    한 번이라도 나오거나, 법·제도·경제 같은 사회 개념 말이 두 번 이상 나오면 지식형으로 본다.
+    (스포츠는 경기 결과가 중심이라 원리 문제가 나오기 어려워 제외한다.)
+    """
+    if (article.get("field") or "") == "sci":
+        return True
+    if (article.get("field") or "") == "sport":
+        return False
+    text = " ".join([
+        article.get("title") or "",
+        article.get("deck") or article.get("description") or "",
+        " ".join(w.get("w", "") for w in (article.get("words") or [])),
+        " ".join((article.get("body") or [])[:2]),
+    ])
+    if KNOWLEDGE_STRONG.search(text):
+        return True
+    return len(set(KNOWLEDGE_SOCIAL.findall(text))) >= KNOWLEDGE_SOCIAL_HITS
+
+
 def kid_score(title: str, description: str = "", source: str = "") -> int:
     """초2~3이 읽을 만한 주제일수록 높은 점수. 어른 주제는 collect() 에서 이미 걸러진다.
 
@@ -278,6 +313,8 @@ def guess_field(title: str, description: str = "") -> str:
 FIELD_CAP = {"sci": 2, "eco": 2, "world": 2, "sport": 1, "think": 1}
 # 7편이 안 차면 분야 상한을 하나씩 풀어 채운다(스포츠는 1편 유지)
 FIELD_CAP_RELAXED = {f: c + (0 if f == "sport" else 1) for f, c in FIELD_CAP.items()}
+# 이번 주에 지식·원리형 기사가 아직 없을 때 과학·기술·상식 후보에 더하는 점수
+KNOWLEDGE_PICK_BONUS = 45
 MAX_TOTAL = 7
 WINDOW_HOURS = 96
 # 필독·1면에 싣는 기사는 장문(4문단)이어야 한다 — 단신·영상 소개·짧은 요약은 제외.
@@ -852,7 +889,12 @@ def is_brief_candidate(source, link, title, description):
     return "/videos/" in (link or "") or "/video/" in (link or "")
 
 
-def collect(edited_links=None, prefer_fresh=False, prev=None):
+def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=False):
+    """후보를 모아 아이가 읽을 만한 순으로 정렬한다.
+
+    need_knowledge 가 True 면(이번 주에 아직 지식·원리형 기사가 없으면) 과학·기술·상식
+    후보에 가점을 주어, 주 1회는 꼭 지식형 기사가 실리게 한다.
+    """
     edited_links = edited_links or set()
     now = datetime.now(timezone.utc)
     seen_titles, seen_links = set(), set()
@@ -895,8 +937,9 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
             seen_titles.add(key_title)
             if link:
                 seen_links.add(link)
+            field = feed_field if feed_field != "auto" else guess_field(title, description)
             candidates.append({
-                "field": feed_field if feed_field != "auto" else guess_field(title, description),
+                "field": field,
                 "source": source,
                 "title": title,
                 "description": description,
@@ -906,6 +949,7 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
                 "image": entry_image(entry),
                 "english": not re.search(r"[가-힣]", title),
                 "kid": kid_score(title, description, source),
+                "knowledge": is_knowledge_article({"field": field, "title": title, "description": description}),
             })
             kept += 1
         note = f"{kept}건 후보" + (f" · 어른 주제 {blocked}건 제외" if blocked else "") + (
@@ -923,12 +967,19 @@ def collect(edited_links=None, prefer_fresh=False, prev=None):
                 enrich_apod(c, index)
 
     # 초2~3이 읽을 만한 주제(kid 점수)를 먼저 보고, 같은 점수면 최신 기사를 본다.
+    # 이번 주에 아직 지식·원리형 기사가 없으면 그런 기사를 앞세운다(주 1회 보장).
     # Gemini 없이 돌 때는 이미 편집본이 있는 기사를 먼저 살린다(본문 품질 유지).
+    knowledge_bonus = KNOWLEDGE_PICK_BONUS if need_knowledge else 0
+
+    def rank(candidate):
+        score = candidate["kid"] + (knowledge_bonus if candidate.get("knowledge") else 0)
+        return score
+
     if prefer_fresh:
-        main_candidates.sort(key=lambda c: (-c["kid"], c["age"]))
+        main_candidates.sort(key=lambda c: (-rank(c), c["age"]))
     else:
         main_candidates.sort(key=lambda c: (0 if normalize_link(c["link"]) in edited_links else 1,
-                                            -c["kid"], c["age"]))
+                                            -rank(c), c["age"]))
 
     shorts_pool.sort(key=lambda c: c["age"])
     return main_candidates, status, shorts_pool
@@ -1133,14 +1184,19 @@ def _take_articles(articles, counts, tried, candidates, existing, use_gemini, ca
 
 
 def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shorts=None,
-               prev=None, edited_links=None):
+               prev=None, edited_links=None, must_knowledge=False):
     """장문 조건을 통과한 기사만 모으고, 그중에서 1면 미션 기사를 고른다.
 
     편집이 모자라 탈락한 후보는 다음 후보로 계속 매꿔 최대 7편을 노린다.
     그래도 7편이 안 차면 분야 상한을 하나씩 풀고, 마지막에는 후보 순서대로 채운다.
     (어른 주제는 collect() 에서 이미 빠졌으므로 이 폴백도 안전하다.)
+    must_knowledge 가 True 면 지식·원리형 후보를 맨 앞에 두어, 주 1회 지식형 기사를 보장한다.
     """
     today = datetime.now(KST)
+    if must_knowledge:
+        knowledge = [c for c in candidates if c.get("knowledge")][:3]
+        if knowledge:
+            candidates = knowledge + [c for c in candidates if not c.get("knowledge")]
     articles, counts, tried = [], {f: 0 for f in FIELD_CAP}, set()
     _take_articles(articles, counts, tried, candidates, existing, use_gemini, FIELD_CAP)
     if len(articles) < MAX_TOTAL:
@@ -1157,10 +1213,12 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
             index = next(i for i, a in enumerate(articles)
                          if normalize_link(a["link"]) == normalize_link(lead["link"]))
             articles.insert(0, articles.pop(index))
+    if must_knowledge and articles and not any(is_knowledge_article(a) for a in articles):
+        print("  ! 장문 조건을 통과한 지식·원리형 기사가 없어 오늘은 넣지 못했어요 — 내일 다시 시도합니다.",
+              file=sys.stderr)
     for index, article in enumerate(articles, start=1):
         article["id"] = f"a{index}"
     lead_id = articles[0]["id"] if articles else ""
-
     return {
         "version": "1.3.0",
         "date": today.strftime("%Y-%m-%d"),
@@ -1227,7 +1285,7 @@ def save_supplement(path, data):
 def supplement_article(article, date):
     """이번 주 누적본에 담을 기사 한 편 — 주말 놀이를 이 데이터만으로 만들 수 있게 본문까지 둔다."""
     link = (article.get("link") or "").strip()
-    return {
+    snapshot = {
         "key": normalize_link(link) if link else f"{date}|{article.get('title','')}",
         "date": date,
         "id": article.get("id", ""),
@@ -1237,12 +1295,15 @@ def supplement_article(article, date):
         "sourceDate": article.get("sourceDate", ""),
         "title": article.get("title", ""),
         "deck": article.get("deck", ""),
+        "why": article.get("why", ""),
         "chars": article.get("chars", 0),
         "img": article.get("image") or "",
         "imageCredit": article.get("imageCredit") or "",
         "words": [{"w": w.get("w", ""), "d": w.get("d", "")} for w in (article.get("words") or [])],
         "body": [p for p in (article.get("body") or []) if p],
     }
+    snapshot["knowledge"] = is_knowledge_article(snapshot)
+    return snapshot
 
 
 # ── 1등 뉴스 후보 ────────────────────────────────────────────────────────────
@@ -1281,16 +1342,56 @@ def pick_best(articles, limit=SUPP_BEST_MAX):
     return out
 
 
-# ── OX 퀴즈 ──────────────────────────────────────────────────────────────────
-_NUM_RX = re.compile(r"\d[\d,.]*\s*(?:%|퍼센트|년|월|일|개|명|편|곳|초|분|시간|킬로미터|km|미터|m|도|배|살|번째)?")
+# ── OX 퀴즈 (지식·원리형) ────────────────────────────────────────────────────
+# 주말 OX 는 '일정·숫자 외우기'가 아니라 '왜 그런지·어떤 원리인지·무엇이 다른지'를 묻는다.
+# 기사의 낱말 뜻풀이(words)와 '왜 중요한가요'(why), 까닭을 말하는 본문 문장에서 문제를 만든다.
 _OX_SKIP_HEAD = ("하지만", "그래서", "그러나", "그런데", "이때", "또한", "그리고", "다만", "결국", "이에", "때문에")
 
+# 일정 기간·개최 횟수·관람객 수·연도처럼 외워야만 풀리는 문제는 OX 로 내지 않는다.
+_TRIVIA_PATTERNS = (
+    r"(?:부터|까지)[^.]{0,16}(?:열|운영|진행|개최|이어|계속|남아|머물)",
+    r"(?:관람객|방문객|관중|인원)",
+    r"(?:1[89]|20)\d{2}\s*년",
+    r"\d[\d,.]*\s*(?:명|편|건|번째|회|차|주년|개|곳)",
+    r"\d[\d,.]*\s*(?:%|퍼센트)",
+    r"(?:개최|운영)(?:될|할|하는)\s*(?:예정|계획)",
+)
+_TRIVIA_RE = re.compile("|".join(_TRIVIA_PATTERNS))
+# 원리를 살짝 뒤집어 '틀린 말'을 만들 때 쓰는 짝 (기사에 있는 말만 바꾼다).
+_ANTONYMS = (
+    ("높아지", "낮아지"), ("낮아지", "높아지"),
+    ("따뜻해지", "차가워지"), ("차가워지", "따뜻해지"),
+    ("빨라지", "느려지"), ("느려지", "빨라지"),
+    ("늘어나", "줄어들"), ("줄어들", "늘어나"),
+    ("많아지", "적어지"), ("적어지", "많아지"),
+    ("커지", "작아지"), ("작아지", "커지"),
+    ("강해지", "약해지"), ("약해지", "강해지"),
+    ("밝아지", "어두워지"), ("어두워지", "밝아지"),
+    ("좋아지", "나빠지"), ("나빠지", "좋아지"),
+    ("오르", "내리"), ("내리", "오르"),
+    ("모자라", "넘치"), ("넘치", "모자라"),
+)
+# 까닭·원리를 말하는 문장을 찾는 말
+_CAUSE_RE = re.compile(r"때문|까닭|그래서|그러면|하면|라서|어서|니까|영향|현상|원리|체계|장치|과정|"
+                       r"바뀌|생겨|만들어|움직|자라|배우|느껴|지켜|막아|도와|견뎌")
 
-def _num_unit(token):
-    match = re.match(r"(\d[\d,.]*)\s*(.*)$", token)
-    if not match:
-        return None, ""
-    return match.group(1), match.group(2)
+
+def is_trivia_question(text: str) -> bool:
+    """일정·횟수·관람객 수처럼 외워야만 풀리는 문제인가 — OX 로 내지 않는다."""
+    return bool(_TRIVIA_RE.search(clean_text(text or "")))
+
+
+def _has_batchim(char: str) -> bool:
+    code = ord(char) - 0xAC00
+    return 0 <= code <= 11171 and code % 28 != 0
+
+
+def _josa_eun(word: str) -> str:
+    """받침에 맞는 조사 — '평년은' / '엘니뇨는'."""
+    stem = re.sub(r"\([^)]*\)", "", word or "").strip()
+    if stem and re.match(r"[가-힣]$", stem[-1]):
+        return "은" if _has_batchim(stem[-1]) else "는"
+    return "는"
 
 
 def _clean_ox_sentence(text):
@@ -1298,6 +1399,19 @@ def _clean_ox_sentence(text):
     text = re.sub(r"\([^)]*\)", "", text)          # 괄호 풀이는 문제를 길게 만든다
     text = re.sub(r"\s+", " ", text).strip(" ,;")
     return text
+
+
+def _definition_sentence(term, definition):
+    """낱말 뜻풀이를 한 문장으로 — '평년은 최근 30년 동안의 평균 날씨나 기온을 말해요.'"""
+    term = _clean_ox_sentence(term)
+    definition = _clean_ox_sentence(definition)
+    if not term or not definition:
+        return ""
+    definition = definition.rstrip(".")
+    if not re.search(r"(?:요|까|다)$", definition):
+        last = definition[-1]
+        definition += "이에요" if (re.match(r"[가-힣]$", last) and _has_batchim(last)) else "예요"
+    return f"{term}{_josa_eun(term)} {definition}."
 
 
 def _first_sentence(text, low=20, high=90):
@@ -1308,94 +1422,127 @@ def _first_sentence(text, low=20, high=90):
     return ""
 
 
-def _wrong_number(number, unit):
-    """그럴듯하지만 틀린 숫자 — 단위는 그대로 두고 값만 바꾼다(같은 기사 숫자를 빌려 오면 우연히 맞을 수 있다)."""
-    raw = number.replace(",", "")
-    try:
-        value = float(raw)
-    except ValueError:
-        return None
-    if re.fullmatch(r"(19|20)\d{2}", raw):
-        return str(int(value) + 2)
-    if unit in ("%", "퍼센트"):
-        return str(int(value - 10) if value >= 95 else int(value + 10))
-    if value >= 1000:
-        return str(int(value) + 100)
-    if value >= 100:
-        return str(int(value) + 10)
-    return str(int(value) + 1)
+def _principle_sentence(text):
+    """까닭·원리를 말하는 본문 문장 — 숫자만 나열한 문장은 고르지 않는다."""
+    for raw in sentences(text or ""):
+        line = _clean_ox_sentence(raw)
+        if not (24 <= len(line) <= 80) or is_trivia_question(line):
+            continue
+        if line.startswith(_OX_SKIP_HEAD):
+            continue
+        if _CAUSE_RE.search(line):
+            return line
+    return ""
 
 
-def _ox_score(text):
-    """OX 문제감 점수 — 숫자가 든 사실 문장을 앞세우고 장면 묘사·연결 문장은 뒤로 보낸다."""
-    score = 0
-    if re.search(r"\d", text):
-        score += 8
-    if re.search(r"\d[\d,.]*\s*(?:%|퍼센트|년|월|일|개|명|편|초|분|킬로미터|m)", text):
-        score += 3
-    if 30 <= len(text) <= 65:
-        score += 3
-    if text.startswith(_OX_SKIP_HEAD):
-        score -= 6
-    if text.endswith("?") or "…" in text:
-        score -= 8
-    if re.search(r"(?:지요|지요\.|볼까요|해 보아요)\.$", text):
-        score -= 5
-    if text.startswith(("바로", "이번", "오늘", "여기에")):
-        score -= 2
-    return score
+def _inverted(sentence):
+    """원리 하나를 뒤집은 '틀린 말' — 바꾼 낱말과 원래 문장을 함께 준다."""
+    for word, opposite in _ANTONYMS:
+        match = re.search(re.escape(word) + r"\S*", sentence)
+        if not match:
+            continue
+        token = match.group(0)
+        wrong_token = opposite + token[len(word):]
+        wrong = sentence[:match.start()] + wrong_token + sentence[match.end():]
+        return wrong, wrong_token, sentence
+    return None
+
+
+def _ox_credit(article):
+    return f"{article.get('source', '')} 「{article.get('title', '')}」"
+
+
+def _ox_base(article):
+    return {
+        "tag": article.get("tag", ""),
+        "field": article.get("field", ""),
+        "src": f"{article.get('source', '')} · {article.get('sourceDate', '')}".strip(" ·"),
+        "credit": _ox_credit(article),
+        "articleKey": article.get("key", ""),
+        "knowledge": is_knowledge_article(article),
+    }
+
+
+def _article_order(articles):
+    """지식·원리형 기사를 앞세우고, 같은 무리에서는 새 기사를 먼저."""
+    fresh = sorted(articles, key=lambda a: (a.get("date", ""), a.get("id", "")), reverse=True)
+    return sorted(fresh, key=lambda a: 0 if is_knowledge_article(a) else 1)
+
+
+def _ox_candidates(article):
+    """기사 한 편에서 맞는 말·틀린 말 후보를 고른다 (지식·원리형만)."""
+    words = [w for w in (article.get("words") or [])
+             if _clean_ox_sentence(w.get("w")) and _clean_ox_sentence(w.get("d"))]
+    base = _ox_base(article)
+    truth, fault = None, None
+
+    # ① 낱말 뜻풀이 — '개념이 무엇인지' 묻는 맞는 말
+    for word in words:
+        statement = _definition_sentence(word.get("w"), word.get("d"))
+        if not (20 <= len(statement) <= 85) or is_trivia_question(statement):
+            continue
+        why = _first_sentence(article.get("why")) or clean_text(article.get("deck") or "")
+        truth = dict(base, q=statement, mark=_clean_ox_sentence(word.get("w")), a=True,
+                     why=why or f"「{article.get('title', '')}」 기사에 나온 낱말의 뜻이에요.")
+        break
+
+    # ② 까닭을 말하는 본문 문장 — 원리 하나를 뒤집어 '왜 그런지' 묻는 틀린 말
+    for para in article.get("body") or []:
+        line = _principle_sentence(para)
+        if not line:
+            continue
+        inverted = _inverted(line)
+        if not inverted:
+            continue
+        wrong, opposite, original = inverted
+        fault = dict(base, q=wrong, mark=opposite, a=False,
+                     why=f"본문에는 ‘{original}’라고 나와요.")
+        break
+
+    # ③ 다른 낱말의 뜻을 붙여 '무엇이 다른지' 묻는 틀린 말
+    if not fault and len(words) >= 2:
+        for index, word in enumerate(words):
+            term = _clean_ox_sentence(word.get("w"))
+            for other in words:
+                if other is word:
+                    continue
+                definition = _clean_ox_sentence(other.get("d"))
+                if not definition or term in definition or term[:2] in definition:
+                    continue                      # '평년은 … 평년보다' 처럼 겹치는 말은 피한다
+                if _clean_ox_sentence(word.get("d"))[:12] == definition[:12]:
+                    continue
+                statement = _definition_sentence(term, definition)
+                if not (20 <= len(statement) <= 85) or is_trivia_question(statement):
+                    continue
+                fault = dict(base, q=statement, mark=term, a=False,
+                             why=f"본문에서 {term}{_josa_eun(term)} "
+                                 f"‘{_clean_ox_sentence(word.get('d'))}’라고 했어요.")
+                break
+            if fault:
+                break
+
+    # ④ 낱말이 없는 기사 — why·본문의 까닭 문장으로 맞는 말
+    if not truth:
+        line = (_principle_sentence(article.get("why"))
+                or _principle_sentence(" ".join(article.get("body") or [])))
+        if line:
+            why = _first_sentence(article.get("why")) or clean_text(article.get("deck") or "")
+            truth = dict(base, q=line, mark="", a=True,
+                         why=why or f"「{article.get('title', '')}」 기사에 나온 이야기예요.")
+
+    return {"true": truth, "false": fault}
 
 
 def fallback_ox(articles, count=5):
-    """Gemini 없이 만드는 OX — 기사 본문의 숫자 사실 문장을 그대로 쓰거나 숫자 하나만 바꿔 낸다."""
-    ordered = sorted(articles, key=lambda a: (a.get("date", ""), a.get("id", "")), reverse=True)
-    per_article = []
-    for article in ordered:
-        best_true, best_fault = None, None
-        for para in article.get("body") or []:
-            for raw in sentences(para):
-                if raw.startswith(_OX_SKIP_HEAD):
-                    continue
-                text = _clean_ox_sentence(raw)
-                if not (20 <= len(text) <= 82) or not re.search(r"\d", text):
-                    continue
-                score = _ox_score(text)
-                if best_true is None or score > best_true[0]:
-                    match = _NUM_RX.search(text)
-                    best_true = (score, text, match.group(0).strip() if match else "")
-                token_match = _NUM_RX.search(text)
-                if token_match and best_fault is None:
-                    token = token_match.group(0).strip()
-                    number, unit = _num_unit(token)
-                    wrong = _wrong_number(number, unit) if number else None
-                    if wrong and wrong != number:
-                        wrong_token = token.replace(number, wrong, 1)
-                        best_fault = (score + (2 if unit in ("%", "퍼센트", "년") else 0),
-                                      text.replace(token, wrong_token, 1), wrong_token, text)
-        if not best_true and not best_fault:
-            continue
-        credit = f"{article.get('source','')} 「{article.get('title','')}」"
-        base = {
-            "tag": article.get("tag", ""),
-            "field": article.get("field", ""),
-            "src": f"{article.get('source','')} · {article.get('sourceDate','')}".strip(" ·"),
-            "credit": credit,
-            "articleKey": article.get("key", ""),
-        }
-        true_item = None
-        if best_true:
-            _, statement, token = best_true
-            why = _first_sentence(article.get("why")) or article.get("deck", "") or "본문에 그대로 나오는 이야기예요."
-            true_item = dict(base, q=statement, mark=token, a=True, why=why)
-        false_item = None
-        if best_fault:
-            _, statement, token, original = best_fault
-            false_item = dict(base, q=statement, mark=token, a=False, why=f"본문에는 ‘{original}’라고 나와요.")
-        per_article.append({"true": true_item, "false": false_item})
+    """Gemini 없이 만드는 지식·원리형 OX.
 
-    # 기사마다 한 문제씩 — 맞는 말 3 · 틀린 말 2 로 섞는다.
-    picked = []
-    used = set()
+    기사의 낱말 뜻풀이(words)와 '왜 중요한가요'(why), 까닭을 말하는 본문 문장에서
+    '왜 그런지·어떤 원리인지·무엇이 다른지'를 묻는 문제를 만든다.
+    맞는 말 3 · 틀린 말 2 로 섞고, 기사마다 한 문제씩 낸다.
+    """
+    per_article = [_ox_candidates(article) for article in _article_order(articles)]
+
+    picked, used = [], set()
     for want_true in (True, False, True, False, True):
         chosen = None
         for index, item in enumerate(per_article):
@@ -1405,7 +1552,7 @@ def fallback_ox(articles, count=5):
             if question:
                 chosen = (index, question)
                 break
-        if chosen is None:
+        if chosen is None:                      # 그 말이 없으면 반대쪽으로 채운다
             for index, item in enumerate(per_article):
                 if index in used:
                     continue
@@ -1426,6 +1573,34 @@ def fallback_ox(articles, count=5):
                     picked.append(item[key])
                     break
     return picked[:count]
+
+
+def _top_up_ox(ox, articles, count=5):
+    """Gemini 가 3~4문제만 주면 로컬 문제로 5문제를 채운다(기사·문제 중복은 피한다)."""
+    ox = list(ox or [])
+    if len(ox) >= count:
+        return ox[:count]
+    used_keys = {q.get("articleKey") for q in ox if q.get("articleKey")}
+    used_q = {q.get("q") for q in ox}
+    for extra in fallback_ox(articles, count=count + len(ox)):
+        if len(ox) >= count:
+            break
+        if extra.get("q") in used_q:
+            continue
+        if extra.get("articleKey") and extra.get("articleKey") in used_keys:
+            continue
+        ox.append(extra)
+        used_q.add(extra.get("q"))
+        used_keys.add(extra.get("articleKey"))
+    if len(ox) < count:                     # 기사가 모자라면 기사 중복은 푼다
+        for extra in fallback_ox(articles, count=count):
+            if len(ox) >= count:
+                break
+            if extra.get("q") in used_q:
+                continue
+            ox.append(extra)
+            used_q.add(extra.get("q"))
+    return ox[:count]
 
 
 # ── 가로세로 퍼즐 ────────────────────────────────────────────────────────────
@@ -1632,13 +1807,19 @@ SUPP_PROMPT = """너는 초등학교 2~3학년(만 8~9세)이 주말에 푸는 �
 아래 이번 주 기사들로 ① 뉴스 OX 퀴즈 5문제 ② 가로세로 낱말 퍼즐의 낱말 5개를 만들어라.
 
 규칙:
-- 사실만 쓴다. 기사에 없는 내용을 지어내지 않는다. 숫자·이름·날짜는 기사 그대로.
-- 무섭거나 자극적인 표현, 정치·전쟁·주식·사건사고 이야기는 쓰지 않는다.
-- OX 문제(q)는 25~70자 한 문장. 기사 속 사실을 그대로 쓰거나, 숫자·날짜 하나만 살짝 바꿔 거짓으로 만든다.
-  · a 는 true(맞는 말) 또는 false(틀린 말).
-  · q 에서 맞고 틀림을 가르는 숫자나 낱말 하나를 mark 에 그대로 적는다(없으면 빈 문자열).
-  · why 는 1~2문장. 틀린 문제는 본문에 나온 올바른 사실을 알려 준다.
-  · 문제마다 기사가 겹치지 않게 하고, 맞는 말 3개·틀린 말 2개로 섞는다.
+- 사실만 쓴다. 기사에 없는 내용을 지어내지 않는다. 이름·날짜·숫자는 기사 그대로.
+- OX 는 '지식·원리형'만 낸다. 기사 속 과학 원리·자연 현상·사회/경제 개념·기술 원리를 묻는다.
+  · 좋은 문제는 ‘왜 그런지’, ‘어떤 원리로 움직이는지’, ‘무엇과 무엇이 다른지’, ‘그 까닭은 무엇인지’를 묻는다.
+    예) “엘니뇨는 동태평양의 바닷물 표면 온도가 평년보다 높아지는 현상이에요.”(맞는 말)
+    예) “이란 여성들이 오토바이 면허를 받지 못한 까닭은 여성 운전을 금지하는 법이 따로 있었기 때문이에요.”(틀린 말 — 실제로는 ‘남성에게 발급한다’는 조항 때문)
+  · 절대 내지 않는 문제: 행사 기간(‘내년 3월 1일까지 운영’), 개최 횟수·차수, 관람객·방문객 수, 순위·기록,
+    연도·날짜, 숫자 하나만 바꿔 외우게 하는 문제. 이런 문제는 아이에게 남는 지식이 없어요.
+  · 문제는 25~70자 한 문장. a 는 true(맞는 말) 또는 false(틀린 말). 맞는 말 3 · 틀린 말 2.
+  · 틀린 말은 기사 속 원리·개념 하나만 살짝 뒤집어 만든다(예: 높아지는→낮아지는, 원인과 결과를 바꿈).
+  · mark 는 맞고 틀림을 가르는 낱말 하나를 q 안에서 그대로 적는다(없으면 빈 문자열).
+  · why 는 1~2문장으로, 왜 그런지·어떤 원리인지 초2~3 눈높이로 풀어 준다.
+  · 문제마다 기사가 겹치지 않게 하고, 이번 주 기사 가운데 과학·자연·기술·사회 원리를 다룬 기사에서 최소 2문제를 낸다.
+  · credit 은 ‘출처 · 기사 제목’ 형태.
 - 가로세로 낱말(w)은 2~5글자 한국어 명사 5개. clue 는 20자 안팎의 쉬운 뜻풀이.
   서로 글자가 겹쳐 교차할 수 있도록 기사에 나온 낱말을 우선 고른다.
 - JSON 외의 말은 출력하지 않는다.
@@ -1718,6 +1899,11 @@ def gemini_supplement(articles):
         if 2 <= len(answer) <= 5:
             cross.append({"w": answer, "clue": clean_text(item.get("clue", ""))[:60] or f"{answer}의 뜻",
                           "src": "오늘의 신문 · 이번 주 낱말"})
+    # 일정 기간·관람객 수·연도 같은 숫자 암기 문제는 버리고 지식·원리형만 남긴다.
+    kept = [q for q in ox if not is_trivia_question(q["q"])]
+    if len(kept) != len(ox):
+        print(f"  · 지식·원리형이 아니라 뺸 OX {len(ox) - len(kept)}문제", file=sys.stderr)
+    ox = kept[:5]
     if len(ox) < 3:
         ox = None
     if len(cross) < 4:
@@ -1737,13 +1923,16 @@ def build_weekend(current_week, use_gemini=False, today=None):
     if not ox:
         ox = fallback_ox(articles)
         engine = "local"
+    elif len(ox) < 5:
+        ox = _top_up_ox(ox, articles)            # Gemini 가 모자라게 주면 로컬 문제로 5문제를 맞춘다
+        if len(ox) == 5:
+            engine = "gemini+local"
     cross = build_crossword(articles)
     if cross_words:
         merged = list(cross_words) + _cross_entries(articles)
         better = build_crossword_from_entries(merged)
         if better:
             cross = better
-            engine = "gemini"
     saturday = saturday_of(today)
     week_start = (current_week or {}).get("weekStart") or _iso(monday_of(today))
     return {
@@ -1754,6 +1943,7 @@ def build_weekend(current_week, use_gemini=False, today=None):
         "engine": engine,
         "generatedAt": today.isoformat(timespec="seconds"),
         "articleCount": len(articles),
+        "knowledgeCount": sum(1 for a in articles if is_knowledge_article(a)),
         "ox": ox,
         "cross": cross,
         "best": pick_best(articles),
@@ -1804,6 +1994,10 @@ def update_supplement(feed, path, use_gemini=False, today=None):
     if date and date not in current.setdefault("daysCollected", []):
         current["daysCollected"].append(date)
         current["daysCollected"].sort()
+    # 이번 주에 지식·원리형 기사가 몇 편 있는지 남긴다 — 다음 수집일이 이 값을 보고 보장한다.
+    knowledge = [a for a in current.get("articles", []) if is_knowledge_article(a)]
+    current["knowledgeCount"] = len(knowledge)
+    current["knowledgeDate"] = next((a.get("date", "") for a in knowledge if a.get("date")), "")
     # 토요일에 새로 만들고, 일요일에는 그대로 둔다 — 아이가 토요일에 푼 별·퍼즐이 사라지지 않게.
     existing = data.get("weekend") or {}
     stale = (existing.get("weekStart") != current["weekStart"]) or not existing
@@ -1834,7 +2028,17 @@ def main():
     use_gemini = bool(gemini)
     if prev.get("lead_field"):
         print(f"직전 1면 분야: {FIELD_NAME.get(prev['lead_field'], prev['lead_field'])}")
-    candidates, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini, prev=prev)
+    # 이번 주(월~) 누적 기사에 지식·원리형 기사가 아직 없으면, 오늘 그런 기사를 앞세운다.
+    week_articles = []
+    if not args.supp_weekend:
+        saved = load_supplement(supp_out).get("currentWeek") or {}
+        if saved.get("weekStart") == _iso(monday_of(datetime.now(KST))):
+            week_articles = saved.get("articles") or []
+    need_knowledge = not any(is_knowledge_article(a) for a in week_articles)
+    if week_articles:
+        print(f"이번 주 지식·원리형 기사: {'있음' if not need_knowledge else '아직 없음 — 오늘 지식형 후보를 앞세웁니다'}")
+    candidates, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini, prev=prev,
+                                              need_knowledge=need_knowledge)
 
     print("\n소스별 상태")
     for source, url, state, total, note in status:
@@ -1843,7 +2047,7 @@ def main():
     gemini_now = GEMINI_MODEL_CACHE.get(gemini_key) or gemini
     print(f"\n편집 모드: {'Gemini ' + gemini_now if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
     feed = build_feed(candidates, existing, use_gemini, shorts_pool, load_existing_shorts(args.out),
-                      prev=prev, edited_links=set(existing.keys()))
+                      prev=prev, edited_links=set(existing.keys()), must_knowledge=need_knowledge)
     print(f"선별: 필독 {len(feed['articles'])}건 · 사진·단신 {len(feed['shorts'])}건 · 1면 {feed['leadId']}")
 
     if not feed["articles"]:
@@ -1882,6 +2086,7 @@ def main():
             week = data.get("currentWeek") or {}
             weekend = data.get("weekend") or {}
             print(f"별책부록: 이번 주 {len(week.get('articles', []))}건 · 모은 날 {len(week.get('daysCollected', []))}일"
+                  f" · 지식형 {week.get('knowledgeCount', 0)}편"
                   f" · 새로 담음 {added}건 · 주말 놀이 "
                   f"{'OX ' + str(len(weekend.get('ox', []))) + ' · 퍼즐 ' + str(len((weekend.get('cross') or {}).get('words', []))) + '낱말 · 1등 후보 ' + str(len(weekend.get('best', []))) + '편 (' + str(weekend.get('engine', '')) + ')' if weekend else '아직 없음'}")
             print(f"저장: {supp_out}")

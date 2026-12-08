@@ -781,11 +781,8 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
 #suppView .qx-nav .nx{margin-left:auto;display:flex;gap:8px}
 
 #suppView .ox-rail{display:flex;flex-direction:column;gap:12px}
-#suppView .rail-stars{padding:14px 16px 15px}
-#suppView .stars{display:flex;gap:5px;margin:10px 0 12px;font-size:23px;line-height:1;letter-spacing:1px}
-#suppView .star{color:#DFD3BB;transition:color .2s}
-#suppView .star.on{color:var(--gold)}
-#suppView .rail-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+#suppView .rail-prog{padding:14px 16px 15px}
+#suppView .rail-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
 #suppView .rail-list li{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2)}
 #suppView .rail-list i{
   font-style:normal;width:19px;height:19px;flex:none;border:1px solid var(--line);border-radius:50%;
@@ -1241,12 +1238,12 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
         <div class="ox-grid">
           <section class="panel ox-card" id="oxCard"></section>
           <aside class="ox-rail">
-            <section class="panel rail-stars" id="oxStars"></section>
+            <section class="panel rail-prog" id="oxRail"></section>
             <section class="panel rail-how">
               <div class="rh"><span>? 이렇게 놀아요</span></div>
-              <div class="how-box">기사를 떠올리며 <b>⭕ 맞아요</b> 또는 <b>✕ 아니에요</b>를 눌러요. 그러면 짧은 해설이 나와요. 맞히면 별이 하나씩 쌓여요.</div>
+              <div class="how-box">기사를 떠올리며 <b>⭕ 맞아요</b> 또는 <b>✕ 아니에요</b>를 눌러요. 그러면 짧은 해설이 나와요.</div>
             </section>
-            <div class="moon">🌙 다음 주 토요일 아침에 새 별책부록이 와요. 오늘 푼 퀴즈와 별은 이 화면에 그대로 남아 있어요.</div>
+            <div class="moon">🌙 다음 주 토요일 아침에 새 별책부록이 와요. 오늘 푼 퀴즈는 이 화면에 그대로 남아 있어요.</div>
           </aside>
         </div>
       </section>
@@ -3129,7 +3126,7 @@ function renderOx(){
   const q = OX[i];
   if (!q){
     $('oxCard').innerHTML = `<div class="sup-empty"><span class="big">📭</span><b>아직 만들어진 문제가 없어요</b>이번 주 기사가 모이면 OX 퀴즈가 열려요.</div>`;
-    $('oxStars').innerHTML = '';
+    $('oxRail').innerHTML = '';
     return;
   }
   const a = state.ox[i];
@@ -3164,21 +3161,19 @@ function renderOx(){
   h += '</div></div>';
   $('oxCard').innerHTML = h;
 
-  const got = OX.filter((qq, k) => state.ox[k] === qq.a).length;
-  let r = `<div class="rh"><span>🌟 모은 별</span><span class="cnt">${got} / ${OX.length}</span></div><div class="stars">`;
-  for (let s = 0; s < OX.length; s++) r += `<span class="star${s < got ? ' on' : ''}">★</span>`;
-  r += '</div><ol class="rail-list">';
+  const solved = OX.filter((qq, k) => state.ox[k] === true || state.ox[k] === false).length;
+  let r = `<div class="rh"><span>문제</span><span class="cnt">${solved} / ${OX.length} 풀었어요</span></div><ol class="rail-list">`;
   OX.forEach((qq, j) => {
     const v = state.ox[j];
     let lab = '아직 안 풀었어요', cls = 'st';
     if (v === true || v === false){
-      if (v === qq.a){ lab = '맞았어요'; cls = 'st ok'; }
-      else { lab = '틀렸어요 · 별은 다음에'; cls = 'st no'; }
+      if (v === qq.a){ lab = '⭕ 맞았어요'; cls = 'st ok'; }
+      else { lab = '✕ 틀렸어요'; cls = 'st no'; }
     }
     r += `<li class="${j === i ? 'on' : ''}"><i>${j + 1}</i><span class="${cls}">${lab}</span></li>`;
   });
   r += '</ol>';
-  $('oxStars').innerHTML = r;
+  $('oxRail').innerHTML = r;
 }
 
 /* ── 가로세로 퍼즐 ────────────────────────────── */
@@ -3230,7 +3225,7 @@ function renderXw(){
   words.forEach((word, index) => {
     const done = !!xw.solved[word.no];
     g += `<button class="wbtn${index === xw.cur ? ' on' : ''}${done ? ' done' : ''}" type="button" data-w="${index}">` +
-         `<span class="ws">${done ? '★' : '☆'}</span>${word.no}${word.dir === 'a' ? '→' : '↓'}</button>`;
+         `<span class="ws">${done ? '✓' : ''}</span>${word.no}${word.dir === 'a' ? '→' : '↓'}</button>`;
   });
   g += '</div>';
   $('xwLeft').innerHTML = g;
@@ -3281,7 +3276,7 @@ function renderXw(){
       n += '<p class="now-hint">이 낱말은 다 채웠어요. 다른 낱말을 골라 보세요.</p>';
     }
   }
-  n += `<div class="done-banner${allDone ? ' show' : ''}">🎉 <b>이번 주 낱말 퍼즐 완성!</b> ${words.length}낱말을 모두 채워 별 ${words.length}개를 모았어요.<br><button class="ghost" type="button" id="xwReset">다시 풀기</button></div>`;
+  n += `<div class="done-banner${allDone ? ' show' : ''}">🎉 <b>이번 주 낱말 퍼즐 완성!</b> ${words.length}낱말을 모두 채웠어요.<br><button class="ghost" type="button" id="xwReset">다시 풀기</button></div>`;
   $('xwNow').innerHTML = n;
 }
 function xwPick(index){
@@ -3312,7 +3307,7 @@ function xwFill(letter){
   if (left === 0){
     xw.solved[word.no] = true;
     const doneAll = words.every(w => xw.solved[w.no]);
-    toast(doneAll ? `🎉 ${words.length}낱말을 모두 채웠어요. 별 ${words.length}개!` : '낱말을 완성했어요! 별 하나 ★');
+    toast(doneAll ? `🎉 ${words.length}낱말을 모두 채웠어요!` : '낱말을 완성했어요!');
     if (!doneAll){
       for (let k = 1; k <= words.length; k++){
         const next = (xw.cur + k) % words.length;

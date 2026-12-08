@@ -5,8 +5,9 @@
    · 화면·사진·아이콘은 캐시 우선 — 두 번째부터 빠르게 열린다.
    · 날씨·구글 폰트 같은 바깥 요청은 캐시하지 않는다.
    r9 — 🎁 주말 별책부록(v1.3.0) — data/supplement.json 도 네트워크 우선으로 받아 둔다 (index.html·sw.js 캐시 갱신)
+  r10 — OX 를 지식·원리형으로 바꾸고 '🌟 모은 별' 카드를 걷어냈다 (index.html 캐시 갱신)
 */
-const VERSION = 'kidsnews-v1.3.0-r9';
+const VERSION = 'kidsnews-v1.3.0-r10';
 const CORE = [
   './',
   'index.html',
