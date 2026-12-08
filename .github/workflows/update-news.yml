@@ -46,7 +46,7 @@ jobs:
         if: steps.today.outputs.skip != 'true'
         run: pip install feedparser requests
 
-      - name: 뉴스 모으기 (data/feed.json)
+      - name: 뉴스 모으기 (data/feed.json · data/supplement.json)
         if: steps.today.outputs.skip != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # 없어도 폴백으로 안전하게 돌아요
@@ -57,11 +57,11 @@ jobs:
         run: |
           git config user.name  "kidsnews-bot"
           git config user.email "kidsnews-bot@users.noreply.github.com"
-          if git diff --quiet -- data/feed.json; then
+          if git diff --quiet -- data/feed.json data/supplement.json; then
             echo "오늘은 새로 담을 기사가 없어요."
             exit 0
           fi
-          git add data/feed.json
+          git add data/feed.json data/supplement.json
           git commit -m "data: $(TZ=Asia/Seoul date +%F) 오늘의 신문 갱신"
           git push
 
