@@ -885,6 +885,7 @@ button{font-family:inherit}
    · 사진·단신 / 스크랩 / 내 신문 기록(도넛·꺾은선·읽은 날 달력)
    · ⚙️ 기기 연동 — Apps Script 웹앱(구글 시트)과 읽은 기사·퀴즈·스크랩 동기화
    · 루틴 앱 호환: localStorage 'luka.kidsnews.done.v1'
+   · 🔄 새로고침 유지 (2026-12-08) — 보던 지면(1면·스크랩)과 분야 칩을 localStorage 'luka.kidsnews.page.v1'에 적어 두고 다시 열 때 그 자리로
    ========================================================= */
 const APP_VERSION = '1.2.0';
 const DONE_KEY  = 'luka.kidsnews.done.v1';
@@ -950,6 +951,48 @@ let feed = null, filter = 'all', cur = null, answers = {}, view = 'edition';
 let tries = {}, misses = {};
 let scrapFilter = 'all', curArchived = false;
 let statRange = 'week', syncing = false, lastSyncError = '';
+
+/* ---------- 🔄 새로고침해도 보던 지면 그대로 (v1.2.0 · 2026-12-08) ----------
+   폰에서 아래로 당겨 새로고침하면 브라우저가 문서를 처음부터 다시 열어 늘 1면으로 돌아간다.
+   보던 지면(뎐면 · 스크랩)과 분야 칩, 스크랩 분야 필터를 localStorage 에 적어 두고,
+   앱을 열 때 그 자리로 다시 돌린다. 날이 바뀌어 그 분야 기사가 하나도 없으면 전체로 안전하게 돌아간다. */
+const PAGE_KEY = 'luka.kidsnews.page.v1';
+const PAGE_FILTERS = ['all'].concat(FIELDS);
+function readPageState(){
+  try{
+    const o = JSON.parse(localStorage.getItem(PAGE_KEY) || 'null');
+    return (o && typeof o === 'object') ? o : null;
+  }catch(e){ return null; }
+}
+function savePageState(){
+  const f = PAGE_FILTERS.includes(filter) ? filter : 'all';
+  const sf = PAGE_FILTERS.includes(scrapFilter) ? scrapFilter : 'all';
+  try{ localStorage.setItem(PAGE_KEY, JSON.stringify({ view: view === 'scrap' ? 'scrap' : 'edition', f, sf, at: Date.now() })); }catch(e){}
+}
+function paintChips(){
+  document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === filter));
+}
+function restorePageState(){
+  const s = readPageState();
+  if (!s) return;
+  filter = PAGE_FILTERS.includes(s.f) ? s.f : 'all';
+  scrapFilter = PAGE_FILTERS.includes(s.sf) ? s.sf : 'all';
+  paintChips();
+  if (s.view === 'scrap' && liveScraps().length) showScrap();   /* 담은 기사가 없으면 오늘 지면으로 */
+}
+/* 그 분야 기사가 오늘 지면에 하나도 없으면(날이 바뀜) 전체 분야로 돌아간다 */
+function ensureFilterHasContent(){
+  if (!feed || filter === 'all') return;
+  const lead = feed.articles.find(a => a.id === feed.leadId) || feed.articles[0];
+  const anyCard = feed.articles.some(a => a !== lead && a.field === filter);
+  const anyShort = (feed.shorts || []).some(s => s.field === filter);
+  if (lead.field !== filter && !anyCard && !anyShort){
+    filter = 'all';
+    paintChips();
+    applyFilter();
+    savePageState();
+  }
+}
 let pendingSync = false, lastAutoSync = 0;
 
 /* ---------- 루틴 앱 호환 ---------- */
@@ -1184,6 +1227,7 @@ $('chips').addEventListener('click', e => {
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
   showEdition();
   applyFilter();
+  savePageState();
 });
 
 /* ---------- 기사 읽기 ---------- */
@@ -1557,6 +1601,7 @@ $('svFilters').addEventListener('click', e => {
   if (!b) return;
   scrapFilter = b.dataset.sf;
   renderScrapPage();
+  savePageState();
 });
 document.addEventListener('click', e => {
   const u = e.target.closest('[data-unscrap]');
@@ -1569,6 +1614,7 @@ function showScrap(){
   $('scrapBtn').classList.add('on');
   $('scrapBtn').setAttribute('aria-pressed','true');
   renderScrapPage();
+  savePageState();
 }
 function showEdition(){
   view = 'edition';
@@ -1576,6 +1622,7 @@ function showEdition(){
   $('edition').style.display = '';
   $('scrapBtn').classList.remove('on');
   $('scrapBtn').setAttribute('aria-pressed','false');
+  savePageState();
 }
 $('scrapBtn').addEventListener('click', () => {
   if (view === 'scrap') showEdition(); else showScrap();
@@ -2180,12 +2227,14 @@ if ('serviceWorker' in navigator){
   migrateDone();
   paintScrapMarks();
   paintSyncUI();
+  restorePageState();          /* 🔄 새로고침 전에 보던 지면(1면·스크랩)과 분야 칩을 되돌린다 */
   try{
     const r = await fetch('data/feed.json?v=' + APP_VERSION, {cache:'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
     feed = await r.json();
     if (!feed.articles || !feed.articles.length) throw new Error('기사가 없어요');
     render();
+    ensureFilterHasContent();   /* 되돌린 분야에 오늘 기사가 없으면 전체로 */
     if (syncCfg.url && syncCfg.token){
       lastAutoSync = Date.now();
       doSync({silent:true, showError:false});

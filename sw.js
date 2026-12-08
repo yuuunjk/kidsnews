@@ -3,8 +3,9 @@
    · 오늘의 기사(data/feed.json)는 네트워크 우선 — 새 신문이 오면 바로 보이고, 끊기면 마지막 신문을 보여 준다.
    · 화면·사진·아이콘은 캐시 우선 — 두 번째부터 빠르게 열린다.
    · 날씨·구글 폰트 같은 바깥 요청은 캐시하지 않는다.
+   r8 — 🔄 아래로 당겨 새로고침해도 보던 지면(1면·스크랩)과 분야 칩으로 돌아온다 (index.html 캐시 갱신)
 */
-const VERSION = 'kidsnews-v1.2.0-r7';
+const VERSION = 'kidsnews-v1.2.0-r8';
 const CORE = [
   './',
   'index.html',
