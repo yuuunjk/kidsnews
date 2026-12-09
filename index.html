@@ -72,7 +72,7 @@ button{font-family:inherit}
 .subline .right{text-align:right;color:var(--muted)}
 
 /* ---------- 분야 칩 + 스크랩·통계·설정 ---------- */
-.chips{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;row-gap:9px;padding:6px 0;border-bottom:1px solid var(--line)}
 .fields{display:flex;align-items:center;gap:7px;min-width:0}
 .chip{
   appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink-2);
@@ -545,10 +545,10 @@ button{font-family:inherit}
   .chips{flex-direction:column;align-items:stretch;gap:9px;padding:11px 0 12px}
   .fields{flex-wrap:wrap;gap:6px}
   .chip{font-size:11.5px;padding:7px 10px 8px}
-  .util{order:-1;justify-content:flex-end;margin-left:0}
-  .tool{font-size:11.5px;padding:7px 10px 8px}
-  .tool.gear{padding:7px 9px 8px}
-  .tool.sync-top{padding:7px 9px 8px;gap:0}
+  .util{order:-1;justify-content:flex-end;margin-left:0;gap:5px}
+  .tool{font-size:11.5px;padding:7px 9px 8px}
+  .tool.gear{padding:7px 8px 8px}
+  .tool.sync-top{padding:7px 5px 8px;gap:0}
   .tool.sync-top .sync-lbl{display:none}
   .lead{grid-template-columns:1fr;column-gap:0;row-gap:16px;padding:0 15px 16px;margin:14px 0 16px}
   .lead .mband{order:-2;margin:0 -15px;padding:10px 15px 11px;flex-direction:column;align-items:flex-start;gap:7px;min-height:0}
@@ -653,8 +653,12 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
 @media (max-width:640px){
   .tool.supp .sup-lbl.long{display:none}
   .tool.supp .sup-lbl.short{display:inline}
-  .tool.supp{padding:7px 9px 8px;gap:4px}
+  .tool.supp{padding:7px 8px 8px;gap:4px}
   .tool.supp .sup-lbl{font-size:11.5px}
+}
+@media (max-width:400px){
+  /* 아주 좁은 폰 — 별책부록은 🎁 + D-N 배지만 남겨 🔄 동기화·⚙️ 설정 가지 한 줄에 들어가게 */
+  .tool.supp .sup-lbl.short{display:none}
 }
 
 
