@@ -729,7 +729,13 @@ GEMINI_MODEL_PREFERENCE = ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-
                            "gemini-flash-lite-latest", "gemini-flash-latest",
                            "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
 GEMINI_MODEL_CACHE = {}
-
+# 무료 한도(분당 요청)에 걸리지 않게 요청 사이를 띄우고, 429·503 이면 쉬었다 다시 보낸다.
+# (2026-12-10: 429 83건·503 29건으로 스포츠 기사가 통째로 빠진 날이 있었다)
+GEMINI_MIN_INTERVAL = 4.5
+GEMINI_RETRY_WAITS = (15, 30, 60)
+GEMINI_LAST_CALL = [0.0]
+GEMINI_MAX_FAILS = 10          # 연속 실패가 이만큼 쌓이면 오늘은 Gemini 없이 마무리한다
+GEMINI_FAILS = [0]
 
 def gemini_model(key):
     """이 키로 실제 쓸 수 있는 generateContent 모델 이름을 찾는다. 없으면 None.
@@ -766,8 +772,26 @@ def gemini_model(key):
 
 
 def gemini_send(key, model, payload):
-    return requests.post(f"{GEMINI_API}/models/{model}:generateContent",
-                         params={"key": key}, json=payload, timeout=90)
+    """generateContent 요청 — 429(분당 한도)·503(몰림)이면 쉬었다 다시 보낸다.
+
+    마지막 응답을 그대로 돌려주므로, 계속 막히면 부르는 쪽이 실패로 처리한다.
+    """
+    response = None
+    for attempt, wait in enumerate((0,) + GEMINI_RETRY_WAITS):
+        if wait:
+            print(f"  · Gemini 응답 대기 {wait}초 뒤 다시 시도", file=sys.stderr)
+            time.sleep(wait)
+        gap = time.time() - GEMINI_LAST_CALL[0]
+        if gap < GEMINI_MIN_INTERVAL:
+            time.sleep(GEMINI_MIN_INTERVAL - gap)
+        GEMINI_LAST_CALL[0] = time.time()
+        response = requests.post(f"{GEMINI_API}/models/{model}:generateContent",
+                                 params={"key": key}, json=payload, timeout=90)
+        if response.status_code not in (429, 503):
+            return response
+        print(f"  · Gemini {response.status_code} — 잠시 기다립니다({attempt + 1}"
+              f"/{len(GEMINI_RETRY_WAITS) + 1})", file=sys.stderr)
+    return response
 
 
 def gemini_hint(text, current):
@@ -801,6 +825,8 @@ def gemini_editorial(article):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         return None
+    if GEMINI_FAILS[0] >= GEMINI_MAX_FAILS:
+        return None            # 한도·장애가 계속되면 남은 후보로 시간을 끌지 않는다
     model = gemini_model(key)
     if not model:
         return None
@@ -829,6 +855,7 @@ def gemini_editorial(article):
                            for part in candidate.get("content", {}).get("parts", []))
             data, reason = gemini_parse(text)
             if data is not None:
+                GEMINI_FAILS[0] = 0
                 return data
             print(f"  · Gemini 편집 미달({model}, {reason}, finish={candidate.get('finishReason')}) "
                   f"{article['title'][:30]}", file=sys.stderr)
@@ -836,7 +863,11 @@ def gemini_editorial(article):
             body = ""
             if getattr(exc, "response", None) is not None:
                 body = exc.response.text[:300].replace("\n", " ")
+            GEMINI_FAILS[0] += 1
             print(f"  ! Gemini 실패({model}): {type(exc).__name__}: {exc} {body}", file=sys.stderr)
+            if GEMINI_FAILS[0] >= GEMINI_MAX_FAILS:
+                print(f"  ! Gemini 연속 실패 {GEMINI_FAILS[0]}건 — 오늘은 Gemini 없이 마무리합니다",
+                      file=sys.stderr)
             return None
         payload["contents"][0]["parts"][0]["text"] = prompt + (
             "\n\n고쳐 쓰기: body 는 반드시 4개의 문단으로 나눈 배열이어야 한다(3문단 이하 안 됨)."
