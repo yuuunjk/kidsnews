@@ -9,6 +9,7 @@
 - 상단 칩 **📰 전체 · 🚀 과학·우주 · 🪙 생활·경제 · 🌍 세상·문화 · ⚽ 스포츠 · 💭 생각거리** + **🔄 동기화 · 📌 스크랩 · 📊 통계 · ⚙️ 설정**
 - **📌 스크랩** — 화면 위 **전체 · 과학·우주 · 생활·경제 · 세상·문화 · 스포츠 · 생각거리** 장르 칩(장르별 편수 표시)으로 모아보기. 스크랩할 때 기사 본문·낱말 풀이·퀴즈를 함께 저장해 두므로 날짜가 지나도 스크랩 목록의 **읽기**로 다시 펼쳐 읽을 수 있습니다(지난 기사는 오늘 읽은 기록·루틴 미션에 들어가지 않음). 사본이 없는 예전 스크랩은 제목·분야·날짜만 보입니다.
 - **🎁 주말 별책부록** (v1.3.0) — 상단 `🎁 주말 별책부록` 버튼. **평일**에는 `토요일까지 D-N` + `N편 모였어요` + 요일 칩(월~금 ✓) + 진행 막대로 이번 주 기사를 모으는 중이고, **토·일**에는 세 가지 놀이가 열립니다 — **⭕❌ 뉴스 OX 퀴즈 5문제**(지식·원리형 · 해설 · 출처 · 문제별 ⭕/✕ 현황만) · **🧩 가로세로 퍼즐**(기사 낱말이 실제 글자로 교차, `다시 풀기`) · **★ 이번 주 1등 뉴스**(기사 6편 중 하나 고르기 + 한마디). OX 는 행사 기간·관람객 수처럼 외워야만 푸는 문제 대신 *왜 그런지·어떤 원리인지·무엇이 다른지*를 묻고, 수집기가 이번 주에 지식형 기사가 없으면 과학·기술·사회 원리 기사를 앞세워 **주 1회 이상** 싣습니다. 푼 상태는 `localStorage['luka.kidsnews.supp.v1']` 에 주별로 남고, 다음 주 월요일에 지난주 별책부록이 `지난주 별책부록 다시 보기` 로 보관됩니다. `?supplement=weekend` · `?supplement=weekday`(＋`&tab=ox|cross|best`)로 요일과 상관없이 미리 볼 수 있어요.
+- **🗂️ 지난 호 다시 보기** (v1.3.0 · r13) — 제호·날짜 줄 오른쪽 **`◀ 지난 호`** 버튼. 날짜 내림차순 목록(그날의 1면 제목·호수·`✓ 읽음`)에서 날을 고르면 `data/archive/{YYYY-MM-DD}.json` 을 불러와 **그날의 1면·기사 7편·낱말·1분 퀴즈**를 그대로 보여 줍니다. 지면 위 띠의 **`오늘 신문으로 →`** 로 돌아오고, 새로고침해도 보던 지난 호가 그대로 열립니다. 지난 호에서 읽고 푼 기록은 **그 지면 날짜의 읽음·퀴즈·스크랩**으로 남아 통계·읽은 날 도장과 이어지고, **오늘의 미션·루틴 XP(`luka.kidsnews.done.v1`)는 오늘 지면에서만** 움직입니다. 지난 호 스크랩은 기사 번호가 날마다 겹치므로 `a3@2026-12-08` 처럼 날짜를 붙여 담습니다.
 - **📊 내 신문 기록** — 분야별 도넛+편식 체크, 주간/월간 꺾은선(읽은 편수 실선·정답률 점선), 월간 신문 읽은 날 지면(연속일), 퀴즈 정답률(내용/낱말 분리), 스크랩 목록
 - 퀴즈 2문제를 **모두 풀어야** 읽은 기사로 집계됩니다. 그때 오늘 날짜와 읽은 기사가 `localStorage['luka.kidsnews.done.v1']` 에 저장되고, 같은 `yuuunjk.github.io` 도메인의 **루틴 앱**이 이 값을 읽어 포켓몬센터 미션 `📰 신문 1편 읽기` 를 자동으로 체크합니다.
 - **⚙️ 기기 연동** — 태블릿(갤럭시 탭 S9)·폰·PC의 읽은 기사·퀴즈 정답·스크랩을 구글 시트(Apps Script)로 동기화
@@ -20,6 +21,8 @@
 index.html                 앱 (정적 한 장, data/feed.json·data/supplement.json 을 읽음)
 data/feed.json             오늘의 기사 — 기사 7편(body 4문단) + 사진·단신 3건(shorts)
 data/supplement.json       🎁 주말 별책부록 — 이번 주 기사 누적 + OX·퍼즐·1등 뉴스(weekend/lastWeekend)
+data/archive/index.json    🗂️ 지난 호 목록 — [{date, issue, leadTitle}] 날짜 내림차순
+data/archive/{날짜}.json    🗂️ 그날 지면 (feed.json 과 같은 형식 그대로)
 assets/                    기사 사진 (NASA 공개 이미지 · Wikimedia Commons CC0 · 원문 공개 이미지)
 manifest.webmanifest       PWA 매니페스트
 sw.js                      서비스 워커 — 오늘 기사는 네트워크 우선, 화면·사진은 캐시 우선
@@ -28,6 +31,7 @@ apps-script/kidsnews_apps-script.gs   기기 연동용 Apps Script (downloads/�
 scripts/fetch_news.py      무료 RSS 수집 · 금칙어 필터 · 분야 상한 · Gemini 장문 편집 · 단신 분리
                            · 주말 별책부록 누적/생성(OX · 교차 퍼즐 · 1등 뉴스)
 scripts/test_supplement.py 별책부록 생성 점검 (네트워크 없음)
+scripts/test_archive.py    지난 호 보관(data/archive) 점검 (네트워크 없음)
 scripts/requirements.txt
 ```
 
@@ -90,10 +94,16 @@ scripts/requirements.txt
 `scripts/fetch_news.py` 는 검증된 공개 RSS에서 기사를 모아 `data/feed.json` 을 만듭니다.
 
 ```bash
-python3 scripts/fetch_news.py                 # data/feed.json + data/supplement.json 갱신
+python3 scripts/fetch_news.py                 # data/feed.json + data/supplement.json + data/archive 갱신
 python3 scripts/fetch_news.py --dry-run       # 파일을 쓰지 않고 결과만 확인
 python3 scripts/fetch_news.py --supp-weekend  # 오늘 요일과 상관없이 주말 놀이를 다시 만들기(미리보기·점검)
+python3 scripts/fetch_news.py --archive-only  # 수집 없이, 이미 있는 feed.json 을 data/archive 에만 옮겨 적기
 ```
+
+🗂️ 지난 호 보관 — 같은 실행에서 오늘 지면을 `data/archive/{YYYY-MM-DD}.json` 에 그대로 남기고
+`data/archive/index.json`(날짜 내림차순 `{date, issue, leadTitle}`)을 갱신합니다. 같은 날짜를 다시 발행하면
+최신 지면으로 덮어쓰고 목록에는 한 번만 남습니다. 워크플로는 `data/archive` 도 함께 커밋하고,
+오늘 지면이 이미 있어 수집을 건너뛰는 날에도 `--archive-only` 로 그날 지면을 보관해 둡니다.
 
 주말 별책부록(`data/supplement.json`)은 같은 실행에서 함께 갱신됩니다.
 - 이번 주(월~) 발행 기사를 `currentWeek.articles` 에 쌓고, `daysCollected` 에 발행한 날을 남깁니다.
@@ -109,7 +119,7 @@ python3 scripts/fetch_news.py --supp-weekend  # 오늘 요일과 상관없이 �
 - 키가 없으면 같은 링크의 기존 편집본(body·why·words·quiz)을 그대로 살리고, 새 기사는 피드 요약문으로 안전하게 폴백합니다
 - 1면 추천은 스포츠를 뺀 `sci/eco/world/think` 에서만 고릅니다
 
-매일 06:30 KST 자동 갱신을 원하면 GitHub Actions에 `python3 scripts/fetch_news.py` → `data/feed.json`·`data/supplement.json` 커밋 워크플로를 추가하고, 저장소 **Settings → Secrets and variables → Actions** 에 `GEMINI_API_KEY` 를 넣으세요.
+매일 06:30 KST 자동 갱신을 원하면 GitHub Actions에 `python3 scripts/fetch_news.py` → `data/feed.json`·`data/supplement.json`·`data/archive` 커밋 워크플로를 추가하고, 저장소 **Settings → Secrets and variables → Actions** 에 `GEMINI_API_KEY` 를 넣으세요.
 
 ## 출처와 사진
 

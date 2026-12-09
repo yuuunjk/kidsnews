@@ -57,6 +57,59 @@ button{font-family:inherit}
 }
 .topline .mid{text-align:center;font-weight:600;color:var(--ink)}
 .topline .right{text-align:right}
+/* 🗂️ 지난 호 (v1.3.0 · r13) — 제호·날짜 줄 오른쪽, 호수 옆 */
+.topline .right{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.arch-btn{
+  appearance:none;display:inline-flex;align-items:center;gap:4px;
+  font-family:inherit;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--ink-2);
+  background:transparent;border:1px solid var(--line);border-radius:999px;
+  padding:3px 9px 4px;cursor:pointer;line-height:1;white-space:nowrap;
+  transition:background .15s,color .15s,border-color .15s;
+}
+.arch-btn .ab-ar{font-size:8px;line-height:1}
+.arch-btn:hover{background:rgba(33,29,24,.06);border-color:#C9BCA4;color:var(--ink)}
+body.arch-on .arch-btn{background:var(--ink);border-color:var(--ink);color:#FBF7EC}
+/* 지난 호를 보고 있을 때 지면 위에 붙는 띠 */
+.archbar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:12px 0 0;padding:9px 14px 10px;
+  background:var(--mission-cream);border:1px solid #E7D6B2;border-left:3px solid var(--mission);
+}
+.archbar[hidden]{display:none}
+.archbar .ab-k{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--mission);white-space:nowrap}
+.archbar .ab-d{font-family:var(--serif);font-size:13.5px;color:var(--ink);line-height:1.35}
+.archbar .ab-go{
+  margin-left:auto;appearance:none;font-family:inherit;font-size:11.5px;font-weight:700;
+  color:var(--mission-cream);background:var(--mission-ink);border:0;border-radius:999px;
+  padding:7px 12px 8px;cursor:pointer;line-height:1;white-space:nowrap;
+}
+.archbar .ab-go:hover{background:#12203a}
+/* 지난 호 고르기 서랍 */
+.archsheet{background:var(--paper);width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(25,20,12,.3)}
+.ah-top{display:flex;align-items:flex-start;gap:12px;padding:20px 22px 0}
+.ah-kicker{font-size:10px;letter-spacing:.16em;color:var(--muted)}
+.ah-top h2{font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.2;margin:5px 0 0;letter-spacing:-.01em}
+.ah-close{margin-left:auto;background:transparent;border:0;font-size:19px;line-height:1;color:var(--muted);cursor:pointer;padding:4px 2px}
+.ah-note{margin:8px 22px 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.ah-list{overflow:auto;padding:10px 14px 18px;display:flex;flex-direction:column}
+.ah-loading{margin:14px 8px;font-size:12.5px;color:var(--muted)}
+.ah-empty{margin:18px 22px 24px;font-size:12.5px;color:var(--muted)}
+.ah-row{
+  appearance:none;display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;
+  text-align:left;font-family:inherit;background:transparent;border:1px solid transparent;
+  border-bottom:1px solid var(--line-soft);padding:12px 8px;cursor:pointer;
+}
+.ah-row:last-child{border-bottom:0}
+.ah-row:hover{background:var(--paper-2);border-color:var(--line)}
+.ah-row.on{background:#FBF3E4;border-color:#E7D6B2}
+.ah-day{font-family:var(--serif);font-size:15px;color:var(--ink);white-space:nowrap}
+.ah-day em{font-style:normal;font-size:11px;color:var(--muted);margin-left:2px}
+.ah-lead{display:block;font-size:13px;font-weight:600;line-height:1.4;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ah-iss{display:block;font-size:10.5px;color:var(--muted);margin-top:3px;letter-spacing:.02em}
+.ah-mk{font-size:10px;font-weight:800;letter-spacing:.02em;color:var(--muted);white-space:nowrap;padding:3px 7px 4px;border:1px solid var(--line);border-radius:999px;line-height:1}
+.ah-mk.read{color:var(--green);border-color:#BFD3BC;background:#F1F6EE}
+.ah-mk.latest{color:#FBF7EC;background:var(--ink);border-color:var(--ink)}
+body.supp-on .archbar{display:none}
 .masthead{padding:6px 0 0}
 .brandrow{display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 0 5px}
 .brand{font-family:var(--serif);font-weight:400;font-size:45px;line-height:1;letter-spacing:.16em;margin:0 -.16em 0 0;-webkit-text-stroke:.3px var(--ink)}
@@ -533,9 +586,15 @@ button{font-family:inherit}
 @media (max-width:640px){
   .wrap{padding:0 18px}
   .topline{grid-template-columns:1fr auto;height:30px;font-size:10.5px}
-  .topline .mid{display:block;grid-column:1;text-align:left}
-  .topline .right{grid-column:2}
+  .topline .mid{display:block;grid-column:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topline .right{grid-column:2;gap:6px}
   .topline > span:first-child{display:none}
+  .arch-btn{font-size:10px;padding:2px 7px 3px}
+  .archbar{margin:10px 0 0;padding:8px 11px 9px;gap:6px}
+  .archbar .ab-k{font-size:10px}
+  .archbar .ab-d{font-size:12.5px;flex:1 1 100%}
+  .archbar .ab-go{margin-left:0;flex:1 1 100%;text-align:center;padding:8px 10px 9px}
+  .archsheet{width:100%;max-height:92vh}
   .masthead{padding-top:12px}
   .brandrow{padding:8px 0 10px}
   .brand{font-size:33px;letter-spacing:.15em;margin:0 -.15em 0 0}
@@ -1170,7 +1229,7 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
   <div class="topline">
     <span>어린이 종합 일간지</span>
     <span class="mid" id="t-date">2026년 12월 6일 일요일</span>
-    <span class="right" id="t-edition">제 2026-340호</span>
+    <span class="right"><button class="arch-btn" id="archBtn" type="button" aria-haspopup="dialog" aria-label="지난 호 다시 보기"><span class="ab-ar">◀</span>지난 호</button><span id="t-edition">제 2026-340호</span></span>
   </div>
 
   <header class="masthead">
@@ -1202,6 +1261,13 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
       <button class="tool gear" id="setBtn" type="button" aria-label="기기 연동 설정" title="기기 연동 설정">⚙️</button>
     </div>
   </nav>
+
+  <!-- 🗂️ 지난 호를 보고 있을 때 — 오늘 신문으로 돌아가기 -->
+  <div class="archbar" id="archBar" hidden>
+    <span class="ab-k">◀ 지난 호</span>
+    <span class="ab-d" id="archBarDate"></span>
+    <button class="ab-go" id="archToday" type="button">오늘 신문으로 →</button>
+  </div>
 
   <main id="edition">
     <section class="lead" id="lead" aria-label="1면 추천 기사"></section>
@@ -1470,6 +1536,22 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
   </div>
 </div>
 
+<!-- 🗂️ 지난 호 고르기 -->
+<div class="veil" id="archVeil">
+  <div class="archsheet" role="dialog" aria-modal="true" aria-labelledby="archTitle">
+    <div class="ah-top">
+      <div>
+        <div class="ah-kicker">BACK ISSUES · 지난 호 다시 보기</div>
+        <h2 id="archTitle"><span class="em">🗂️</span> 지난 호</h2>
+      </div>
+      <button class="ah-close" id="archClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="ah-note">읽고 싶은 날을 고르면 그날 신문이 그대로 펼쳐져요.</p>
+    <div class="ah-list" id="archList"></div>
+    <p class="ah-empty" id="archEmpty" hidden>아직 지난 호가 없어요.</p>
+  </div>
+</div>
+
 <div class="print-sheet" id="printSheet" aria-hidden="true"></div>
 <div class="kn-toast" id="knToast" role="status" aria-live="polite"></div>
 
@@ -1482,6 +1564,8 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
    · ⚙️ 기기 연동 — Apps Script 웹앱(구글 시트)과 읽은 기사·퀴즈·스크랩 동기화
    · 루틴 앱 호환: localStorage 'luka.kidsnews.done.v1'
    · 🔄 새로고침 유지 (2026-12-08) — 보던 지면(1면·스크랩)과 분야 칩을 localStorage 'luka.kidsnews.page.v1'에 적어 두고 다시 열 때 그 자리로
+   · 🗂️ 지난 호 다시 보기 (r13) — data/archive/index.json 목록 → data/archive/{YYYY-MM-DD}.json 지면.
+     지난 호를 보는 동안 읽음·퀴즈·스크랩은 그 지면 날짜로 남고, 오늘 미션·루틴 XP는 오늘 지면에서만 움직인다.
    ========================================================= */
 const APP_VERSION = '1.3.0';
 const DONE_KEY  = 'luka.kidsnews.done.v1';
@@ -1507,6 +1591,27 @@ function koreanDate(d){ return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.g
 function shortDate(s){ const d = parseDate(s); return d ? `${d.getMonth()+1}월 ${d.getDate()}일` : String(s||''); }
 function dayOfYear(d){ return Math.floor((d - new Date(d.getFullYear(),0,0)) / 86400000); }
 function dayLabel(d){ return `${d.getMonth()+1}/${d.getDate()}`; }
+
+/* ---------- 🗂️ 지난 호 (v1.3.0 · r13) ----------
+   data/archive/{YYYY-MM-DD}.json — 그날 지면(feed.json 과 같은 형식)
+   data/archive/index.json        — [{date, issue, leadTitle}] 날짜 내림차순
+   · 지난 호를 보는 동안 읽음·퀴즈·스크랩은 그 지면의 날짜로 남는다(그날 기록과 그대로 이어진다).
+   · 오늘의 미션·루틴 XP(luka.kidsnews.done.v1)는 오늘 지면(data/feed.json)에서만 움직인다. */
+function issueDate(){
+  if (!todayFeed || feed === todayFeed) return todayKey();
+  const d = feed && String(feed.date || '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : todayKey();
+}
+function isTodayIssue(){ return !todayFeed || feed === todayFeed; }
+function issueNumberOf(f){
+  if (!f) return '';
+  const d = parseDate(f.date) || new Date();
+  return `제 ${d.getFullYear()}-${f.edition || dayOfYear(d)}호`;
+}
+function issueWording(dateStr){
+  const d = parseDate(dateStr);
+  return d ? `${d.getMonth()+1}월 ${d.getDate()}일 ${DAYS[d.getDay()]}요일` : String(dateStr || '');
+}
 
 /* ---------- 저장 ---------- */
 function blankLog(){ return {version:1, reads:[], scraps:[], updatedAt:0}; }
@@ -1543,6 +1648,7 @@ function deviceId(){
 let log = loadLog();
 let syncCfg = loadSync();
 let feed = null, filter = 'all', cur = null, answers = {}, view = 'edition';
+let todayFeed = null, archIndex = null, archBusy = false;   /* 🗂️ 오늘 지면 / 지난 호 목록 */
 /* 퀴즈 다시 풀기(1회): 문제별 시도 횟수와 지금까지 고른 오답 번호 */
 let tries = {}, misses = {};
 let scrapFilter = 'all', curArchived = false;
@@ -1564,7 +1670,8 @@ function savePageState(){
   const f = PAGE_FILTERS.includes(filter) ? filter : 'all';
   const sf = PAGE_FILTERS.includes(scrapFilter) ? scrapFilter : 'all';
   const v = suppOpen ? 'supp' : (view === 'scrap' ? 'scrap' : 'edition');
-  try{ localStorage.setItem(PAGE_KEY, JSON.stringify({ view: v, smode: suppMode, f, sf, at: Date.now() })); }catch(e){}
+  const iss = isTodayIssue() ? '' : issueDate();   /* 🗂️ 지난 호를 보던 중이면 그 날짜 */
+  try{ localStorage.setItem(PAGE_KEY, JSON.stringify({ view: v, smode: suppMode, f, sf, iss, at: Date.now() })); }catch(e){}
 }
 function paintChips(){
   document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === filter));
@@ -1623,7 +1730,7 @@ function migrateDone(){
   if (changed) saveLog();
 }
 function isRead(id){
-  return log.reads.some(r => r && !r.deleted && r.id === id && r.date === todayKey());
+  return log.reads.some(r => r && !r.deleted && r.id === id && r.date === issueDate());
 }
 
 /* ---------- 읽은 기사 · 퀴즈 ---------- */
@@ -1637,14 +1744,14 @@ function quizPairs(a){
   return out;
 }
 function savedQuiz(a){
-  const key = todayKey() + '|' + a.id;
-  const r = log.reads.find(x => x && !x.deleted && (x.key === key || (x.id === a.id && x.date === todayKey())));
+  const key = issueDate() + '|' + a.id;
+  const r = log.reads.find(x => x && !x.deleted && (x.key === key || (x.id === a.id && x.date === issueDate())));
   return (r && r.quiz) || null;
 }
 function recordRead(a){
   /* 오늘 지면에 없는 기사(스크랩 스냅샷 다시 읽기)는 오늘 읽은 기록·루틴 미션에 넣지 않는다 */
   if (!a || !feed || !feed.articles.some(x => x.id === a.id)) return false;
-  const key = todayKey() + '|' + a.id;
+  const key = issueDate() + '|' + a.id;
   const pair = quizPairs(a);
   const qz = {};
   ['content','word'].forEach(kind => {
@@ -1667,9 +1774,10 @@ function recordRead(a){
     }
     return false;
   }
-  log.reads.push({key, date: todayKey(), id:a.id, title:a.title, field:a.field, ts, updatedAt:ts, quiz:qz});
+  log.reads.push({key, date: issueDate(), id:a.id, title:a.title, field:a.field, ts, updatedAt:ts, quiz:qz});
   saveLog();
-  writeDoneFromLog();
+  /* 오늘 지면이 아니면(지난 호) 루틴 앱이 읽는 오늘 미션 파일을 건드리지 않는다 */
+  if (isTodayIssue()) writeDoneFromLog();
   paintReadMarks();
   if ($('statVeil').classList.contains('open')) renderStats();
   syncNow();
@@ -1682,10 +1790,10 @@ function paintReadMarks(){
   const lead = feed && feed.articles.find(a => a.id === feed.leadId);
   const leadEl = $('lead');
   if (leadEl) leadEl.classList.toggle('read', !!(lead && isRead(lead.id)));
-  const any = log.reads.some(r => !r.deleted && r.date === todayKey());
+  const any = log.reads.some(r => !r.deleted && r.date === issueDate());
   const meta = $('h-meta');
   if (meta && feed){
-    meta.textContent = any ? '✓ 오늘의 신문 읽음'
+    meta.textContent = any ? (isTodayIssue() ? '✓ 오늘의 신문 읽음' : '✓ 이 지난 호 읽음')
       : `기사 ${feed.articles.length}편 · 사진·단신 ${(feed.shorts||[]).length}건`;
   }
 }
@@ -1710,13 +1818,21 @@ function leadHTML(a){
     ? `<figure data-open="${esc(a.id)}"><img class="photo" src="${esc(a.image)}" alt="${esc(a.imageCredit || a.title)}"><figcaption>${esc(a.imageCredit || '')}</figcaption></figure>`
     : `<figure data-open="${esc(a.id)}"><div class="photo" style="display:flex;align-items:center;justify-content:center;font-size:34px">🗞️</div><figcaption>활자로 읽는 1면 기사</figcaption></figure>`;
   const n = (a.body||[]).join('').length;
-  return `
-    <div class="mband">
-      <span class="mbadge">🎯 오늘의 미션 기사 · 1편 읽고 퀴즈 풀기</span>
+  /* 지난 호에서는 '오늘의 미션' 띠를 쓰지 않는다 — 그날의 머리기사로만 보여 준다 */
+  const band = isTodayIssue()
+    ? `<span class="mbadge">🎯 오늘의 미션 기사 · 1편 읽고 퀴즈 풀기</span>
       <span class="mstate">
         <span class="mtodo">읽고 퀴즈 2문제까지 풀면 <b>오늘 미션 완료</b> · 루틴 앱에도 자동 체크</span>
         <span class="mdone">✅ 미션 완료</span>
-      </span>
+      </span>`
+    : `<span class="mbadge">🗂️ 지난 호 · 그날의 1면 기사</span>
+      <span class="mstate">
+        <span class="mtodo">그날의 머리기사예요. 퀴즈를 다시 풀면 <b>그날 기록</b>으로 남아요.</span>
+        <span class="mdone">✓ 그날 기사 읽음</span>
+      </span>`;
+  return `
+    <div class="mband">
+      ${band}
     </div>
     <div class="lcol">
       <div class="recline">${tagHTML(a)}<span class="rec">1면 머리기사</span></div>
@@ -1727,7 +1843,7 @@ function leadHTML(a){
         <span>${esc(a.source)}</span><span class="dot"></span><span>${esc(shortDate(a.sourceDate))}</span><span class="dot"></span><span>${n ? n + '자 · ' : ''}약 ${esc(minutesOf(a))}</span>
         <span class="readflag">✓ 읽음</span>
         <button class="leadpin" type="button" data-pin="${esc(a.id)}"><span class="pinmark">📌</span> <span class="pintext">스크랩</span></button>
-        <button class="openlead" type="button" data-open="${esc(a.id)}"><span class="cta-todo">기사 읽고 퀴즈 풀기</span><span class="cta-done">미션 완료 · 다시 보기</span><span class="arw">→</span></button>
+        <button class="openlead" type="button" data-open="${esc(a.id)}"><span class="cta-todo">${isTodayIssue() ? '기사 읽고 퀴즈 풀기' : '기사 다시 읽기'}</span><span class="cta-done">${isTodayIssue() ? '미션 완료 · 다시 보기' : '다시 보기'}</span><span class="arw">→</span></button>
       </div>
     </div>
     ${photo}`;
@@ -1778,6 +1894,7 @@ function render(){
   paintScrapMarks();
   renderScrapPage();
   applyFilter();
+  paintArchiveBar();
 }
 function renderShorts(){
   const list = feed.shorts || [];
@@ -1844,6 +1961,7 @@ function openArticle(id){
   $('m-title').textContent = a.title;
   $('m-deck').textContent = a.deck || '';
   $('m-kicker').textContent = curArchived ? '지난 신문 · 스크랩한 기사'
+    : !isTodayIssue() ? `🗂️ ${shortDate(feed.date)} 지난 호 · 기사 읽기`
     : ((feed && feed.leadId === a.id) ? '🎯 오늘의 미션 기사 · 기사 읽기' : '오늘의 신문 · 기사 읽기');
   $('m-src').textContent = a.source || '';
   $('m-date').textContent = shortDate(a.sourceDate || a.paperDate || a.date);
@@ -1868,6 +1986,9 @@ function openArticle(id){
   $('m-done').classList.toggle('show', done);
   $('m-qnote').classList.toggle('done', done);
   $('m-qnote').textContent = curArchived ? '지난 신문이라 오늘 읽은 기록에는 들어가지 않아요.'
+    : !isTodayIssue()
+      ? (done ? '✓ 그날 읽은 기사로 기록돼 있어요. 오늘 미션·루틴 XP에는 들어가지 않아요.'
+              : '지난 호 기사예요. 퀴즈를 풀면 그날 기록으로 남고, 오늘 미션·루틴 XP에는 들어가지 않아요.')
     : (done ? '✓ 오늘 읽은 기사로 기록됐어요.' : '두 문제를 모두 풀면 오늘의 읽은 기사로 기록돼요.');
   $('veil').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -1982,8 +2103,13 @@ function answer(qi, oi){
     if (fresh){
       $('m-done').classList.add('show');
       $('m-qnote').classList.add('done');
-      $('m-qnote').textContent = '✓ 오늘 읽은 기사로 기록됐어요. 기록과 통계에 바로 쌓였어요.';
-      toast('🎉 신문 1편을 읽었어요! 루틴 앱 미션도 자동 체크돼요.');
+      if (isTodayIssue()){
+        $('m-qnote').textContent = '✓ 오늘 읽은 기사로 기록됐어요. 기록과 통계에 바로 쌓였어요.';
+        toast('🎉 신문 1편을 읽었어요! 루틴 앱 미션도 자동 체크돼요.');
+      }else{
+        $('m-qnote').textContent = `✓ ${shortDate(feed.date)} 지난 호 기사로 기록됐어요. 오늘 미션·루틴 XP에는 들어가지 않아요.`;
+        toast('🗂️ 지난 호 기사로 기록했어요.');
+      }
     }
   }
 }
@@ -2019,6 +2145,7 @@ document.addEventListener('keydown', e => {
   else if ($('shortVeil').classList.contains('open')) closeShort();
   else if ($('setVeil').classList.contains('open')) closeSettings();
   else if ($('statVeil').classList.contains('open')) closeStats();
+  else if ($('archVeil').classList.contains('open')) closeArchive();
 });
 
 /* ---------- 사진·단신 ---------- */
@@ -2047,8 +2174,18 @@ $('shortClose').addEventListener('click', closeShort);
 $('shortVeil').addEventListener('click', e => { if (e.target === $('shortVeil')) closeShort(); });
 
 /* ---------- 스크랩 ---------- */
+/* 기사 id(a1…)는 날마다 같은 번호를 다시 쓰므로, 지난 호 스크랩은 'a3@2026-12-08' 처럼 날짜를 붙여 담는다.
+   그래야 오늘 지면의 a3 스크랩과 섞이지 않고, 기기 연동(구글 시트, 스크랩은 id 로 합친다)에서도 서로 덜어내지 않는다. */
+function scrapIdFor(id){ return isTodayIssue() ? String(id) : `${id}@${issueDate()}`; }
 function scrapEntry(id){
-  return log.scraps.find(s => s.id === id) || null;
+  const key = String(id || '');
+  if (!key) return null;
+  if (key.indexOf('@') !== -1) return log.scraps.find(s => s.id === key) || null;   /* 이미 지난 호 스크랩 id */
+  if (isTodayIssue()) return log.scraps.find(s => s.id === key) || null;
+  const tagged = `${key}@${issueDate()}`;
+  return log.scraps.find(s => s.id === tagged)
+      || log.scraps.find(s => s.id === key && s.date === issueDate())   /* 예전에 날짜만 남긴 스크랩 */
+      || null;
 }
 function isScrapped(id){
   const s = scrapEntry(id);
@@ -2068,7 +2205,7 @@ function articleSnapshot(a, scrapDate){
     words: Array.isArray(a.words) ? a.words.map(w => ({w:w.w, d:w.d})) : [],
     quiz: Array.isArray(a.quiz) ? a.quiz.map(q => ({kind:q.kind, q:q.q, opts:(q.opts||[]).slice(), ans:q.ans})) : [],
     image: a.image || '', imageCredit: a.imageCredit || '',
-    date: scrapDate || todayKey()
+    date: scrapDate || issueDate()
   };
 }
 function hasSnapshot(s){
@@ -2093,7 +2230,7 @@ function hydrateScraps(){
 }
 function newScrap(a){
   const now = Date.now();
-  const s = {id:a.id, title:a.title, field:a.field, source:a.source, link:a.link || '', date:todayKey(), ts:now, updatedAt:now, deleted:false};
+  const s = {id:scrapIdFor(a.id), title:a.title, field:a.field, source:a.source, link:a.link || '', date:issueDate(), ts:now, updatedAt:now, deleted:false};
   s.article = articleSnapshot(a, s.date);
   return s;
 }
@@ -2110,7 +2247,7 @@ function toggleScrap(id){
   }else if (s && a){
     s.deleted = false; s.updatedAt = now; s.ts = now;
     s.title = a.title; s.field = a.field; s.source = a.source;
-    if (live){ s.date = todayKey(); s.article = articleSnapshot(live, s.date); }
+    if (live){ s.date = issueDate(); s.article = articleSnapshot(live, s.date); }
     else if (!hasSnapshot(s)) s.article = articleSnapshot(a, s.date);
     toast('📌 스크랩에 담았어요.');
   }else if (s){
@@ -3493,6 +3630,129 @@ $('suppBtn').addEventListener('click', () => {
   else showSupp(isWeekendKST() ? 'weekend' : 'weekday');
 });
 
+/* ---------- 🗂️ 지난 호 다시 보기 ---------- */
+async function loadArchiveIndex(force){
+  if (archIndex && !force) return archIndex;
+  try{
+    const r = await fetch('data/archive/index.json?v=' + APP_VERSION, {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const list = await r.json();
+    archIndex = (Array.isArray(list) ? list : []).filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || '')));
+  }catch(e){
+    archIndex = archIndex || [];
+  }
+  archIndex.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return archIndex;
+}
+function renderArchiveList(){
+  const box = $('archList');
+  if (!box) return;
+  const rows = (archIndex || []).slice();
+  const seen = new Set(rows.map(r => r.date));
+  /* 오늘 지면이 index 에 아직 없을 때(발행 직후·보관 전)도 목록 맨 위에 보여 준다 */
+  if (todayFeed && !seen.has(todayFeed.date)){
+    const lead = todayFeed.articles.find(a => a.id === todayFeed.leadId) || todayFeed.articles[0] || {};
+    rows.unshift({date: todayFeed.date, issue: issueNumberOf(todayFeed), leadTitle: lead.title || '', live: true});
+  }
+  if (!rows.length){
+    box.innerHTML = '';
+    $('archEmpty').hidden = false;
+    return;
+  }
+  $('archEmpty').hidden = true;
+  const showing = (feed && (isTodayIssue() ? todayFeed.date : feed.date)) || '';
+  box.innerHTML = rows.map(r => {
+    const d = parseDate(r.date);
+    const live = !!(r.live || (todayFeed && r.date === todayFeed.date));
+    const read = log.reads.some(x => x && !x.deleted && x.date === r.date);
+    const mark = live ? '<span class="ah-mk latest">오늘</span>'
+      : read ? '<span class="ah-mk read">✓ 읽음</span>' : '<span class="ah-mk">지난 호</span>';
+    return `<button class="ah-row${r.date === showing ? ' on' : ''}" type="button" data-issue="${esc(r.date)}">
+      <span class="ah-day">${d ? `${d.getMonth()+1}월 ${d.getDate()}일` : esc(r.date)}<em>${d ? DAYS[d.getDay()] : ''}</em></span>
+      <span><span class="ah-lead">${esc(r.leadTitle || '')}</span><span class="ah-iss">${esc(r.issue || issueNumberOf({date: r.date}))}</span></span>
+      ${mark}
+    </button>`;
+  }).join('');
+}
+async function openArchive(){
+  if (archBusy) return;
+  if (!todayFeed && feed) todayFeed = feed;
+  archBusy = true;
+  $('archVeil').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  $('archList').innerHTML = '<p class="ah-loading">지난 호를 불러오는 중이에요…</p>';
+  $('archEmpty').hidden = true;
+  await loadArchiveIndex();
+  renderArchiveList();
+  archBusy = false;
+  $('archClose').focus();
+}
+function closeArchive(){
+  $('archVeil').classList.remove('open');
+  document.body.style.overflow = '';
+}
+/* 그날 지면으로 바꾼다 — 읽음·퀴즈·스크랩은 그 지면 날짜로 이어진다 */
+async function openIssue(dateStr, opts){
+  opts = opts || {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return;
+  if (!todayFeed){ if (!feed) return; todayFeed = feed; }
+  if (todayFeed && dateStr === todayFeed.date) return goToday(opts);
+  if (feed && feed !== todayFeed && feed.date === dateStr) return;   /* 이미 그 지면 */
+  try{
+    const r = await fetch(`data/archive/${dateStr}.json?v=${APP_VERSION}`, {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    if (!data || !Array.isArray(data.articles) || !data.articles.length) throw new Error('기사가 없어요');
+    if (suppOpen) hideSupp();
+    closeSheet();
+    feed = data;
+    answers = {}; tries = {}; misses = {};
+    filter = 'all'; paintChips();
+    if (opts.keepView === 'scrap') showScrap(); else showEdition();
+    render();
+    window.scrollTo(0, 0);
+    if (!opts.silent) toast(`🗂️ ${shortDate(dateStr)} 지난 호를 펼쳤어요.`);
+  }catch(e){
+    if (!opts.silent) toast('지난 호를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.');
+  }
+}
+function goToday(opts){
+  opts = opts || {};
+  if (!todayFeed) return;
+  if (suppOpen) hideSupp();
+  if (feed !== todayFeed){
+    feed = todayFeed;
+    answers = {}; tries = {}; misses = {};
+    filter = 'all'; paintChips();
+    showEdition();
+    render();
+    window.scrollTo(0, 0);
+    if (!opts.silent) toast('🗞️ 오늘 신문으로 돌아왔어요.');
+  }
+  paintArchiveBar();
+}
+/* 지난 호를 보고 있을 때만 지면 위에 띠를 붙이고, 날짜·제호 버튼을 켠다 */
+function paintArchiveBar(){
+  const bar = $('archBar');
+  if (!bar) return;
+  const arch = !isTodayIssue();
+  document.body.classList.toggle('arch-on', arch);
+  bar.hidden = !arch;
+  if (!arch) return;
+  const d = parseDate(feed && feed.date);
+  $('archBarDate').textContent = `${d ? issueWording(feed.date) : ''} · ${issueNumberOf(feed)} 지면을 보고 있어요`;
+}
+$('archBtn').addEventListener('click', openArchive);
+$('archClose').addEventListener('click', closeArchive);
+$('archVeil').addEventListener('click', e => { if (e.target === $('archVeil')) closeArchive(); });
+$('archList').addEventListener('click', e => {
+  const b = e.target.closest('[data-issue]');
+  if (!b) return;
+  closeArchive();
+  openIssue(b.dataset.issue);
+});
+$('archToday').addEventListener('click', () => goToday());
+
 /* ---------- 시작 ---------- */
 if ('serviceWorker' in navigator){
   window.addEventListener('load', () => {
@@ -3512,8 +3772,14 @@ if ('serviceWorker' in navigator){
     if (!r.ok) throw new Error('HTTP ' + r.status);
     feed = await r.json();
     if (!feed.articles || !feed.articles.length) throw new Error('기사가 없어요');
+    todayFeed = feed;           /* 🗂️ 오늘 지면은 늘 남겨 두고, 지난 호를 볼 때 여기로 돌아온다 */
     render();
     ensureFilterHasContent();   /* 되돌린 분야에 오늘 기사가 없으면 전체로 */
+    /* 🔄 새로고침 전에 지난 호를 보고 있었다면 그 지면으로 되돌린다 */
+    const st0 = readPageState();
+    if (st0 && /^\d{4}-\d{2}-\d{2}$/.test(String(st0.iss || '')) && st0.iss !== todayFeed.date){
+      await openIssue(st0.iss, {silent:true, keepView: st0.view});
+    }
     await loadSupplement();
     /* ?supplement=weekend|weekday — 요일과 상관없이 미리 보기 (개발·확인용) */
     const params = new URLSearchParams(location.search);

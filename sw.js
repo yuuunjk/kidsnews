@@ -8,8 +8,9 @@
   r10 — OX 를 지식·원리형으로 바꾸고 '🌟 모은 별' 카드를 걷어냈다 (index.html 캐시 갱신)
   r11 — 상단 ⚙️ 설정 왼쪽에 🔄 동기화 버튼 (index.html 캐시 갱신)
   r12 — 좁은 폰 헤더에서 상단 버튼 5개가 한 줄에 서도록 여백 조정 (index.html 캐시 갱신)
+  r13 — 🗂️ 지난 호 다시 보기 — data/archive/* 는 네트워크 우선(지난 호를 고치면 바로 반영)
 */
-const VERSION = 'kidsnews-v1.3.0-r12';
+const VERSION = 'kidsnews-v1.3.0-r13';
 const CORE = [
   './',
   'index.html',
@@ -46,6 +47,11 @@ function isJsonFeed(url) {
       || url.pathname.endsWith('/data/supplement.json') || url.pathname.endsWith('data/supplement.json');
 }
 
+/* 🗂️ 지난 호 보관본 · 목록 — 네트워크 우선. 실패하면 그 파일의 캐시만 쓴다(오늘 지면으로 대신하지 않는다). */
+function isArchiveJson(url) {
+  return url.pathname.indexOf('/data/archive/') !== -1;
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -53,6 +59,22 @@ self.addEventListener('fetch', event => {
   let url;
   try { url = new URL(request.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;   /* 바깥 날씨·폰트는 그대로 */
+
+  /* 지난 호 보관본 — 네트워크 우선, 끊기면 그 지면의 캐시 */
+  if (isArchiveJson(url)) {
+    event.respondWith(
+      fetch(request, { cache: 'no-store' })
+        .then(response => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(VERSION).then(cache => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
 
   /* 오늘의 기사 · 주말 별책부록 — 네트워크 우선, 실패하면 캐시 */
   if (isJsonFeed(url)) {

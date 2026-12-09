@@ -15,6 +15,8 @@
     어느 분야도 3편으로 쏠리지 않게)
   · 최근 96시간 안의 기사만
 으로 골라 data/feed.json 을 만든다.
+같은 지면을 data/archive/{YYYY-MM-DD}.json 에도 남기고, data/archive/index.json 에
+날짜 내림차순 {"date", "issue", "leadTitle"} 목록을 적어 앱의 '지난 호 다시 보기'가 읽게 한다.
 
 GEMINI_API_KEY 가 있으면 gemini-2.5-flash 로 어린이 눈높이
 4문단 장문 본문(약 830~980자) · 왜 그럴까 · 낱말 풀이 · 1분 퀴즈 2문제를 만든다.
@@ -2126,6 +2128,100 @@ def update_supplement(feed, path, use_gemini=False, today=None):
     return data, added
 
 
+# ---------------------------------------------------------------------------
+# 🗂️ 지난 호 보관 (data/archive) — 앱의 '◀ 지난 호'가 읽는 파일
+#   data/archive/{YYYY-MM-DD}.json : 그날 지면(feed.json 과 같은 형식 그대로)
+#   data/archive/index.json        : [{"date", "issue", "leadTitle"}] 날짜 내림차순
+#   같은 날짜를 다시 발행하면(지면 손보기·재실행) 최신 지면으로 덮어쓴다.
+# ---------------------------------------------------------------------------
+ARCHIVE_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ARCHIVE_INDEX_MAX = 400   # 넉넉히 남겨 두고, 넘치면 오래된 호부터 정리한다
+
+
+def archive_dir(out_path):
+    return os.path.join(os.path.dirname(out_path) or ".", "archive")
+
+
+def archive_row(feed):
+    date = str(feed.get("date") or "").strip()
+    if not ARCHIVE_DATE_RE.match(date):
+        return None
+    lead_title = ""
+    articles = feed.get("articles") or []
+    lead_id = feed.get("leadId")
+    for article in articles:
+        if article.get("id") == lead_id:
+            lead_title = str(article.get("title") or "")
+            break
+    if not lead_title and articles:
+        lead_title = str(articles[0].get("title") or "")
+    try:
+        edition = int(feed.get("edition") or 0)
+    except (TypeError, ValueError):
+        edition = 0
+    if not edition:
+        try:
+            edition = datetime.strptime(date, "%Y-%m-%d").timetuple().tm_yday
+        except ValueError:
+            edition = 0
+    issue = f"제 {date[:4]}-{edition}호" if edition else ""
+    return {"date": date, "issue": issue, "leadTitle": lead_title}
+
+
+def load_archive_index(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            rows = json.load(handle)
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return []
+    if not isinstance(rows, list):
+        return []
+    keep = [r for r in rows if isinstance(r, dict) and ARCHIVE_DATE_RE.match(str(r.get("date") or ""))]
+    keep.sort(key=lambda r: str(r.get("date")), reverse=True)
+    return keep
+
+
+def save_archive(feed, out_path):
+    """그날 지면을 data/archive/{날짜}.json 에 남기고 index.json 을 갱신한다."""
+    row = archive_row(feed)
+    if not row:
+        return None
+    folder = archive_dir(out_path)
+    os.makedirs(folder, exist_ok=True)
+    issue_path = os.path.join(folder, row["date"] + ".json")
+    with open(issue_path, "w", encoding="utf-8") as handle:
+        json.dump(feed, handle, ensure_ascii=False, indent=1)
+        handle.write("\n")
+    index_path = os.path.join(folder, "index.json")
+    rows = [r for r in load_archive_index(index_path) if str(r.get("date")) != row["date"]]
+    rows.append(row)
+    rows.sort(key=lambda r: str(r.get("date")), reverse=True)
+    rows = rows[:ARCHIVE_INDEX_MAX]
+    with open(index_path, "w", encoding="utf-8") as handle:
+        json.dump(rows, handle, ensure_ascii=False, indent=1)
+        handle.write("\n")
+    return issue_path, index_path, len(rows)
+
+
+def archive_existing(out_path):
+    """이미 있는 feed.json 을 지난 호 보관본으로만 옮겨 적는다 (수집 없이)."""
+    try:
+        with open(out_path, encoding="utf-8") as handle:
+            feed = json.load(handle)
+    except (FileNotFoundError, json.JSONDecodeError, OSError) as exc:
+        print(f"! feed.json 을 읽지 못해 지난 호 보관을 건너뜀: {exc}", file=sys.stderr)
+        return 1
+    if not isinstance(feed, dict) or not feed.get("articles"):
+        print("! feed.json 에 기사가 없어 지난 호 보관을 건너뜀", file=sys.stderr)
+        return 1
+    saved = save_archive(feed, out_path)
+    if not saved:
+        print("! feed.json 날짜가 YYYY-MM-DD 가 아니라 지난 호 보관을 건너뜀", file=sys.stderr)
+        return 1
+    print(f"지난 호 보관: {saved[0]} · {saved[1]} ({saved[2]}호)")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="data/feed.json")
@@ -2134,8 +2230,13 @@ def main():
     parser.add_argument("--supp-weekend", action="store_true",
                         help="오늘 요일과 상관없이 별책부록(OX·퍼즐·1등 뉴스)을 다시 만든다 (미리보기·점검용)")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--archive-only", action="store_true",
+                        help="수집하지 않고, 이미 있는 feed.json 을 data/archive 에만 옮겨 적는다")
     args = parser.parse_args()
     supp_out = args.supp_out or os.path.join(os.path.dirname(args.out) or ".", "supplement.json")
+
+    if args.archive_only:
+        sys.exit(archive_existing(args.out))
 
     print("오늘의 신문 — 뉴스 수집 시작")
     existing = load_existing(args.out)
@@ -2180,6 +2281,14 @@ def main():
         json.dump(feed, handle, ensure_ascii=False, indent=1)
         handle.write("\n")
     print(f"저장: {args.out}")
+
+    # 🗂️ 지난 호 보관 — 오늘 지면을 그대로 남기고 index.json 을 갱신한다.
+    try:
+        saved = save_archive(feed, args.out)
+        if saved:
+            print(f"지난 호 보관: {saved[0]} · {saved[1]} ({saved[2]}호)")
+    except OSError as exc:  # noqa: BLE001 — 보관이 실패해도 오늘 신문은 그대로 나간다.
+        print(f"! 지난 호 보관 실패: {exc}", file=sys.stderr)
 
     # 🎁 주말 별책부록 — 이번 주 기사를 쌓고, 토·일(또는 비었을 때) 세 가지 놀이를 만든다.
     try:
