@@ -1394,14 +1394,14 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
           <div class="wdef" id="m-def">낱말을 눌러 뜻을 봐요.</div>
         </div>
         <div class="box">
-          <div class="h">❓ 오늘의 1분 퀴즈 <span style="font-weight:500;color:var(--muted);font-size:10.5px;letter-spacing:0">2문제</span></div>
+          <div class="h">❓ <span id="m-quiz-h">오늘의 1분 퀴즈</span> <span style="font-weight:500;color:var(--muted);font-size:10.5px;letter-spacing:0">2문제</span></div>
           <div id="m-quiz"></div>
         </div>
         <div class="m-done" id="m-done">
           <span class="big">🎉</span>
           <div>
-            <b>오늘의 신문 읽기 완료!</b>
-            <p>루틴 앱을 열면 포켓몬센터 미션 <b>📰 신문 1편 읽기</b>가 자동으로 체크돼요.</p>
+            <b id="m-done-title">오늘의 신문 읽기 완료!</b>
+            <p id="m-done-note">루틴 앱을 열면 포켓몬센터 미션 <b>📰 신문 1편 읽기</b>가 자동으로 체크돼요.</p>
           </div>
         </div>
         <p class="qnote" id="m-qnote">두 문제를 모두 풀면 오늘의 읽은 기사로 기록돼요.</p>
@@ -1946,6 +1946,20 @@ $('chips').addEventListener('click', e => {
 });
 
 /* ---------- 기사 읽기 ---------- */
+/* 기사 창의 완료 칸·퀴즈 제목 — 오늘 지면과 지난 호가 섞이지 않게 문구를 맞춘다 */
+function paintDonePanel(){
+  const t = $('m-done-title'), n = $('m-done-note'), h = $('m-quiz-h');
+  const today = isTodayIssue();
+  if (h) h.textContent = today ? '오늘의 1분 퀴즈' : '그날의 1분 퀴즈';
+  if (!t || !n) return;
+  if (today){
+    t.textContent = '오늘의 신문 읽기 완료!';
+    n.innerHTML = '루틴 앱을 열면 포켓몬센터 미션 <b>📰 신문 1편 읽기</b>가 자동으로 체크돼요.';
+  }else{
+    t.textContent = `${shortDate(feed && feed.date)} 지난 호 읽기 완료!`;
+    n.innerHTML = '지난 호에서 푼 문제는 <b>그날 기록</b>으로 남아요. 오늘 미션·루틴 XP에는 들어가지 않아요.';
+  }
+}
 function openArticle(id){
   const live = feed && feed.articles.find(x => x.id === id);
   const entry = scrapEntry(id);
@@ -1983,6 +1997,7 @@ function openArticle(id){
   renderQuiz(a);
   paintPinButton(a.id);
   const done = !curArchived && isRead(a.id);
+  paintDonePanel();
   $('m-done').classList.toggle('show', done);
   $('m-qnote').classList.toggle('done', done);
   $('m-qnote').textContent = curArchived ? '지난 신문이라 오늘 읽은 기록에는 들어가지 않아요.'
@@ -2795,6 +2810,7 @@ function applyMerged(data){
   renderScrapPage();
   if ($('statVeil').classList.contains('open')) renderStats();
   /* 기사 창이 열려 있는 채로 다른 기기의 퀴즈 기록을 받으면 답안을 그 자리에서 되살린다 */
+  if (cur && !curArchived && $('veil').classList.contains('open')) paintDonePanel();
   if (cur && !curArchived && $('veil').classList.contains('open') && !Object.keys(answers).length && restoreAnswers(cur)){
     renderQuiz(cur);
     const done = isRead(cur.id);
