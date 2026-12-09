@@ -82,6 +82,19 @@ check("다른 매체 — 어린이동아 지침 없음", "원문의 문체·문�
 check("두 프롬프트 모두 치환 잔여물 없음",
       all("{style}" not in p and "{{" not in p for p in (donga_prompt, default_prompt)))
 
+# --- 고유명사(뜻풀이 번역 금지) 규칙 --------------------------------------
+print("== 고유명사 규칙 ==")
+check("기사 프롬프트 — 고유명사 뜻풀이 번역 금지",
+      "고유명사는 절대 뜻을 풀어 번역하지 않는다" in default_prompt)
+check("기사 프롬프트 — Curiosity/'호기심이' 예시",
+      "큐리오시티" in default_prompt and "호기심이" in default_prompt)
+check("다른 매체 — 고유명사는 쉬운 말로 바꾸지 않음",
+      "고유명사는 쉬운 말로 바꾸지 않는다" in default_prompt)
+check("어린이동아 — 고유명사 원문 표기 유지",
+      "고유명사(우주선·탐사 로봇·인물·지명·기관·대회 이름)는 원문의 한국어 표기를 그대로" in donga_prompt)
+check("별책부록 — 고유명사 외래어 표기 유지",
+      "고유명사는 기사에 나온 한국어 외래어 표기 그대로" in fn.SUPP_PROMPT)
+
 os.environ["GEMINI_API_KEY"] = "dummy-key-for-format-only"
 run("GEMINI_API_KEY 있음(포맷만 확인, 호출 안 함)")
 if before is not None:
