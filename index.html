@@ -105,6 +105,13 @@ button{font-family:inherit}
 .tool.on b{background:#FBF7EC;color:var(--ink)}
 .tool.gear{padding:6px 9px 7px;font-size:13px;position:relative}
 .tool.gear.linked::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--green);border:1.5px solid var(--paper)}
+/* 🔄 지금 동기화 (설정 왼쪽) — 누르면 바로 한 번 동기화, 도는 동안은 흐리게 + 회전 */
+.tool.sync-top{padding:6px 11px 7px;gap:5px}
+.tool.sync-top .sync-ic{font-size:12.5px;line-height:1;display:inline-block}
+.tool.sync-top.busy{opacity:.5;cursor:progress}
+.tool.sync-top.busy .sync-ic{animation:knSpin .9s linear infinite}
+@keyframes knSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tool.sync-top.busy .sync-ic{animation:none}}
 
 /* ---------- 지면 ---------- */
 #edition{display:flex;flex-direction:column;flex:0 0 auto;min-height:0}
@@ -541,6 +548,8 @@ button{font-family:inherit}
   .util{order:-1;justify-content:flex-end;margin-left:0}
   .tool{font-size:11.5px;padding:7px 10px 8px}
   .tool.gear{padding:7px 9px 8px}
+  .tool.sync-top{padding:7px 9px 8px;gap:0}
+  .tool.sync-top .sync-lbl{display:none}
   .lead{grid-template-columns:1fr;column-gap:0;row-gap:16px;padding:0 15px 16px;margin:14px 0 16px}
   .lead .mband{order:-2;margin:0 -15px;padding:10px 15px 11px;flex-direction:column;align-items:flex-start;gap:7px;min-height:0}
   .lead .mbadge{font-size:11.5px;padding:6px 9px 7px}
@@ -1185,6 +1194,7 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
       <button class="tool supp" id="suppBtn" type="button" aria-pressed="false" aria-label="주말 별책부록"><span class="ic">🎁</span><span class="sup-lbl long">주말 별책부록</span><span class="sup-lbl short">별책부록</span><span class="sup-badge" id="suppBadge">D-3</span></button>
       <button class="tool" id="scrapBtn" type="button" aria-pressed="false"><span class="ic">📌</span>스크랩 <b id="scrapCount">0</b></button>
       <button class="tool" id="statBtn" type="button"><span class="ic">📊</span>통계</button>
+      <button class="tool sync-top" id="syncTopBtn" type="button" aria-label="지금 동기화" title="지금 동기화"><span class="ic sync-ic">🔄</span><span class="sync-lbl">동기화</span></button>
       <button class="tool gear" id="setBtn" type="button" aria-label="기기 연동 설정" title="기기 연동 설정">⚙️</button>
     </div>
   </nav>
@@ -2566,6 +2576,13 @@ function paintSyncUI(){
   $('syncPassIn').placeholder = syncCfg.token ? '암호를 바꿀 때만 입력' : '가족 동기화 암호 (4자 이상)';
   $('syncUrlIn').value = syncCfg.url;
   $('setBtn').classList.toggle('linked', !!syncCfg.url && !!syncCfg.token);
+  const topBtn = $('syncTopBtn');
+  if (topBtn){
+    topBtn.classList.toggle('busy', !!syncing);
+    topBtn.setAttribute('aria-busy', syncing ? 'true' : 'false');
+    if (syncing) topBtn.setAttribute('disabled', ''); else topBtn.removeAttribute('disabled');
+    topBtn.title = syncing ? '동기화하는 중…' : '지금 동기화';
+  }
   $('syncGo').textContent = syncCfg.token ? '암호 바꾸고 동기화' : '연결하고 동기화';
 }
 function openSettings(){
@@ -2580,6 +2597,15 @@ function closeSettings(){
   $('syncPassIn').value = '';
 }
 $('setBtn').addEventListener('click', openSettings);
+/* 상단 🔄 — 한 번 누르면 바로 동기화. 아직 연결 전이면 설정 창을 열어 준다. */
+$('syncTopBtn').addEventListener('click', () => {
+  if (!syncCfg.url || !syncCfg.token){
+    toast(syncCfg.url ? '가족 동기화 암호를 넣고 연결해 주세요.' : '먼저 웹앱 주소와 가족 동기화 암호를 넣어 주세요.');
+    openSettings();
+    return;
+  }
+  doSync({manual:true});
+});
 $('setClose').addEventListener('click', closeSettings);
 $('setVeil').addEventListener('click', e => { if (e.target === $('setVeil')) closeSettings(); });
 
