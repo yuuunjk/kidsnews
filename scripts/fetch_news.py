@@ -26,6 +26,8 @@ NASA 메인 피드 요약에 섞여 오는 홈페이지 메뉴 찌꺼기(Archive
 제목 앞의 `-` `–` `:` 같은 군더더기는 걷어 낸 뒤 천문 설명 문장만 남긴다.
 1면 미션 기사는 스포츠를 뺀 sci·eco·world·think 에서 고르되, 직전 feed.json 의 1면 분야와
 다른 분야를 먼저 보고(그 안에서 어제 없던 새 기사 → 사진 있는 기사 순), 이틀 연속 같은 분야가 나오지 않게 한다.
+최근 7일 지면(data/archive/*.json)·data/recent_used.json(14일)에 실린 기사는 다시 뽑지 않되,
+구글 시트 reads(KIDSNEWS_SYNC_URL·KIDSNEWS_SYNC_PASS)를 읽을 수 있으면 루카가 읽은 기사만 뺀다.
 키가 없으면:
   · 이미 feed.json 에 편집된 내용이 있는 기사(같은 링크)는 body·why·words·quiz 를 그대로 살리고
   · 새 기사는 피드 요약문으로 body 한두 문단만 만들고 퀴즈는 비워 둔다(앱이 안전하게 처리).
@@ -936,11 +938,234 @@ def is_brief_candidate(source, link, title, description):
     return "/videos/" in (link or "") or "/video/" in (link or "")
 
 
-def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=False):
+# ---------------------------------------------------------------------------
+# 🔁 최근 지면·읽은 기사 거르기 — RSS 에 사흘씩 남아 있는 기사가 다음 날 또 1면에 오던 문제
+#   · 최근 7일 지면(data/archive/*.json · data/feed.json)과 오늘 지면, 그리고
+#     data/recent_used.json(최근 14일 · 발행 제목·원문 제목·원문 링크)에 실린 기사를 모은다.
+#   · 루카가 실제로 읽은 기사 목록(구글 시트 reads · KIDSNEWS_SYNC_URL/KIDSNEWS_SYNC_PASS)을
+#     읽어 오면 **읽은 기사만** 빼고, 아직 읽지 않은 지난 기사는 다시 후보로 올린다.
+#     (지난 날에 나왔어도 아이가 안 읽은 기사는 다시 나와도 된다 — 2026-12-10 사용자 선택)
+#   · 시트를 못 읽으면(설정 없음·오류) 지난 7일 지면 기사를 모두 뺀다 — 같은 기사가 두 번
+#     나가는 것보다 새 기사를 고르는 쪽이 안전하다.
+# ---------------------------------------------------------------------------
+RECENT_ARCHIVE_DAYS = 7      # 최근 지면을 볼 기간(일)
+RECENT_USED_DAYS = 14        # data/recent_used.json 에 남길 기간(일)
+RECENT_USED_FILE = "recent_used.json"
+RECENT_USED_VERSION = 1
+SHEET_TITLES_MAX = 4000      # 시트에서 읽은 제목을 이만큼만 들고 있는다
+
+
+def _read_json(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        return None
+
+
+def title_key(title):
+    """제목 비교 키 — 공백·기호·대소문자를 걷어 낸다."""
+    return re.sub(r"[^0-9a-z가-힣]", "", (title or "").lower())
+
+
+def _title_words(title):
+    return {w for w in re.split(r"[^0-9a-z가-힣]+", (title or "").lower()) if len(w) >= 2}
+
+
+def same_title(left, right):
+    """같은 기사로 볼 만큼 제목이 겹치는지 — 정규화 일치 → 포함 → 핵심어 겹침 순.
+
+    지난 지면 보관본에는 원문 링크가 없는 호도 있어, 제목만으로도 같은 기사를 알아본다.
+    (『겨울이 왜 이렇게 따뜻하지? …』처럼 띄어쓰기·따옴표만 달라진 제목도 잡는다.)
+    """
+    left_key, right_key = title_key(left), title_key(right)
+    if not left_key or not right_key:
+        return False
+    if left_key == right_key:
+        return True
+    short, long_key = sorted((left_key, right_key), key=len)
+    if len(short) >= 10 and short in long_key:
+        return True
+    left_words, right_words = _title_words(left), _title_words(right)
+    if len(left_words) >= 3 and len(right_words) >= 3:
+        shared = left_words & right_words
+        if (len(shared) / min(len(left_words), len(right_words)) >= 0.6
+                and sum(1 for w in shared if len(w) >= 4) >= 2):
+            return True
+    return False
+
+
+def _recent_rows(data, date):
+    """지면 하나(feed 형식)에서 비교용 기사 줄을 뽑는다."""
+    if not isinstance(data, dict):
+        return []
+    rows = []
+    for article in data.get("articles") or []:
+        if not isinstance(article, dict):
+            continue
+        rows.append({"date": date, "title": article.get("title", ""),
+                     "titles": [], "link": article.get("link", "")})
+    return rows
+
+
+def load_recent_articles(out_path, today=None, days=RECENT_ARCHIVE_DAYS):
+    """최근 지면에 실린 기사 — [{'date', 'title', 'titles', 'link'}].
+
+    data/archive/*.json(최근 7일) · 오늘 지면(archive 에 아직 없을 때) ·
+    data/recent_used.json(최근 14일 · 발행 제목과 원문 제목·원문 링크)을 함께 본다.
+    """
+    today = today or datetime.now(KST)
+    folder = archive_dir(out_path)
+    cutoff = (today - timedelta(days=days)).strftime("%Y-%m-%d")
+    rows = []
+    names = []
+    if os.path.isdir(folder):
+        names = sorted(n for n in os.listdir(folder)
+                       if n.endswith(".json") and n != "index.json")
+    for name in names:
+        date = name[:-5]
+        if not ARCHIVE_DATE_RE.match(date) or date < cutoff:
+            continue
+        rows += _recent_rows(_read_json(os.path.join(folder, name)), date)
+    rows += _recent_rows(_read_json(out_path), today.strftime("%Y-%m-%d"))
+
+    used = _read_json(os.path.join(os.path.dirname(out_path) or ".", RECENT_USED_FILE))
+    used_cutoff = (today - timedelta(days=RECENT_USED_DAYS)).strftime("%Y-%m-%d")
+    for day in (used or {}).get("days") or []:
+        if not isinstance(day, dict) or str(day.get("date") or "") < used_cutoff:
+            continue
+        for item in day.get("articles") or []:
+            if not isinstance(item, dict):
+                continue
+            rows.append({"date": day.get("date"), "title": item.get("title", ""),
+                         "titles": [t for t in (item.get("titles") or []) if t],
+                         "link": item.get("link", "")})
+    # 오늘 지면은 '지난 지면'이 아니다 — 같은 날 지면을 다시 손볼 때 오늘 기사가 빠지지 않게.
+    today_key = today.strftime("%Y-%m-%d")
+    return [row for row in rows if str(row.get("date") or "") != today_key]
+
+
+def load_read_titles(url="", passcode="", timeout=15):
+    """구글 시트에서 루카가 읽은 기사 제목을 읽어 온다.
+
+    POST {"action": "list", "passcode": …} → reads(title·date·id·deleted).
+    설정이 없거나 조회에 실패하면 None — 부르는 쪽이 '모르면 지난 지면을 모두 뺀다'로 돈다.
+    """
+    url = (url or "").strip()
+    passcode = (passcode or "").strip()
+    if not url or not passcode:
+        print("읽은 기사 목록: 설정 없음 — 지난 7일 지면 기사를 모두 뺍니다", file=sys.stderr)
+        return None
+    try:
+        res = requests.post(url, json={"action": "list", "passcode": passcode},
+                            headers={"Content-Type": "application/json"}, timeout=timeout)
+        res.raise_for_status()
+        payload = res.json()
+    except Exception as exc:  # noqa: BLE001 — 시트가 죽어도 오늘 신문은 나가야 한다
+        print(f"! 읽은 기사 목록을 불러오지 못했습니다({type(exc).__name__}) — "
+              f"지난 7일 지면 기사를 모두 뺍니다", file=sys.stderr)
+        return None
+    if not isinstance(payload, dict) or not payload.get("ok"):
+        error = payload.get("error") if isinstance(payload, dict) else ""
+        print(f"! 읽은 기사 목록 응답이 올바르지 않습니다({error or 'ok=false'}) — "
+              f"지난 7일 지면 기사를 모두 뺍니다", file=sys.stderr)
+        return None
+    titles = []
+    for read in payload.get("reads") or []:
+        if not isinstance(read, dict) or read.get("deleted"):
+            continue
+        title = str(read.get("title") or "").strip()
+        if title:
+            titles.append(title)
+    print(f"읽은 기사 {len(titles)}편 확인 — 읽은 기사만 새 후보에서 뺍니다")
+    return titles[:SHEET_TITLES_MAX]
+
+
+class RecentFilter:
+    """최근 지면·읽은 기사 중복을 거르는 문지기.
+
+    read_titles 가 None 이면 시트를 못 읽은 것 — 지난 7일 지면 기사를 모두 뺀다.
+    리스트면 그 제목과 겹치는(읽은) 기사만 빼고, 안 읽은 지난 기사는 다시 후보로 올린다.
+    """
+
+    def __init__(self, recent=None, read_titles=None):
+        self.recent = list(recent or [])
+        self.read_titles = read_titles
+
+    def _was_read(self, titles):
+        if self.read_titles is None:
+            return False
+        return any(same_title(t, read) for t in titles if t for read in self.read_titles)
+
+    def reason(self, title, link):
+        """빼야 하면 까닭을, 그냥 새 기사면 빈 글자를 돌려준다."""
+        if self.read_titles is not None and self._was_read([title]):
+            return "읽은 기사"
+        key = normalize_link(link or "")
+        for row in self.recent:
+            row_link = normalize_link(row.get("link") or "")
+            matched = bool(key and row_link and key == row_link)
+            if not matched:
+                titles = [row.get("title") or ""] + list(row.get("titles") or [])
+                matched = any(same_title(title, t) for t in titles if t)
+            if not matched:
+                continue
+            if self.read_titles is None:
+                return f"최근 지면({row.get('date') or '지난 호'})"
+            if self._was_read([title] + [row.get("title") or ""] + list(row.get("titles") or [])):
+                return f"읽은 기사({row.get('date') or '지난 호'})"
+            return ""          # 지난 날 나왔지만 아이가 안 읽은 기사 — 다시 쓴다
+        return ""
+
+
+RECENT_USED_KEYS = ("title", "titles", "link", "source")
+
+
+def save_recent_used(feed, out_path, rss_titles=None, today=None, days=RECENT_USED_DAYS):
+    """발행한 기사의 발행 제목·원문 제목·원문 링크를 data/recent_used.json 에 남긴다.
+
+    지난 지면 보관본에 원문 링크가 없는 호도 있어, 다음 날 중복을 링크와 제목으로 함께 잡는다.
+    최근 14일만 남기고, 같은 날짜를 다시 발행하면(지면 손보기·재실행) 그날 기록을 새로 쓴다.
+    """
+    today = today or datetime.now(KST)
+    date = str(feed.get("date") or "").strip()
+    if not ARCHIVE_DATE_RE.match(date):
+        return None
+    path = os.path.join(os.path.dirname(out_path) or ".", RECENT_USED_FILE)
+    data = _read_json(path) or {}
+    rss_titles = rss_titles or {}
+    articles = []
+    for article in feed.get("articles") or []:
+        if not isinstance(article, dict):
+            continue
+        title = str(article.get("title") or "").strip()
+        link = str(article.get("link") or "").strip()
+        rss = str(rss_titles.get(normalize_link(link)) or "").strip()
+        titles = [t for t in (title, rss) if t]
+        row = {key: article.get(key) for key in RECENT_USED_KEYS if article.get(key) is not None}
+        row.update({"title": title, "titles": titles, "link": link})
+        articles.append(row)
+    cutoff = (today - timedelta(days=days)).strftime("%Y-%m-%d")
+    kept = [day for day in data.get("days") or []
+            if isinstance(day, dict) and str(day.get("date") or "") >= cutoff
+            and str(day.get("date") or "") != date]
+    kept.append({"date": date, "articles": articles})
+    kept.sort(key=lambda day: str(day.get("date")), reverse=True)
+    payload = {"version": RECENT_USED_VERSION,
+               "updatedAt": today.isoformat(timespec="seconds"),
+               "days": kept}
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, ensure_ascii=False, indent=1)
+        handle.write("\n")
+    return path, sum(len(day.get("articles") or []) for day in kept)
+
+
+def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=False, recent=None):
     """후보를 모아 아이가 읽을 만한 순으로 정렬한다.
 
     need_knowledge 가 True 면(이번 주에 아직 지식·원리형 기사가 없으면) 과학·기술·상식
     후보에 가점을 주어, 주 1회는 꼭 지식형 기사가 실리게 한다.
+    recent 는 RecentFilter — 최근 지면에 실린(그리고 아이가 읽은) 기사를 걸러 낸다.
     """
     edited_links = edited_links or set()
     now = datetime.now(timezone.utc)
@@ -956,6 +1181,8 @@ def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=Fal
         kept = 0
         blocked = 0
         promo = 0
+        repeated = 0
+        repeated_note = ""
         for entry in parsed.entries:
             title = clean_text(entry.get("title", ""))
             if not title:
@@ -981,6 +1208,13 @@ def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=Fal
             key_title = re.sub(r"[^0-9a-z가-힣]", "", lowered)[:40]
             if key_title in seen_titles or (link and link in seen_links):
                 continue
+            # 지난 지면에 실린 기사(또는 아이가 읽은 기사)는 다시 뽑지 않는다.
+            if recent is not None:
+                why = recent.reason(title, link)
+                if why:
+                    repeated += 1
+                    repeated_note = why
+                    continue
             seen_titles.add(key_title)
             if link:
                 seen_links.add(link)
@@ -1001,7 +1235,8 @@ def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=Fal
             })
             kept += 1
         note = f"{kept}건 후보" + (f" · 어른 주제 {blocked}건 제외" if blocked else "") + (
-            f" · 홍보성 {promo}건 제외" if promo else "")
+            f" · 홍보성 {promo}건 제외" if promo else "") + (
+            f" · 중복 {repeated}건 제외({repeated_note})" if repeated else "")
         status.append((source, url, "OK", len(parsed.entries), note))
 
     # NASA image-article·APOD 같은 사진 단신은 필독 기사에서 빼고 shorts 로 보낸다.
@@ -2219,6 +2454,9 @@ def archive_existing(out_path):
         print("! feed.json 날짜가 YYYY-MM-DD 가 아니라 지난 호 보관을 건너뜀", file=sys.stderr)
         return 1
     print(f"지난 호 보관: {saved[0]} · {saved[1]} ({saved[2]}호)")
+    used = save_recent_used(feed, out_path)
+    if used:
+        print(f"최근 쓴 기사 기록: {used[0]} ({used[1]}편 · {RECENT_USED_DAYS}일 보관)")
     return 0
 
 
@@ -2241,6 +2479,10 @@ def main():
     print("오늘의 신문 — 뉴스 수집 시작")
     existing = load_existing(args.out)
     prev = load_prev_context(args.out)
+    recent = RecentFilter(load_recent_articles(args.out),
+                          load_read_titles(os.environ.get("KIDSNEWS_SYNC_URL", ""),
+                                           os.environ.get("KIDSNEWS_SYNC_PASS", "")))
+    print(f"최근 지면 기사 {len(recent.recent)}줄을 중복 검사에 씁니다")
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     gemini = gemini_model(gemini_key) if gemini_key else None
     # 모델을 실제로 못 찾으면 키가 있어도 예전처럼 편집본을 살리는 쪽으로 돈다.
@@ -2257,7 +2499,7 @@ def main():
     if week_articles:
         print(f"이번 주 지식·원리형 기사: {'있음' if not need_knowledge else '아직 없음 — 오늘 지식형 후보를 앞세웁니다'}")
     candidates, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini, prev=prev,
-                                              need_knowledge=need_knowledge)
+                                              need_knowledge=need_knowledge, recent=recent)
 
     print("\n소스별 상태")
     for source, url, state, total, note in status:
@@ -2289,6 +2531,15 @@ def main():
             print(f"지난 호 보관: {saved[0]} · {saved[1]} ({saved[2]}호)")
     except OSError as exc:  # noqa: BLE001 — 보관이 실패해도 오늘 신문은 그대로 나간다.
         print(f"! 지난 호 보관 실패: {exc}", file=sys.stderr)
+
+    # 🔁 최근 쓴 기사 기록 — 다음 날 같은 기사가 다시 뽑히지 않게 제목·원문 제목·원문 링크를 남긴다.
+    try:
+        rss_titles = {normalize_link(c["link"]): c["title"] for c in candidates if c.get("link")}
+        used = save_recent_used(feed, args.out, rss_titles=rss_titles)
+        if used:
+            print(f"최근 쓴 기사 기록: {used[0]} ({used[1]}편 · {RECENT_USED_DAYS}일 보관)")
+    except OSError as exc:  # noqa: BLE001 — 기록이 실패해도 오늘 신문은 그대로 나간다.
+        print(f"! 최근 쓴 기사 기록 실패: {exc}", file=sys.stderr)
 
     # 🎁 주말 별책부록 — 이번 주 기사를 쌓고, 토·일(또는 비었을 때) 세 가지 놀이를 만든다.
     try:
