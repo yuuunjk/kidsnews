@@ -46,10 +46,12 @@ jobs:
         if: steps.today.outputs.skip != 'true'
         run: pip install feedparser requests
 
-      - name: 뉴스 모으기 (data/feed.json · data/supplement.json)
+      - name: 뉴스 모으기 (data/feed.json · data/supplement.json · data/archive · data/recent_used.json)
         if: steps.today.outputs.skip != 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # 없어도 폴백으로 안전하게 돌아요
+          KIDSNEWS_SYNC_URL: ${{ secrets.KIDSNEWS_SYNC_URL }}     # 읽은 기사 목록(구글 시트 /exec)
+          KIDSNEWS_SYNC_PASS: ${{ secrets.KIDSNEWS_SYNC_PASS }}   # 시트 암호 — 없으면 지난 7일 지면 기사를 모두 뺍니다
         run: python scripts/fetch_news.py
 
       - name: 바뀐 게 있으면 커밋·푸시
@@ -57,11 +59,12 @@ jobs:
         run: |
           git config user.name  "kidsnews-bot"
           git config user.email "kidsnews-bot@users.noreply.github.com"
-          if git diff --quiet -- data/feed.json data/supplement.json; then
+          if git diff --quiet -- data/; then
             echo "오늘은 새로 담을 기사가 없어요."
             exit 0
           fi
-          git add data/feed.json data/supplement.json
+          # 지난 호 보관본(data/archive)과 최근 쓴 기사 기록(data/recent_used.json)까지 함께 커밋합니다.
+          git add data/
           git commit -m "data: $(TZ=Asia/Seoul date +%F) 오늘의 신문 갱신"
           git push
 
