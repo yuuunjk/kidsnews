@@ -5,7 +5,7 @@
   python3 scripts/test_feed_quality.py
 
 사용자 요구: "미션 기사는 단신이 오면 안 돼."
- → leadId(1면 미션)와 articles(필독)에는 4문단·600자 이상 장문 본문만 들어간다.
+ → leadId(1면 미션)와 articles(필독)에는 4문단·450자 이상 장문 본문만 들어간다.
 """
 import importlib.util
 import pathlib
@@ -80,7 +80,7 @@ links = [a["link"] for a in feed["articles"]]
 check("3문단 기사 제외", "https://x/three-a" not in links and "https://x/three-b" not in links, str(links))
 check("4문단 기사로 채움", links == ["https://x/long-c", "https://x/long-d"], str(links))
 check("모든 기사 4문단 이상", all(len(a["body"]) >= fn.MIN_BODY_PARAS for a in feed["articles"]))
-check("모든 기사 600자 이상", all(a["chars"] >= fn.MIN_BODY_CHARS for a in feed["articles"]))
+check("모든 기사 450자 이상", all(a["chars"] >= fn.MIN_BODY_CHARS for a in feed["articles"]))
 
 # --- 3. 1면 미션 기사 ----------------------------------------------------
 print("== 1면 미션 기사 ==")
@@ -93,7 +93,7 @@ lead = next(a for a in feed["articles"] if a["id"] == feed["leadId"])
 check("leadId 기사가 존재", bool(lead), feed["leadId"])
 check("1면은 단신이 아님", lead["link"] != "https://x/brief-lead", lead["link"])
 check("1면 본문 4문단 이상", len(lead["body"]) >= fn.MIN_BODY_PARAS, str(len(lead["body"])))
-check("1면 본문 600자 이상", lead["chars"] >= fn.MIN_BODY_CHARS, str(lead["chars"]))
+check("1면 본문 450자 이상", lead["chars"] >= fn.MIN_BODY_CHARS, str(lead["chars"]))
 check("1면이 첫 번째 기사(a1)", feed["articles"][0]["id"] == "a1" and feed["leadId"] == "a1", feed["leadId"])
 
 # --- 4. 스포츠는 1면이 되지 않음 -----------------------------------------

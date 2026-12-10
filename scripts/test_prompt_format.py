@@ -74,7 +74,10 @@ donga_prompt = fn.build_prompt(DONGA)
 default_prompt = fn.build_prompt(ARTICLE)
 check("어린이동아 — 원문 흐름·표현 보존 지침", "문장 흐름·핵심 표현을 그대로 살려 다듬는다" in donga_prompt)
 check("어린이동아 — 군더더기(기자 이름·캡션) 정리 지침", "기자 이름·사진 설명(캡션)" in donga_prompt)
-check("어린이동아 — 4문단 600자 이상 규격", "4문단으로 정리하고, 공백을 포함해 600자 이상" in donga_prompt)
+check("어린이동아 — 4문단 650~800자 규격", "4문단으로 정리하고, 공백을 포함해 650~800자" in donga_prompt)
+check("분량 규칙 — 두 프롬프트 모두 650~800자·문단 150~190자",
+      all("650~800자" in p and "150~190자" in p and "단신처럼 짧게 줄이지 않는다" in p
+          for p in (donga_prompt, default_prompt)))
 check("어린이동아 — 낱말 3개·퀴즈 2개 규격", "어려운 낱말 3개" in donga_prompt and "quiz 는 2문제" in donga_prompt)
 check("어린이동아 — 쉬운 말로 고쳐 쓰는 지침은 빠짐", "초등 2~3학년이 읽을 수 있게 다시 쓰되" not in donga_prompt)
 check("다른 매체 — 기존 초2~3 쉽게 쓰기 유지", "초등 2~3학년이 읽을 수 있게 다시 쓰되" in default_prompt)
