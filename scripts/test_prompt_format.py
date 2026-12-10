@@ -51,7 +51,7 @@ def run(label):
     check("quiz 예시 복원", '{"kind":"content","q":"...","opts":["...","...","..."],"ans":0}' in prompt)
     check("이중 중괄호가 남지 않음", "{{" not in prompt and "}}" not in prompt)
     check("템플릿 자리표시자 미노출", "{title}" not in prompt and "{description}" not in prompt
-          and "{source}" not in prompt)
+          and "{source}" not in prompt and "{voice}" not in prompt and "{style}" not in prompt)
 
 
 print("== 404 응답의 대체 모델 힌트 ==")
@@ -72,12 +72,12 @@ print("== 출처별 프롬프트 ==")
 DONGA = dict(ARTICLE, source="어린이동아")
 donga_prompt = fn.build_prompt(DONGA)
 default_prompt = fn.build_prompt(ARTICLE)
-check("어린이동아 — 원문 문체·흐름 보존 지침", "원문의 문체·문장 흐름·핵심 표현과 비유를 최대한 살려서" in donga_prompt)
+check("어린이동아 — 원문 흐름·표현 보존 지침", "문장 흐름·핵심 표현을 그대로 살려 다듬는다" in donga_prompt)
 check("어린이동아 — 군더더기(기자 이름·캡션) 정리 지침", "기자 이름·사진 설명(캡션)" in donga_prompt)
 check("어린이동아 — 4문단 600자 이상 규격", "4문단으로 정리하고, 공백을 포함해 600자 이상" in donga_prompt)
 check("어린이동아 — 낱말 3개·퀴즈 2개 규격", "어려운 낱말 3개" in donga_prompt and "quiz 는 2문제" in donga_prompt)
-check("어린이동아 — 쉬운 말로 고쳐 쓰는 지침은 빠짐", "아주 쉬운 말로 쓴다" not in donga_prompt)
-check("다른 매체 — 기존 초2~3 쉽게 쓰기 유지", "아주 쉬운 말로 쓴다" in default_prompt)
+check("어린이동아 — 쉬운 말로 고쳐 쓰는 지침은 빠짐", "초등 2~3학년이 읽을 수 있게 다시 쓰되" not in donga_prompt)
+check("다른 매체 — 기존 초2~3 쉽게 쓰기 유지", "초등 2~3학년이 읽을 수 있게 다시 쓰되" in default_prompt)
 check("다른 매체 — 어린이동아 지침 없음", "원문의 문체·문장 흐름" not in default_prompt)
 check("두 프롬프트 모두 치환 잔여물 없음",
       all("{style}" not in p and "{{" not in p for p in (donga_prompt, default_prompt)))
