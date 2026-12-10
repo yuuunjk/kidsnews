@@ -1722,9 +1722,12 @@ function dayLabel(d){ return `${d.getMonth()+1}/${d.getDate()}`; }
    · 지난 호를 보는 동안 읽음·퀴즈·스크랩은 그 지면의 날짜로 남는다(그날 기록과 그대로 이어진다).
    · 오늘의 미션·루틴 XP(luka.kidsnews.done.v1)는 오늘 지면(data/feed.json)에서만 움직인다. */
 function issueDate(){
-  if (!todayFeed || feed === todayFeed) return todayKey();
+  /* 지면의 발행일을 먼저 본다 — 자정(00:00)이 지나 새 신문이 나오기 전(03:09 발행 전)까지
+     어제 지면의 ✓ 읽음·퀴즈 기록이 todayKey()(다음 날) 로 밀리지 않고 그대로 남도록.
+     오늘 미션·루틴 XP·오늘 읽음 통계는 todayKey() 를 그대로 쓴다(자정에 정상 리셋). */
   const d = feed && String(feed.date || '');
-  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : todayKey();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  return todayKey();
 }
 function isTodayIssue(){ return !todayFeed || feed === todayFeed; }
 function issueNumberOf(f){
