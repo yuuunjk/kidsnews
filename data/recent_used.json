@@ -1,7 +1,75 @@
 {
  "version": 1,
- "updatedAt": "2026-12-10T06:50:24+09:00",
+ "updatedAt": "2026-12-11T06:20:02+09:00",
  "days": [
+  {
+   "date": "2026-12-11",
+   "articles": [
+    {
+     "title": "네이처가 뽑은 올해의 과학자 10명",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170511",
+     "source": "어린이동아",
+     "titles": [
+      "네이처가 뽑은 올해의 과학자 10명",
+      "AI 시대에도 빛난 인간 과학자들의 힘!"
+     ]
+    },
+    {
+     "title": "반려동물과 함께 궁궐에 들어가는 문제를 두고 논쟁이 벌어졌어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170525",
+     "source": "어린이동아",
+     "titles": [
+      "반려동물과 함께 궁궐에 들어가는 문제를 두고 논쟁이 벌어졌어요",
+      "반려동물 궁궐 출입 허용 찬반… \"함께 문화유산 관람할 권리\" vs \"소중한 문화유산 보호해야\""
+     ]
+    },
+    {
+     "title": "한국민속촌 귀신 참교육 체험을 두고 벌어진 논쟁",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170516",
+     "source": "어린이동아",
+     "titles": [
+      "한국민속촌 귀신 참교육 체험을 두고 벌어진 논쟁",
+      "귀신이 아이 훈육해도 될까?… \"부모 동의한 체험\" vs \"어린이에게 공포심 줘\""
+     ]
+    },
+    {
+     "title": "런던 버킹엄 궁전 근처에 짧은 다리 강아지 산타들이 모였어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170493",
+     "source": "어린이동아",
+     "titles": [
+      "런던 버킹엄 궁전 근처에 짧은 다리 강아지 산타들이 모였어요",
+      "우리는 짧은 다리 강아지 산타!"
+     ]
+    },
+    {
+     "title": "바닷새가 위치를 숨긴 배를 찾아내요",
+     "link": "https://newsforkids.net/articles/2026/12/10/using-seabirds-to-track-hidden-boats/",
+     "source": "News for Kids",
+     "titles": [
+      "바닷새가 위치를 숨긴 배를 찾아내요",
+      "Using Seabirds To Track Hidden Boats"
+     ]
+    },
+    {
+     "title": "카타르 월드컵 16강 이끈 벤투 감독, 프로축구 전북 감독에 올랐어요",
+     "link": "https://www.donga.com/news/Sports/article/all/20261211/135180748/2",
+     "source": "동아일보",
+     "titles": [
+      "카타르 월드컵 16강 이끈 벤투 감독, 프로축구 전북 감독에 올랐어요",
+      "카타르 월드컵 韓 16강 이끈 벤투, 전북 지휘봉 잡다"
+     ]
+    },
+    {
+     "title": "배드민턴 안세영 선수, 57연승 달리며 한 시즌 최다 연승 눈앞에",
+     "link": "https://www.donga.com/news/Sports/article/all/20261210/135177525/1",
+     "source": "동아일보",
+     "titles": [
+      "배드민턴 안세영 선수, 57연승 달리며 한 시즌 최다 연승 눈앞에",
+      "‘역전 여제’ 안세영, 57연승 질주… 시즌 12승-최다 연승 신기록 초읽기"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-10",
    "articles": [
