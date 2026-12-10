@@ -1,7 +1,30 @@
 {
  "version": 1,
- "updatedAt": "2026-12-10T06:50:24+09:00",
+ "updatedAt": "2026-12-11T05:07:37+09:00",
  "days": [
+  {
+   "date": "2026-12-11",
+   "articles": [
+    {
+     "title": "안양 정관장, 울산 현대모비스를 꺾고 2연승을 달렸어요",
+     "link": "https://www.donga.com/news/Sports/article/all/20261208/135165594/1",
+     "source": "동아일보",
+     "titles": [
+      "안양 정관장, 울산 현대모비스를 꺾고 2연승을 달렸어요",
+      "프로농구 정관장, 현대모비스에 86-70 완승…2연승 질주"
+     ]
+    },
+    {
+     "title": "아스널, 비니시우스 주니어 영입을 그만두기로 했어요",
+     "link": "https://www.bbc.co.uk/sport/football/articles/c6d91pw87nq8o?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Sport",
+     "titles": [
+      "아스널, 비니시우스 주니어 영입을 그만두기로 했어요",
+      "Arsenal end pursuit of Vinicius Jr - Thursday gossip"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-10",
    "articles": [
