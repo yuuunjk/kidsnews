@@ -9,8 +9,9 @@
   r11 — 상단 ⚙️ 설정 왼쪽에 🔄 동기화 버튼 (index.html 캐시 갱신)
   r12 — 좁은 폰 헤더에서 상단 버튼 5개가 한 줄에 서도록 여백 조정 (index.html 캐시 갱신)
   r13 — 🗂️ 지난 호 다시 보기 — data/archive/* 는 네트워크 우선(지난 호를 고치면 바로 반영)
+  r14 — 초2~3 눈높이 글씨 크기 — 기사 본문 21px·행간 1.85, 카드·단신·퀴즈·인쇄 A4까지 한 단계 확대 (index.html 캐시 갱신)
 */
-const VERSION = 'kidsnews-v1.3.0-r13';
+const VERSION = 'kidsnews-v1.3.0-r14';
 const CORE = [
   './',
   'index.html',
