@@ -1086,6 +1086,22 @@ def _polite_ending(char: str) -> str:
     return "아요" if vowel in (0, 8, 9, 10) else "어요"        # ㅏ·ㅗ·ㅘ·ㅙ
 
 
+# 'ㅂ니다' 앞 글자의 모음 → '~아/어요'로 줄어든 모음
+#   비추+ㅂ니다→비춰요(ㅜ→ㅝ) · 다니+ㅂ니다→다녀요(ㅣ→ㅕ)
+#   ㅏ·ㅐ·ㅓ·ㅔ는 줄지 않고 그대로 '~요'를 붙인다(가+ㅂ니다→가요).
+#   ㅡ·ㅗ는 '만들다→만듭니다'와 '쓰다→씁니다'처럼 어긋나는 활용이 섞여 있어 건드리지 않는다.
+CONTRACTED_VOWEL = {13: 14, 20: 6}
+
+
+def _with_vowel(char: str, vowel: int) -> str:
+    """받침을 떼고 모음만 바꾼 음절 — '비추'(ㅜ) + ㅝ → '춰'."""
+    code = ord(char) - 0xAC00
+    if not (0 <= code < 11172):
+        return char
+    initial, _, jong = code // 588, (code // 28) % 21, code % 28
+    return chr(0xAC00 + initial * 588 + vowel * 28 + (0 if jong == 17 else jong))
+
+
 def to_polite(text: str) -> str:
     """'~입니다 / ~합니다 / ~습니다' 같은 딱딱한 말투를 담백한 '~해요'체로 바꾼다.
 
@@ -1103,7 +1119,16 @@ def to_polite(text: str) -> str:
         return match.group(1) + _polite_ending(match.group(1))
 
     def bnida(match):
-        return _strip_batchim(match.group(1)) + "요"
+        char = match.group(1)
+        code = ord(char) - 0xAC00
+        if not (0 <= code < 11172) or code % 28 != 17:      # 앞 글자 받침이 ㅂ이 아니면 그대로
+            return match.group(0)
+        vowel = (code // 28) % 21
+        if vowel in (0, 1, 4, 5):                            # ㅏ·ㅐ·ㅓ·ㅔ — '가요·내요·서요'
+            return _strip_batchim(char) + "요"
+        if vowel in CONTRACTED_VOWEL:                        # ㅜ·ㅣ — '비춰요·다녀요'
+            return _with_vowel(char, CONTRACTED_VOWEL[vowel]) + "요"
+        return match.group(0)
 
     for plain, polite in (("갑니다", "가요"), ("봅니다", "봐요"), ("옵니다", "와요"),
                           ("줍니다", "줘요"), ("십니다", "세요")):
