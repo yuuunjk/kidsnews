@@ -547,7 +547,7 @@ body.supp-on .archbar{display:none}
 .set-note{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line-soft);font-size:10.3px;line-height:1.65;color:var(--muted)}
 .set-note b{color:var(--ink-2)}
 
-/* ---------- 🔐 설정 잠금 (패턴 · 4자리 비번 · 비상 1004) ---------- */
+/* ---------- 🔐 설정 잠금 (패턴 · 4자리 비번) ---------- */
 .lockveil{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(27,42,70,.55)}
 .lockveil[hidden]{display:none}
 .lockcard{
@@ -580,6 +580,8 @@ body.supp-on .archbar{display:none}
 .lk-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:252px;margin:0 auto}
 .lk-kp{appearance:none;height:54px;border:1px solid var(--line);border-radius:14px;background:#FFFDF6;font-family:var(--serif);font-size:22px;color:var(--ink);cursor:pointer;line-height:1;transition:border-color .12s}
 .lk-kp.fn{background:var(--paper-2);font-family:inherit;font-size:13px;font-weight:700;color:var(--ink-2);letter-spacing:.02em}
+.lk-kp.clear{font-size:12.5px;letter-spacing:-.01em}
+.lk-kp[data-k="del"]{font-size:20px;font-family:inherit;font-weight:600}
 .lk-kp:hover{border-color:#C9BCA4}
 /* 미러링 대비 — 누른 숫자가 색으로 남지 않게 */
 .lk-kp:active,.lk-kp:focus{outline:none;background:#FFFDF6;border-color:var(--line);color:var(--ink)}
@@ -1650,13 +1652,13 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
         <button class="lk-kp" type="button" data-k="7">7</button>
         <button class="lk-kp" type="button" data-k="8">8</button>
         <button class="lk-kp" type="button" data-k="9">9</button>
-        <button class="lk-kp fn" type="button" data-k="del">←</button>
+        <button class="lk-kp fn clear" type="button" data-k="clear" aria-label="전체 삭제">전체삭제</button>
         <button class="lk-kp" type="button" data-k="0">0</button>
-        <button class="lk-kp fn" type="button" data-k="go">열기</button>
+        <button class="lk-kp fn" type="button" data-k="del" aria-label="한 자리 삭제">⌫</button>
       </div>
     </div>
     <p class="lk-err" id="lockErr"></p>
-    <p class="lk-note" id="lockNote">비상 비번 <b>1004</b>는 언제나 열려요.</p>
+    <p class="lk-note" id="lockNote" hidden></p>
   </div>
 </div>
 
@@ -2868,7 +2870,7 @@ function paintSyncUI(){
   }
   $('syncGo').textContent = syncCfg.token ? '암호 바꾸고 동기화' : '연결하고 동기화';
 }
-/* ---------- 🔐 설정 잠금 (패턴 · 4자리 비밀번호 · 비상 1004) ---------- */
+/* ---------- 🔐 설정 잠금 (패턴 · 4자리 비밀번호) ---------- */
 const LOCK_KEY = 'luka.kidsnews.lock.v1';
 const LOCK_EMERGENCY = '1004';
 let lockCfg = readLockCfg();
@@ -2932,8 +2934,8 @@ function lockPaint(){
     else { title = '🔢 한 번 더'; sub = '같은 숫자를 한 번 더 넣어 확인해 주세요.'; }
   }else{
     $('lockKicker').textContent = 'SETTINGS LOCK';
-    if (lockTab === 'pattern') sub = lockCfg.pattern ? '설정을 열려면 등록한 패턴을 그려 주세요.' : '아직 등록한 패턴이 없어요. 비밀번호(비상 1004)로 열어 주세요.';
-    else sub = lockCfg.pin ? '4자리 비밀번호를 넣어 주세요.' : '비상 비번 1004로 열 수 있어요.';
+    if (lockTab === 'pattern') sub = lockCfg.pattern ? '설정을 열려면 등록한 패턴을 그려 주세요.' : '아직 등록한 패턴이 없어요. 비밀번호로 열어 주세요.';
+    else sub = '4자리 비밀번호를 넣어 주세요.';
   }
   $('lockTitle').textContent = title;
   $('lockSub').textContent = sub;
@@ -2945,9 +2947,8 @@ function lockPaint(){
   const showPat = isPat || (isUnlock && lockTab === 'pattern');
   $('lockPatBox').hidden = !showPat;
   $('lockPinBox').hidden = showPat;
-  $('lockNote').innerHTML = isUnlock
-    ? '비상 비번 <b>1004</b>는 언제나 열려요.'
-    : '이 기기에만 저장돼요. 나중에 설정에서 바꿀 수 있어요.';
+  $('lockNote').textContent = isUnlock ? '' : '이 기기에만 저장돼요. 나중에 설정에서 바꿀 수 있어요.';
+  $('lockNote').hidden = isUnlock;
 }
 /* — 패턴 — */
 function patHit(x, y){
@@ -3001,7 +3002,7 @@ function patEnd(){
   const s = seq.join('-');
   if (lockStep === 'unlock'){
     if (seq.length >= 4 && lockCfg.pattern && s === lockCfg.pattern){ lockClose(); openSettings(); return; }
-    if (!lockCfg.pattern) lockErr('아직 등록한 패턴이 없어요. 비밀번호(비상 1004)로 열어 주세요.');
+    if (!lockCfg.pattern) lockErr('아직 등록한 패턴이 없어요. 비밀번호로 열어 주세요.');
     else if (seq.length < 4) lockErr('점을 4개 이상 이어 그려 주세요.');
     else lockErr('패턴이 맞지 않아요.');
     setTimeout(patReset, 300);
@@ -3031,6 +3032,7 @@ function patEnd(){
 }
 /* — 숫자 비밀번호 — */
 function pinPress(k){
+  if (k === 'clear'){ lockBuf = ''; lockErr(''); paintPinDots(); return; }
   if (k === 'del'){ lockBuf = lockBuf.slice(0, -1); lockErr(''); paintPinDots(); return; }
   if (k === 'go'){ pinSubmit(); return; }
   if (lockBuf.length >= 4) return;
@@ -3093,7 +3095,7 @@ function lockPaintSettings(){
   if (!on) s = '잠금이 꺼져 있어요. 켜면 ⚙️ 설정을 열 때 패턴이나 비밀번호를 먼저 물어요.';
   else if (lockCfg.mode === 'pattern' && lockCfg.pattern) s = '지금은 패턴 잠금이에요. (' + lockCfg.pattern.split('-').length + '점) 아이가 설정에 손대지 못해요.';
   else if (lockCfg.pin) s = '지금은 4자리 비밀번호 잠금이에요. 아이가 설정에 손대지 못해요.';
-  else s = '아직 비밀번호를 정하지 않았어요. 비상 비번 1004로 열 수 있고, 여기서 패턴이나 비밀번호를 정할 수 있어요.';
+  else s = '아직 비밀번호를 정하지 않았어요. 여기서 패턴이나 비밀번호를 정할 수 있어요.';
   $('lockState').textContent = s;
   $('lockPatBtn').textContent = lockCfg.pattern ? '〰️ 패턴 바꾸기' : '〰️ 패턴 정하기';
   $('lockPinBtn').textContent = lockCfg.pin ? '🔢 비밀번호 바꾸기' : '🔢 비밀번호 정하기';
