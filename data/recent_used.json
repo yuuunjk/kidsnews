@@ -1,7 +1,75 @@
 {
  "version": 1,
- "updatedAt": "2026-12-11T06:20:02+09:00",
+ "updatedAt": "2026-12-12T04:30:30+09:00",
  "days": [
+  {
+   "date": "2026-12-12",
+   "articles": [
+    {
+     "title": "영국 런던 벽면에 나타난 뱅크시의 새로운 그림",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170519",
+     "source": "어린이동아",
+     "titles": [
+      "영국 런던 벽면에 나타난 뱅크시의 새로운 그림",
+      "얼굴 없는 예술가 ‘뱅크시’의 신작, 배우 마이클 케인 추모해요"
+     ]
+    },
+    {
+     "title": "우주정거장 러닝머신으로 42.195㎞ 마라톤을 완주했어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170513",
+     "source": "어린이동아",
+     "titles": [
+      "우주정거장 러닝머신으로 42.195㎞ 마라톤을 완주했어요",
+      "우주에서 42.195㎞ 달렸다! 우주비행사의 특별한 마라톤"
+     ]
+    },
+    {
+     "title": "반려동물과 함께 궁궐에 들어가는 문제를 두고 논쟁이 벌어졌어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170525",
+     "source": "어린이동아",
+     "titles": [
+      "반려동물과 함께 궁궐에 들어가는 문제를 두고 논쟁이 벌어졌어요",
+      "반려동물 궁궐 출입 허용 찬반… \"함께 문화유산 관람할 권리\" vs \"소중한 문화유산 보호해야\""
+     ]
+    },
+    {
+     "title": "초등학생 시혁이가 다시 조선 시대 노비가 되었어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170514",
+     "source": "어린이동아",
+     "titles": [
+      "초등학생 시혁이가 다시 조선 시대 노비가 되었어요",
+      "어느 날, 또 노비가 되었다 1. 다시 조선으로"
+     ]
+    },
+    {
+     "title": "축구장에 내린 따뜻한 인형 비",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170530",
+     "source": "어린이동아",
+     "titles": [
+      "축구장에 내린 따뜻한 인형 비",
+      "축구장에 내린 따뜻한 인형 비!"
+     ]
+    },
+    {
+     "title": "미국 항공우주국이 커다란 우주 망원경으로 수많은 행성을 찾아요",
+     "link": "https://www.bbc.co.uk/newsround/articles/ck5y173z678wo?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "미국 항공우주국이 커다란 우주 망원경으로 수많은 행성을 찾아요",
+      "How can one telescope find 100,000 planets?"
+     ]
+    },
+    {
+     "title": "12살 테이건 브래실이 피클을 팔아 가족을 돕는 까닭",
+     "link": "https://www.timeforkids.com/g34/service-stars-star-power-teigan-brassil/",
+     "source": "TIME for Kids",
+     "titles": [
+      "12살 테이건 브래실이 피클을 팔아 가족을 돕는 까닭",
+      "Star Power: Teigan Brassil"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-11",
    "articles": [
