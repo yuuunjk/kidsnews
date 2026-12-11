@@ -37,6 +37,7 @@ scripts/fetch_news.py      무료 RSS 수집 · 금칙어 필터 · 분야 상�
                            · 주말 별책부록 누적/생성(OX · 교차 퍼즐 · 1등 뉴스)
 scripts/test_supplement.py 별책부록 생성 점검 (네트워크 없음)
 scripts/test_archive.py    지난 호 보관(data/archive) 점검 (네트워크 없음)
+scripts/test_shorts_style.py 사진·단신 문체·표기 점검 (네트워크 없음)
 scripts/requirements.txt
 ```
 
@@ -118,6 +119,7 @@ python3 scripts/fetch_news.py --archive-only  # 수집 없이, 이미 있는 fee
 
 - 최근 96시간 기사만, 금칙어(사건·사고·정치·전쟁 등) 제외, 분야별 상한(과학 2·경제 2·세상 2·스포츠 1·생각 1, 하루 7건)
 - NASA `image-article`·APOD 같은 2~3줄 단신은 필독에서 빼고 `shorts` 로 분리합니다. APOD은 `science.nasa.gov/feed/apod-basic` 의 깨끗한 제목·설명을 먼저 쓰고, 홈페이지 메뉴 찌꺼기(Archive·Index·RSS…)와 제목 앞의 `-` `–` `:` 는 걷어 냅니다.
+- **단신도 기사와 같은 담백한 `~해요`체**로 씁니다(12-12). Gemini 가 있으면 `SHORTS_PROMPT` 로 두 줄을 새로 쓰고, 없거나 막히면 번역문에 `fix_short_text()` 를 걸어 `~입니다/합니다/습니다` → `~해요/했어요`, 영어 괄호(`(Carina Nebula Complex)`) 제거, 질문 줄 빼기를 합니다. 고유명사는 본지 기사와 같은 표기로 맞춥니다 — `낸시 그레이스 로먼`(줄여 쓸 때 `로먼`), `가이아`. `로만`·`로마` 로 갈리지 않습니다. 회귀 검사는 `python3 scripts/test_shorts_style.py`.
 - 기업 홍보성 기사(제품·컬렉션 출시, 브랜드 협업 테마공간·전시, 단순 성금·기부, 할인·경품 판촉)는 후보에서 뺍니다. 박물관·과학관·국립기관의 전시처럼 아이가 배울 것이 있는 기사는 남깁니다.
 - `GEMINI_API_KEY` 가 있으면 Gemini 모델이 4문단 장문 본문·왜·낱말·퀴즈를 만듭니다(무료 등급)
 - 출처가 `어린이동아`인 기사는 이미 어린이 눈높이 기사라, 원문의 흐름·핵심 표현을 살려 다듬기만 하고(기자 이름·캡션·관련 기사 안내만 정리, 4문단 600자 이상) 다른 매체는 초2~3 눈높이로 쉽게 다시 씁니다.

@@ -28,6 +28,10 @@ NASA image-article·APOD 같은 2~3줄 단신은 필독 기사에서 빼고 `sho
 APOD 단신은 깨끗한 APOD 피드(science.nasa.gov/feed/apod-basic)의 제목·설명을 먼저 쓰고,
 NASA 메인 피드 요약에 섞여 오는 홈페이지 메뉴 찌꺼기(Archive·Index·RSS…)와
 제목 앞의 `-` `–` `:` 같은 군더더기는 걷어 낸 뒤 천문 설명 문장만 남긴다.
+단신도 기사와 같은 담백한 '~해요'체로 쓴다 — Gemini 가 있으면 SHORTS_PROMPT 로 다시 쓰고,
+없으면 번역문에 표기·말투 후처리(fix_short_text)를 건다(2026-12-12 사용자: "개선해").
+고유명사는 본지 기사와 같은 표기로 맞춘다 — 낸시 그레이스 로먼(줄여 쓸 때 '로먼'), 가이아.
+'로만'·'로마'로 갈리거나, '용골 성운 단지(Carina Nebula Complex)'처럼 영어를 괄호로 달지 않는다.
 1면 미션 기사는 스포츠를 뺀 sci·eco·world·think 에서 고르되, 직전 feed.json 의 1면 분야와
 다른 분야를 먼저 보고(그 안에서 어제 없던 새 기사 → 사진 있는 기사 순), 이틀 연속 같은 분야가 나오지 않게 한다.
 최근 7일 지면(data/archive/*.json)·data/recent_used.json(14일)에 실린 기사는 다시 뽑지 않되,
@@ -1020,6 +1024,268 @@ def gemini_editorial(article):
 
 
 # ---------------------------------------------------------------------------
+# 사진·단신 문체·표기 (2026-12-12)
+#   12-12 사용자(아침 브리핑 제안 → "개선해"): 사진·단신이 기계 번역 그대로 실려
+#     · '~입니다', '통과 방법을 사용하여', '용골 성운 단지(Carina Nebula Complex)' 같은 직역 투가 남고
+#     · 같은 망원경이 기사에서는 '낸시 그레이스 로먼', 단신에서는 '로만'/'로마'로 갈렸다.
+#   → 단신도 기사와 같은 담백한 '~해요'체로 쓴다.
+#     Gemini 가 있으면 SHORTS_PROMPT 로 두 줄을 새로 쓰고, 키가 없거나 막히면
+#     기계 번역문에 후처리(fix_short_text)만 걸어 표기·말투를 다듬는다.
+#     어느 쪽이든 결과는 short_style_report() 로 한 번 더 보고, 걸리면 한 번만 다시 부탁한다.
+# ---------------------------------------------------------------------------
+ROMAN_KO = "낸시 그레이스 로먼"      # 본지 기사(a6)와 같은 표기 — '로만'·'로마' 로 갈리지 않게
+GAIA_KO = "가이아"
+
+# 고유명사 표기 사전 — (정규식, 바꿀 말). 새 이름이 갈리면 여기에 한 줄씩 더한다.
+PROPER_NOUN_RULES = (
+    (r"낸시\s*그레이스\s*로[만마]", "낸시 그레이스 로먼"),
+    (r"로[만마](?=\s*(?:우주\s*)?망원경)", "로먼"),
+    (r"로[만마](?=\s*(?:텔레스코프|우주\s*텔레스코프))", "로먼"),
+    (r"(?<![가-힣])로만(?=$|[\s과와이가은는을를의에도])", "로먼"),
+    (r"\bGaia\b", GAIA_KO),
+    (r"게이아", GAIA_KO),
+)
+
+# 설명에 딸려 오는 영어 괄호 — '(Carina Nebula Complex)' '(Nancy Grace Roman Space Telescope)'.
+# 괄호 안이 숫자·한글이면(예: '(우리말로 「호기심」)') 그대로 둔다.
+EN_PAREN_RE = re.compile(r"\s*\(\s*[A-Za-z][A-Za-z0-9 .\-’'&/+]{0,60}\)")
+SHORTS_MAX_LINE = 90                 # 단신 한 줄이 이보다 길면 초2~3이 읽기 어렵다
+
+SHORT_STYLE_MARKERS = (
+    ("딱딱한 말투", r"입니다|합니다|됩니다|습니다|ㅂ니다"),
+    ("영어 괄호", r"\(\s*[A-Za-z]"),
+    ("질문·되묻기", r"\?"),
+    ("고유명사 표기", r"(?<![가-힣])로만|로마(?=\s*(?:우주\s*)?망원경)|게이아|\bGaia\b"),
+    ("번역투", r"통과 방법|에 의해|에 의하여|에 대한 [가-힣]|하는 것이 가능|라는 사실을 알 수|"
+                r"를 가지고 있는|을 가지고 있는"),
+    ("동화 구연체", r"답니다|랍니다|지요|거든요|더라고요"),
+    ("미사여구", r"아주 특별한|정말 멋진|놀라운|신비로운|마법 같은|잊지 못할|감동적"),
+)
+
+
+def _has_batchim(char: str) -> bool:
+    """한글 음절에 받침이 있는지('나' → False, '것' → True)."""
+    code = ord(char) - 0xAC00
+    return 0 <= code < 11172 and code % 28 != 0
+
+
+def _strip_batchim(char: str) -> str:
+    """받침을 뗀 음절 — '냅' → '내', '갑' → '가'.  한글이 아니면 그대로."""
+    code = ord(char) - 0xAC00
+    if not (0 <= code < 11172):
+        return char
+    return chr(0xAC00 + (code // 28) * 28)
+
+
+def _polite_ending(char: str) -> str:
+    """마지막 글자 모음으로 '~아요'와 '~어요'를 고른다 — '받' → '아요', '먹' → '어요'."""
+    code = ord(char) - 0xAC00
+    if not (0 <= code < 11172):
+        return "어요"
+    vowel = (code // 28) % 21
+    return "아요" if vowel in (0, 8, 9, 10) else "어요"        # ㅏ·ㅗ·ㅘ·ㅙ
+
+
+def to_polite(text: str) -> str:
+    """'~입니다 / ~합니다 / ~습니다' 같은 딱딱한 말투를 담백한 '~해요'체로 바꾼다.
+
+    문장을 새로 쓰지는 않는다 — Gemini 가 쓴 단신은 이미 '~해요'체라 거의 그대로 두고,
+    Gemini 없이 번역만 한 날 남는 기계 번역 말투를 걷어 내는 안전망이다.
+    받침을 보고 '하나입니다 → 하나예요', '것입니다 → 것이에요' 처럼 고르고,
+    '찾아냅니다 → 찾아내요', '받습니다 → 받아요' 처럼 마지막 글자 모음으로 '~아요/어요'를 고른다.
+    """
+    text = text or ""
+
+    def imnida(match):
+        return match.group(1) + ("이에요" if _has_batchim(match.group(1)) else "예요")
+
+    def seumnida(match):
+        return match.group(1) + _polite_ending(match.group(1))
+
+    def bnida(match):
+        return _strip_batchim(match.group(1)) + "요"
+
+    for plain, polite in (("갑니다", "가요"), ("봅니다", "봐요"), ("옵니다", "와요"),
+                          ("줍니다", "줘요"), ("십니다", "세요")):
+        text = text.replace(plain, polite)
+    text = re.sub(r"([가-힣])입니다", imnida, text)
+    text = re.sub(r"([가-힣])합니다", r"\1해요", text)
+    text = re.sub(r"([가-힣])됩니다", r"\1돼요", text)
+    text = re.sub(r"([가-힣])(었|았|였)습니다", r"\1\2어요", text)
+    text = text.replace("있습니다", "있어요").replace("없습니다", "없어요")
+    text = re.sub(r"([가-힣])습니다", seumnida, text)
+    # 'ㅂ니다'는 앞 글자 받침이 ㅂ — '찾아냅니다' → '찾아내요'
+    text = re.sub(r"([가-힣])니다",
+                  lambda m: bnida(m) if m.group(1) and (ord(m.group(1)) - 0xAC00) % 28 == 17
+                  else m.group(0), text)
+    text = re.sub(r"([가-힣])한다(?=[.!?。]?$)", r"\1해요", text)
+    return text
+
+
+def fix_short_text(text: str) -> str:
+    """단신 제목·줄 하나를 다듬는다 — 고유명사 표기 통일 · 영어 괄호 제거 · '~해요'체.
+
+    단신이 기사와 다른 이름으로 갈리거나('로만'·'로마' ↔ '낸시 그레이스 로먼'),
+    영어 이름을 괄호로 달거나, 기계 번역 말투로 끝나는 것을 막는다.
+    """
+    text = tidy_text(clean_text(text))
+    if not text:
+        return ""
+    for pattern, replacement in PROPER_NOUN_RULES:
+        text = re.sub(pattern, replacement, text)
+    text = EN_PAREN_RE.sub("", text)
+    text = to_polite(text)
+    return tidy_text(text)
+
+
+def short_style_report(title, lines):
+    """단신 제목·줄에서 고칠 곳을 모아 [(분류, [걸린 말])] 로 돌려준다.
+
+    기사용 ai_style_report() 보다 단신은 짧으므로 더 엄하게 본다 —
+    딱딱한 말투·영어 괄호·물음표·표기 갈림은 하나만 걸려도 다시 쓰게 한다.
+    """
+    text = " ".join([title or ""] + [line for line in (lines or []) if line])
+    hits = []
+    for name, pattern in SHORT_STYLE_MARKERS:
+        found = sorted({match.group(0).strip() for match in re.finditer(pattern, text)})
+        if found:
+            hits.append((name, found))
+    long_lines = [f"{i + 1}번째 줄" for i, line in enumerate(lines or [])
+                  if len(line) > SHORTS_MAX_LINE]
+    if long_lines:
+        hits.append(("긴 줄", long_lines))
+    return hits
+
+
+SHORTS_PROMPT = """너는 초등학교 2~3학년(만 8~9세)이 매일 아침 읽는 어린이 신문에서 '사진·짧은 뉴스'를 쓰는 기자다.
+아래 우주 사진의 제목과 설명을 바탕으로, 사진 밑에 붙는 짧은 단신을 한국어 JSON으로 써라.
+
+규칙:
+- 사진 한 장과 두 줄로 끝낸다. 줄마다 40~70자, 문장은 짧게 끊는다.
+- 담백한 '~해요 / ~했어요 / ~이에요'체로 쓴다. '~입니다 / ~합니다 / ~습니다'는 쓰지 않는다.
+- 동화 구연체('~답니다·~지요·~거든요')를 쓰지 않는다.
+- 질문으로 시작하거나 끝내지 않는다(물음표 없음). 원문이 질문으로 시작해도 사실 문장으로 바꾼다.
+  (예: '별은 어떻게 형성되고 죽는가?' → '별은 어떻게 태어나고 사라지는지 아직 다 알지 못해요.')
+- 미사여구('놀라운·신비로운·아주 특별한')와 '~에 의해·~를 가지고 있는·~하는 것이 가능하다' 같은
+  번역투를 쓰지 않는다. 한국어 어순(주어-목적어-서술어)으로 쓴다.
+- 괄호로 영어 이름을 달지 않는다. 고유명사는 한국어 표기만 쓴다.
+  (X: '용골 성운 단지(Carina Nebula Complex)' → O: '용골 성운')
+- 고유명사 표기는 본지 기사와 똑같이 맞춘다 — 낸시 그레이스 로먼(줄여 쓸 때 '로먼'), 가이아.
+  '로만·로마·게이아'로 적지 않는다.
+- 숫자·날짜·이름은 원문 그대로. 원문에 없는 내용을 지어내지 않는다.
+- 제목은 30자 안에서, 사진에 담긴 것을 한눈에 알 수 있게 쓴다.
+- JSON 외의 말은 출력하지 않는다.
+
+형식:
+{{"title":"...", "lines":["첫째 줄","둘째 줄"]}}
+
+사진:
+제목: {title}
+설명: {description}
+출처: {source}
+"""
+
+SHORT_STYLE_HINT = """고쳐 쓰기: 위 단신이 아래에 걸렸습니다. 내용은 그대로 두고 다시 써 주세요.
+- '~입니다·~합니다·~습니다' 대신 '~해요·~했어요·~이에요'로 끝낸다.
+- 물음표를 쓰지 않는다(질문으로 시작하거나 끝내지 않는다).
+- 괄호로 영어 이름을 달지 않는다 — '용골 성운 단지(Carina Nebula Complex)' → '용골 성운'.
+- 망원경 이름은 '낸시 그레이스 로먼'(줄여 쓸 때 '로먼'), 탐사선은 '가이아'로 쓴다. '로만·로마' 금지.
+- '통과 방법을 사용하여' 같은 번역투 대신 쉬운 말로 쓴다(예: 별 앞을 지나가는 모습).
+- 두 줄 모두 90자를 넘기지 않는다."""
+
+
+def _parse_short(text):
+    """Gemini 응답 문자열을 {'title', 'lines'} 로. 조건 미달이면 (None, 이유)."""
+    text = re.sub(r"^```(?:json)?|```$", "", (text or "").strip(), flags=re.M).strip()
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return None, f"JSON 아님: {text[:100]!r}"
+    if not isinstance(data, dict):
+        return None, "JSON 객체 아님"
+    title = clean_text(data.get("title") or "")
+    lines = [clean_text(line) for line in (data.get("lines") or []) if clean_text(line)]
+    if not title:
+        return None, "제목 없음"
+    if not lines:
+        return None, "줄 없음"
+    return {"title": title, "lines": lines[:3]}, ""
+
+
+def gemini_short(item):
+    """단신 하나를 Gemini 로 담백한 '~해요'체 두 줄로 쓴다. 키가 없거나 막히면 None.
+
+    돌려주는 글이 문체 검사에 걸리면 걸린 곳을 짚어 한 번만 다시 부탁하고,
+    두 번째도 걸리면 더 나은 쪽(두 번째 → 첫 번째)을 그대로 쓴다.
+    """
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key or GEMINI_FAILS[0] >= GEMINI_MAX_FAILS:
+        return None
+    model = gemini_model(key)
+    if not model:
+        return None
+    apod = is_apod(item)
+    title = clean_apod_title(item.get("title", "")) if apod else clean_text(item.get("title", ""))
+    description = (clean_apod_description(item.get("description", "")) if apod
+                   else clean_text(item.get("description", "")))[:1500]
+    if not description:
+        return None
+    prompt = SHORTS_PROMPT.format(title=title, description=description,
+                                  source=item.get("source", ""))
+    payload = {"contents": [{"parts": [{"text": prompt}]}],
+               "generationConfig": {"temperature": 0.3, "responseMimeType": "application/json",
+                                    "maxOutputTokens": 800}}
+    note = ""
+    first = None
+    for attempt in range(2):
+        if note:
+            payload["contents"][0]["parts"][0]["text"] = prompt + "\n\n" + note
+        try:
+            response = gemini_send(key, model, payload)
+            response.raise_for_status()
+            candidate = (response.json().get("candidates") or [{}])[0]
+            text = "".join(part.get("text", "")
+                           for part in candidate.get("content", {}).get("parts", []))
+            data, reason = _parse_short(text)
+            if data is None:
+                print(f"  · 단신 Gemini 응답 미달({reason}): {title[:30]}", file=sys.stderr)
+                note = ('고쳐 쓰기: {"title":"...", "lines":["첫째 줄","둘째 줄"]} 형식의 JSON 만 출력한다.')
+                continue
+            data["title"] = fix_short_text(data["title"])
+            lines = []
+            for line in data["lines"]:
+                fixed = fix_short_text(line)
+                if fixed:
+                    lines.append(fixed)
+            if not data["title"] or not lines:
+                return None
+            data["lines"] = lines
+            hits = short_style_report(data["title"], data["lines"])
+            if hits and attempt == 0:
+                print(f"  · 단신 문체 표시({ai_style_note(hits)}) — 한 번 더 다듬습니다: "
+                      f"{data['title'][:30]}", file=sys.stderr)
+                first = data
+                note = SHORT_STYLE_HINT
+                continue
+            if hits and first is not None:
+                print(f"  · 다시 쓴 단신에도 문체 표시가 남아({ai_style_note(hits)}) 처음 것을 씁니다: "
+                      f"{data['title'][:30]}", file=sys.stderr)
+                return first
+            if hits:
+                print(f"  · 단신 문체 표시가 남았지만 그대로 싣습니다({ai_style_note(hits)}): "
+                      f"{data['title'][:30]}", file=sys.stderr)
+            GEMINI_FAILS[0] = 0
+            return data
+        except Exception as exc:  # noqa: BLE001
+            GEMINI_FAILS[0] += 1
+            print(f"  ! 단신 Gemini 실패({model}): {type(exc).__name__}: {exc}", file=sys.stderr)
+            if first is not None:
+                return first
+            return None
+    return first
+
+
+# ---------------------------------------------------------------------------
 # 수집
 # ---------------------------------------------------------------------------
 LEAD_POOL = ("sci", "eco", "world", "think")
@@ -1535,16 +1801,19 @@ def resolve_field(item, editorial=None):
 
 
 def _sanitize_short(short):
-    """이미 만들어진 APOD 단신의 제목·줄에서 메뉴 찌꺼기·선행 기호를 걷어 낸다.
+    """이미 만들어진 단신의 제목·줄을 다듬는다.
 
     지난 지면의 단신을 그대로 다시 쓰면 찌꺼기가 계속 따라오므로,
-    남은 줄이 없으면 None 을 돌려 이 단신은 버리게 한다.
+    APOD 이면 메뉴 찌꺼기·선행 기호를 걷어 내고, 어느 쪽이든 표기(로먼·가이아)와
+    말투('~해요'체)를 오늘 규칙에 맞춘다. 남은 줄이 없으면 None 을 돌려 이 단신은 버리게 한다.
     """
-    if not is_apod(short):
-        return short
     short = dict(short)
-    short["title"] = clean_apod_title(short.get("title", "")) or short.get("title", "")
-    lines = [clean_apod_description(line) for line in (short.get("lines") or [])]
+    lines = list(short.get("lines") or [])
+    if is_apod(short):
+        short["title"] = clean_apod_title(short.get("title", "")) or short.get("title", "")
+        lines = [clean_apod_description(line) for line in lines]
+    short["title"] = fix_short_text(short.get("title", "")) or short.get("title", "")
+    lines = [fix_short_text(line) for line in lines]
     lines = [line for line in lines if line]
     if not lines:
         return None
@@ -1552,8 +1821,12 @@ def _sanitize_short(short):
     return short
 
 
-def build_shorts(pool, existing_shorts):
-    """NASA 오늘의 사진·APOD 같은 단신을 사진·짧은 뉴스 카드로 만든다."""
+def build_shorts(pool, existing_shorts, use_gemini=True):
+    """NASA 오늘의 사진·APOD 같은 단신을 사진·짧은 뉴스 카드로 만든다.
+
+    단신도 기사와 같은 담백한 '~해요'체로 쓴다 — Gemini 가 있으면 SHORTS_PROMPT 로 두 줄을
+    새로 쓰고(gemini_short), 키가 없거나 번역문뿐이면 fix_short_text 로 표기·말투를 다듬는다.
+    """
     by_link = {normalize_link(s.get("link", "")): s for s in (existing_shorts or []) if s.get("link")}
     out = []
     for item in pool[:3]:
@@ -1572,13 +1845,26 @@ def build_shorts(pool, existing_shorts):
         description = clean_apod_description(item["description"]) if apod else item["description"]
         if apod:                       # 설명은 두세 문장이면 충분하다(번역도 가볍게)
             description = " ".join(sentences(description)[:3]) or description
-        if item["english"]:
-            title = translate(title)
-            description = translate(description)
-        if apod:                       # 번역문에 남은 메뉴 토막·선행 대시를 한 번 더 걷어 낸다
-            title = clean_apod_title(title) or title
-            description = clean_apod_description(description)
-        lines = sentences(description)[:2] or [clean_text(description) or title]
+        edited = gemini_short(item) if (use_gemini and item.get("english")) else None
+        if edited:
+            title = edited["title"]
+            lines = edited["lines"]
+        else:
+            if item["english"]:
+                title = translate(title)
+                description = translate(description)
+            if apod:                   # 번역문에 남은 메뉴 토막·선행 대시를 한 번 더 걷어 낸다
+                title = clean_apod_title(title) or title
+                description = clean_apod_description(description)
+            lines = sentences(description)[:2] or [clean_text(description) or title]
+            lines = [line for line in lines if line]
+            # 원문의 도입 질문('조명을 걸어 놓은 적이 있나요?')은 단신에 그대로 두면 어색하다.
+            # 다른 줄이 남을 때만 뺀다 — 질문 하나뿐인 날은 그대로 둔다.
+            if len(lines) > 1:
+                lines = [line for line in lines
+                         if not (line.rstrip().endswith("?") and len(line) <= 40)] or lines
+        title = fix_short_text(title)[:70]
+        lines = [fix_short_text(line)[:180] for line in lines]
         lines = [line for line in lines if line]
         if not lines:
             continue
@@ -1588,8 +1874,8 @@ def build_shorts(pool, existing_shorts):
             "kind": "사진" if image else "단신",
             "source": item["source"],
             "sourceDate": f"{item['published'].month}월 {item['published'].day}일",
-            "title": title[:70],
-            "lines": [line[:180] for line in lines],
+            "title": title,
+            "lines": lines,
             "img": image,
             "imageCredit": f"사진 {item['source']}" if image else "",
             "link": item["link"],
@@ -1755,7 +2041,7 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
         "greeting": f"{today.month}월 {today.day}일, 오늘은 어떤 이야기가 궁금한가요?",
         "leadId": lead_id,
         "articles": articles,
-        "shorts": build_shorts(shorts_pool or [], (existing_shorts or [])),
+        "shorts": build_shorts(shorts_pool or [], (existing_shorts or []), use_gemini=use_gemini),
     }
 
 
