@@ -29,7 +29,7 @@ var A = document.createElement('iframe');
 A.id = 'a';
 A.style.width = W + 'px';
 A.style.height = H + 'px';
-A.src = 'index.html?supplement=weekend&tab=cross';
+A.src = 'index.html?supplement=weekend&tab=cross&cb=' + Date.now();
 document.body.appendChild(A);
 
 function ready(w){
