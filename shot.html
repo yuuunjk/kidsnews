@@ -70,7 +70,10 @@ function play(w, hints){
   A.contentWindow.document.querySelectorAll('input,button').forEach(function(el){
     if (el.blur) el.blur();
   });
-  await sleep(2800);
+  await sleep(2600);
+  /* 태블릿·폰은 겹침 스크롤바라 폭을 먹지 않는다 — 캡처에서도 스크롤바를 숨겨 실제 화면과 같게 */
+  try{ A.contentWindow.document.documentElement.style.overflow = 'hidden'; }catch(e){}
+  await sleep(400);
   hud.textContent = 'ready ' + W + 'x' + H + ' typed=' + r.typed + ' hints=' + r.hints;
   document.title = 'ready';
 })();

@@ -941,7 +941,7 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
 
 /* ── 2. 가로세로 퍼즐 ────────────────────── */
 #suppView .xw-gridwrap{display:grid;grid-template-columns:minmax(340px,520px) minmax(0,1fr);column-gap:20px;align-items:stretch}
-#suppView .xw-left{padding:18px 20px 14px;display:flex;flex-direction:column}
+#suppView .xw-left{padding:14px 20px 10px;display:flex;flex-direction:column}
 #suppView .xh{display:flex;align-items:center;gap:8px}
 #suppView .xh-t{font-size:13px;font-weight:700;letter-spacing:-.004em}
 #suppView .xh-hint{margin-left:8px;font-size:10.5px;font-weight:700;color:#8A5A18;background:#FCF2DA;border:1px solid #E7D6AC;border-radius:999px;padding:2px 8px 3px;letter-spacing:0}
@@ -975,8 +975,8 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
 #suppView .cell.hit{animation:hit .3s ease}
 @keyframes hit{0%{background:#F6DAD0;border-color:#C9745B}100%{}}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
-#suppView .xw-cap{text-align:center;font-size:10.5px;color:var(--muted);margin:12px 0 0;line-height:1.6}
-#suppView .xw-words{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding-top:13px;margin-top:12px}
+#suppView .xw-cap{text-align:center;font-size:10.5px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+#suppView .xw-words{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding-top:10px;margin-top:8px}
 #suppView .wbtn{
   appearance:none;display:inline-flex;align-items:center;gap:4px;height:38px;min-width:60px;justify-content:center;
   border:1px solid var(--line);border-radius:4px;background:#FEFBF4;cursor:pointer;
