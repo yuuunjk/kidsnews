@@ -222,10 +222,10 @@ const T = (name, cond, extra) => { const r = ok(name, cond, extra); cond ? resul
     const realFetch = w.fetch;
     let captured = null;
     const remoteSupp = {updatedAt: 3000, weeks: { [wk]: {
-      ox: {v: [], at: 999},
-      xw: {v: {cells: {'3,3': '망'}, solved: {}, hipped: {}, cur: 0, cursor: '3,3', hintUsed: 1}, at: 999},
-      best: {v: {sel: 1, react: '새로 알았어요'}, at: 999},
-      hint: {v: {n: 1, got: {'phone|q': 1}}, at: 999}
+      ox: {v: [], at: 2000},
+      xw: {v: {cells: {'3,3': '망'}, solved: {}, hipped: {}, cur: 0, cursor: '3,3', hintUsed: 1}, at: 2000},
+      best: {v: {sel: 1, react: '새로 알았어요'}, at: 2000},
+      hint: {v: {n: 1, got: {'phone|q': 1}}, at: 2000}
     }}};
     w.fetch = function(url, init){
       try{ captured = JSON.parse(init.body); }catch(e){ captured = null; }
