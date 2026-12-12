@@ -11,8 +11,10 @@
   r13 — 🗂️ 지난 호 다시 보기 — data/archive/* 는 네트워크 우선(지난 호를 고치면 바로 반영)
   r14 — 초2~3 눈높이 글씨 크기 — 기사 본문 21px·행간 1.85, 카드·단신·퀴즈·인쇄 A4까지 한 단계 확대 (index.html 캐시 갱신)
   r15 — 비상 비번 안내 문구 제거 · 숫자 키패드 아래줄을 `전체삭제`·`0`·`⌫`로 (index.html 캐시 갱신)
+  r16 — 주간 힌트 적립 + 가로세로 퍼즐 직접 타이핑·정답 확인·힌트(절반 한도), 별책부록·힌트 다기기 동기화,
+        manifest 회전 고정 해제 (index.html·manifest.webmanifest 캐시 갱신)
 */
-const VERSION = 'kidsnews-v1.3.0-r15';
+const VERSION = 'kidsnews-v1.3.0-r16';
 const CORE = [
   './',
   'index.html',

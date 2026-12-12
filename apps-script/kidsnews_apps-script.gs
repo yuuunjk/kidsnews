@@ -1,10 +1,12 @@
 /**
  * 오늘의 신문 — 여러 기기(갤럭시 탭·엄마 폰·PC) 동기화 Apps Script
+ * v1.2.0 (2026-12-12) — 🎁 주말 별책부록 · 💡 주간 힌트도 함께 동기화(새 '별책부록' 탭)
  * v1.1.0 (2026-12-06)
  *
  * 무엇을 동기화하나요?
  *   · 읽은 기사 — 날짜 + 기사 id, 퀴즈 2문제의 정답/고른 답
  *   · 스크랩 — 기사 id, 제목, 분야, 출처, 원문 링크 (스크랩을 풀면 삭제 표식)
+ *   · 별책부록 — 주(월요일)마다 OX 답·가로세로 퍼즐·1등 뉴스·주간 힌트 (v1.2.0 · r16)
  *
  * 보안 (사용자 지정 원칙)
  *   · 가족 동기화 암호는 코드에 넣지 않습니다. 편집기에서 setupSecurity('암호')를 한 번 실행하면
@@ -29,12 +31,13 @@
  */
 
 /* ───────────────────────── 0. 기본 상수 ───────────────────────── */
-const API_VERSION = '1.1.0';
+const API_VERSION = '1.2.0';
 const SHEET_ID = '';                 /* 비워 두면 이 스크립트에 연결된 스프레드시트를 씁니다 */
 const DEFAULT_TZ = 'Asia/Seoul';
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 const MAX_READS = 5000;              /* 한 기기가 보낼 수 있는 최대 기록 수 */
 const MAX_SCRAPS = 1000;
+const MAX_SUPP_WEEKS = 30;           /* 별책부록은 최근 30주(월요일 기준)만 주고받는다 */
 const MAX_TEXT = 400;
 const TOKEN_TTL_MS = 180 * 24 * 60 * 60 * 1000;   /* 180일 */
 const TOKEN_PREFIX = 'KN_TOK_';
@@ -48,6 +51,10 @@ const READS_HEADERS = [
 const SCRAPS_TAB = '스크랩';
 const SCRAPS_HEADERS = [
   'id', 'title', 'field', 'source', 'link', 'date', 'ts', 'updatedAt', 'deleted'
+];
+const SUPP_TAB = '별책부록';
+const SUPP_HEADERS = [
+  'key', 'ox', 'oxAt', 'xw', 'xwAt', 'best', 'bestAt', 'hint', 'hintAt', 'updatedAt'
 ];
 
 const PROP_SEC = { salt: 'SEC_PASS_SALT', hash: 'SEC_PASS_HASH', ver: 'SEC_PASS_VER', at: 'SEC_PASS_AT' };
@@ -83,6 +90,7 @@ function setupSheet() {
   props_().setProperty(PROP_SHEET, ss.getId());
   ensureSheet_(ss, READS_TAB, READS_HEADERS, '#EAF1E8');
   ensureSheet_(ss, SCRAPS_TAB, SCRAPS_HEADERS, '#FFF6D6');
+  ensureSheet_(ss, SUPP_TAB, SUPP_HEADERS, '#F3ECF7');
   Logger.log('✅ 동기화 시트를 준비했어요.\n' + ss.getUrl() + '\n이제 setupSecurity("가족 암호")를 실행하고 웹앱으로 배포하세요.');
   return ss.getUrl();
 }
@@ -364,6 +372,117 @@ function mergeList_(serverList, clientList, keyOf, max) {
   return max ? out.slice(-max) : out;
 }
 
+/* ───────────────────────── 4-2. 🎁 별책부록 · 💡 주간 힌트 ─────────────────────────
+   한 주(월요일 날짜 'YYYY-MM-DD')에 한 행. 칸마다 바뀐 시각(at)을 적어 두고 기기끼리 칸별로 합친다.
+     ox   — ⭕❌ 문항별 답 [true, false, …]
+     xw   — 가로세로 퍼즐 {cells:{'r,c':글자}, solved:{'2a':true}, hipped:{}, cur, cursor, hintUsed}
+     best — 이번 주 1등 뉴스 {sel, react}
+     hint — 주간 힌트 {n, got:{기사키:1}}
+   앱(payload.supp)이 없으면 이 탭은 그냥 비어 있고, 예전 앱과도 그대로 호환된다. */
+function suppFromRow_(o) {
+  const week = dateKey_(unCell_(o.key));
+  if (!week) return null;
+  const rec = { key: week, updatedAt: ts_(o.updatedAt) || 0 };
+  ['ox', 'xw', 'best', 'hint'].forEach(f => {
+    let v = null;
+    try { v = JSON.parse(unCell_(o[f]) || 'null'); } catch (e) { v = null; }
+    rec[f] = { v: v, at: ts_(o[f + 'At']) || 0 };
+  });
+  return rec;
+}
+function suppToValues_(w) {
+  const j = v => (v == null ? '' : JSON.stringify(v).slice(0, 40000));
+  return [w.key, j(w.ox.v), w.ox.at, j(w.xw.v), w.xw.at, j(w.best.v), w.best.at, j(w.hint.v), w.hint.at, w.updatedAt];
+}
+function loadSupp_(ss) {
+  const sh = ensureSheet_(ss, SUPP_TAB, SUPP_HEADERS, '#F3ECF7');
+  const map = {};
+  readRows_(sh, SUPP_HEADERS).map(suppFromRow_).filter(Boolean).forEach(w => { map[w.key] = w; });
+  return map;
+}
+/* 앱이 보낸 별책부록 — 모양을 다듬고 너무 큰 값은 버린다 */
+function cleanSupp_(p) {
+  if (!p || typeof p !== 'object' || !p.weeks || typeof p.weeks !== 'object') return null;
+  const weeks = {};
+  Object.keys(p.weeks).sort().slice(-MAX_SUPP_WEEKS).forEach(k => {
+    const week = dateKey_(k);
+    if (!week) return;
+    const w = p.weeks[k];
+    if (!w || typeof w !== 'object') return;
+    const rec = { key: week, updatedAt: ts_(p.updatedAt) || 0 };
+    ['ox', 'xw', 'best', 'hint'].forEach(f => {
+      const x = w[f];
+      if (!x || typeof x !== 'object' || x.v == null) return;
+      const s = JSON.stringify(x.v);
+      if (s.length > 40000) return;
+      rec[f] = { v: x.v, at: ts_(x.at) || 0 };
+    });
+    if (!rec.ox && !rec.xw && !rec.best && !rec.hint) return;
+    weeks[week] = rec;
+  });
+  return { weeks: weeks };
+}
+/* 같은 주 별책부록을 두 기기에서 푼 기록을 잃지 않게 칸별로 합친다 */
+function mergeSuppWeek_(a, b) {
+  const atOf = x => Number((x && x.at) || 0);
+  const newer = (x, y) => atOf(x) >= atOf(y) ? x : y;
+  const older = (x, y) => atOf(x) >= atOf(y) ? y : x;
+  const out = { key: a.key || b.key, updatedAt: Math.max(atOf(a), atOf(b)) };
+  /* OX — 문항별로 답이 있는 쪽을 쓴다(나중에 푼 쪽이 이김) */
+  const oxN = (atOf(a.ox) >= atOf(b.ox) ? a.ox : b.ox) || {};
+  const oxO = (oxN === a.ox ? b.ox : a.ox) || {};
+  const arr = ((oxN.v) || []).slice();
+  ((oxO.v) || []).forEach((v, i) => { if (typeof v === 'boolean' && typeof arr[i] !== 'boolean') arr[i] = v; });
+  out.ox = { v: arr, at: Math.max(atOf(a.ox), atOf(b.ox)) };
+  /* 퍼즐 — 칸 글자는 합집합(빈 칸이 채워진 칸을 지우지 않게), 완성 표시 합집합, 쓴 힌트 수는 큰 쪽 */
+  const xwN = (newer(a.xw, b.xw) || {}).v || {}, xwO = (older(a.xw, b.xw) || {}).v || {};
+  const cells = Object.assign({}, xwO.cells || {}, xwN.cells || {});
+  Object.keys(xwO.cells || {}).forEach(k => { if (!cells[k]) cells[k] = xwO.cells[k]; });
+  out.xw = { v: {
+    cells: cells,
+    solved: Object.assign({}, xwO.solved || {}, xwN.solved || {}),
+    hipped: Object.assign({}, xwO.hipped || {}, xwN.hipped || {}),
+    cur: typeof xwN.cur === 'number' ? xwN.cur : (typeof xwO.cur === 'number' ? xwO.cur : 0),
+    cursor: xwN.cursor || xwO.cursor || null,
+    hintUsed: Math.max(Number(xwN.hintUsed || 0), Number(xwO.hintUsed || 0))
+  }, at: Math.max(atOf(a.xw), atOf(b.xw)) };
+  /* 1등 뉴스 — 나중에 고른 쪽. 단, 고른 것이 없는 쪽이 고른 것을 지우지는 않는다. */
+  const bN = (newer(a.best, b.best) || {}), bO = (older(a.best, b.best) || {});
+  let bestV = bN.v || null;
+  const oldBest = bO.v || null;
+  if (bestV && oldBest){
+    if (bestV.sel == null && oldBest.sel != null) bestV = { sel: oldBest.sel, react: bestV.react || oldBest.react };
+    else if (!bestV.react && oldBest.react && bestV.sel === oldBest.sel) bestV = { sel: bestV.sel, react: oldBest.react };
+  } else if (!bestV && oldBest){
+    bestV = oldBest;
+  }
+  out.best = { v: bestV, at: Math.max(atOf(a.best), atOf(b.best)) };
+  /* 힌트 — 기기마다 따로 읽어 모은 몫은 더하고, 같은 기사로는 두 번 받지 않는다 */
+  const hA = (a.hint || {}).v, hB = (b.hint || {}).v;
+  const hAt = Math.max(atOf(a.hint), atOf(b.hint));
+  if (!hA && !hB) out.hint = { v: null, at: 0 };
+  else if (!hA || !hB) out.hint = { v: hA || hB, at: hAt };
+  else {
+    const gotA = hA.got || {}, gotB = hB.got || {};
+    const got = Object.assign({}, gotA, gotB);
+    const an = Number(hA.n || 0), bn = Number(hB.n || 0);
+    const earned = Object.keys(got).length;
+    /* 쓴 힌트 = 그 기기에서 읽어 모은 수 - 남은 수 */
+    const spent = Math.max(0, Object.keys(gotA).length - an) + Math.max(0, Object.keys(gotB).length - bn);
+    const n = earned ? Math.max(0, earned - spent) : Math.max(an, bn);
+    out.hint = { v: { n: n, got: got }, at: hAt };
+  }
+  return out;
+}
+function mergeSuppMap_(serverMap, clientMap) {
+  const out = {};
+  Object.keys(serverMap || {}).forEach(k => { out[k] = serverMap[k]; });
+  Object.keys(clientMap || {}).forEach(k => {
+    out[k] = out[k] ? mergeSuppWeek_(out[k], clientMap[k]) : clientMap[k];
+  });
+  return out;
+}
+
 /* ───────────────────────── 5. 보안 ───────────────────────── */
 function sha256Hex_(text) {
   const raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(text), Utilities.Charset.UTF_8);
@@ -480,6 +599,7 @@ function syncResponse_(ss, body, readOnly) {
   const payload = (body.payload && typeof body.payload === 'object') ? body.payload : body;
   const inReads = (!readOnly && Array.isArray(payload.reads)) ? payload.reads.slice(0, MAX_READS).map(cleanRead_).filter(Boolean) : null;
   const inScraps = (!readOnly && Array.isArray(payload.scraps)) ? payload.scraps.slice(0, MAX_SCRAPS).map(cleanScrap_).filter(Boolean) : null;
+  const inSupp = (!readOnly && payload.supp) ? cleanSupp_(payload.supp) : null;
 
   const reads = loadReads_(ss);
   const mergedReads = mergeList_(reads, inReads || [], r => r.key || (r.date + '|' + r.id), MAX_READS);
@@ -487,7 +607,10 @@ function syncResponse_(ss, body, readOnly) {
   const scraps = loadScraps_(ss);
   const mergedScraps = mergeList_(scraps, inScraps || [], s => s.id, MAX_SCRAPS);
 
-  const wrote = { reads: 0, scraps: 0 };
+  const suppMap = loadSupp_(ss);
+  const mergedSupp = mergeSuppMap_(suppMap, (inSupp && inSupp.weeks) || {});
+
+  const wrote = { reads: 0, scraps: 0, supp: 0 };
   if (!readOnly) {
     try {
       if (inReads) {
@@ -501,6 +624,13 @@ function syncResponse_(ss, body, readOnly) {
         wrote.scraps = upsert_(sh, SCRAPS_HEADERS, mergedScraps, 'id', scrapToValues_).wrote;
       }
     } catch (e) { console.error('write scraps: ' + scrub_(e && e.message)); }
+    try {
+      if (inSupp) {
+        const sh = ensureSheet_(ss, SUPP_TAB, SUPP_HEADERS, '#F3ECF7');
+        const items = Object.keys(mergedSupp).map(k => mergedSupp[k]);
+        wrote.supp = upsert_(sh, SUPP_HEADERS, items, 'key', suppToValues_).wrote;
+      }
+    } catch (e) { console.error('write supp: ' + scrub_(e && e.message)); }
   }
 
   const out = {
@@ -508,6 +638,7 @@ function syncResponse_(ss, body, readOnly) {
     api: API_VERSION,
     reads: mergedReads,
     scraps: mergedScraps,
+    supp: { updatedAt: nowMs_(), weeks: mergedSupp },
     wrote: wrote,
     updatedAt: nowMs_()
   };
@@ -615,6 +746,7 @@ function showStatus() {
     '· 가족 암호: ' + (p.getProperty(PROP_SEC.hash) ? '설정됨' : '아직 없음(setupSecurity 실행 필요)'),
     '· 읽은 기사 ' + liveR + '편(삭제 표식 포함 ' + reads.length + '행)',
     '· 스크랩 ' + liveS + '편(삭제 표식 포함 ' + scraps.length + '행)',
+    '· 별책부록(힌트) ' + Object.keys(loadSupp_(ss)).length + '주',
     '· 이 기기 토큰 ' + tokens + '개',
     '· 스프레드시트: ' + ss.getUrl()
   ].join('\n'));

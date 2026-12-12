@@ -944,7 +944,7 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
 #suppView .xw-left{padding:18px 20px 14px;display:flex;flex-direction:column}
 #suppView .xh{display:flex;align-items:center;gap:8px}
 #suppView .xh-t{font-size:13px;font-weight:700;letter-spacing:-.004em}
-#suppView .xh-n{margin-left:auto;font-size:11px;color:var(--muted)}
+#suppView .xh-hint{margin-left:8px;font-size:10.5px;font-weight:700;color:#8A5A18;background:#FCF2DA;border:1px solid #E7D6AC;border-radius:999px;padding:2px 8px 3px;letter-spacing:0}
 #suppView .xw-board{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 0 10px}
 #suppView .xw-grid{display:grid;grid-template-columns:repeat(var(--xw-cols,4),1fr);gap:8px;justify-content:center;margin:0 auto;width:100%;max-width:min(100%,calc(var(--xw-cols,4) * 88px + (var(--xw-cols,4) - 1) * 8px))}
 #suppView .cell{
@@ -952,8 +952,19 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
   display:grid;place-items:center;font-family:var(--serif);font-size:34px;line-height:1;color:var(--ink);
   cursor:pointer;transition:background .14s,border-color .14s,box-shadow .14s;user-select:none;
 }
-#suppView .cell .n{position:absolute;left:5px;top:3px;font-family:var(--sans);font-size:9.5px;font-weight:600;color:#A79781;letter-spacing:0}
-#suppView .cell .tick{position:absolute;right:5px;bottom:3px;font-size:9px;color:#7FA383;opacity:0}
+#suppView .cell .n{position:absolute;left:5px;top:3px;z-index:2;pointer-events:none;font-family:var(--sans);font-size:9.5px;font-weight:600;color:#A79781;letter-spacing:0}
+#suppView .cell .tick{position:absolute;right:5px;bottom:3px;z-index:2;pointer-events:none;font-size:9px;color:#7FA383;opacity:0}
+#suppView .cell .ci{
+  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;
+  text-align:center;font-family:var(--serif);font-size:34px;line-height:1;color:var(--ink);
+  border-radius:5px;outline:none;caret-color:var(--ink);cursor:text;
+  -webkit-appearance:none;appearance:none;
+}
+#suppView .cell .ci::selection{background:#DCEBD6}
+#suppView .cell.hipped{background:#FCF5E1;border-color:#DEC98F;border-style:dashed}
+#suppView .cell.hipped::after{content:'💡';position:absolute;right:3px;top:2px;z-index:2;font-size:8.5px;opacity:.6;line-height:1}
+#suppView .cell.bad{border-color:#C9745B;background:#FBEDE9;animation:shake .3s ease}
+#suppView .cell.cur .ci{box-shadow:inset 0 0 0 1px var(--ink);border-radius:5px}
 #suppView .cell.blank{border:0;background:transparent;cursor:default;pointer-events:none}
 #suppView .cell.word{background:#E6F0E1;border-color:#AEC7AA}
 #suppView .cell.given{background:var(--cream);border-color:var(--cream-line)}
@@ -963,6 +974,7 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
 #suppView .cell.cur{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 #suppView .cell.hit{animation:hit .3s ease}
 @keyframes hit{0%{background:#F6DAD0;border-color:#C9745B}100%{}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
 #suppView .xw-cap{text-align:center;font-size:10.5px;color:var(--muted);margin:12px 0 0;line-height:1.6}
 #suppView .xw-words{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding-top:13px;margin-top:12px}
 #suppView .wbtn{
@@ -1008,25 +1020,22 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
 #suppView .now-m{margin-left:auto;font-size:11px;color:var(--muted)}
 #suppView .now-clue{margin:10px 0 0;font-size:13.5px;line-height:1.65;color:var(--ink)}
 #suppView .now-meta{margin:8px 0 0;font-size:10.5px;color:var(--muted)}
-#suppView .tiles{display:flex;gap:7px;justify-content:center;margin:12px 0 0;flex-wrap:wrap}
-#suppView .tile{
-  width:44px;height:44px;border:1px dashed #D9CDB6;border-radius:4px;background:#FFFCF5;
-  display:grid;place-items:center;font-family:var(--serif);font-size:22px;color:var(--ink);
+#suppView .xw-acts{display:flex;gap:8px;margin:12px 0 0;flex-wrap:wrap}
+#suppView .xw-acts button{flex:1 1 auto}
+#suppView .checkbtn,#suppView .hintbtn{
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:42px;padding:0 13px;border-radius:5px;border:1px solid var(--line);background:#FEFBF4;
+  font-family:var(--sans);font-size:12.5px;font-weight:700;letter-spacing:-.002em;color:var(--ink-2);
+  cursor:pointer;transition:background .15s,border-color .15s,transform .1s;white-space:nowrap;
 }
-#suppView .tile.fill{background:var(--mint);border:1px solid var(--mint-line)}
-#suppView .tile.given{background:var(--cream);border:1px solid var(--cream-line);color:var(--ink-2)}
-#suppView .tile.hit{animation:hit .3s ease}
-#suppView .bank{display:flex;gap:8px;justify-content:center;margin:12px 0 0;flex-wrap:wrap}
-#suppView .bank button{
-  appearance:none;width:46px;height:44px;border:1px solid #D5C8B0;border-radius:5px;background:#FEFBF4;
-  font-family:var(--serif);font-size:22px;color:var(--ink);cursor:pointer;
-  box-shadow:0 2px 0 #EFE6D3;transition:transform .1s,background .15s,border-color .15s;
-}
-#suppView .bank button:hover{background:#FFFDF8;transform:translateY(-1px)}
-#suppView .bank button:active{transform:translateY(1px);box-shadow:none}
-#suppView .bank button.hit{animation:shake .3s ease;border-color:#C9745B;background:#FBEDE9}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-2px)}}
-#suppView .now-hint{margin:12px 0 0;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.6}
+#suppView .checkbtn{border-color:#CFC1A6}
+#suppView .checkbtn:hover{background:#FBF5E7}
+#suppView .hintbtn{border-color:#E0CB93;background:#FCF4E0;color:#87581A}
+#suppView .hintbtn:hover{background:#FAEFD4}
+#suppView .hintbtn:active{transform:translateY(1px)}
+#suppView .hintbtn[disabled]{opacity:.55;background:#F6F1E5;border-color:#E5DBC9;color:#A2907A;cursor:default}
+#suppView .hintinfo{margin:9px 0 0;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.6}
+#suppView .sup-hint-line{display:inline-block;margin-top:4px;font-size:11.5px;color:#8A5A18}
 #suppView .done-banner{
   display:none;margin-top:12px;border-radius:6px;background:#EDF4EA;border:1px solid #BFD3BC;
   padding:11px 13px;font-size:12px;line-height:1.65;color:#245A36;
@@ -1692,6 +1701,12 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
    · 🔄 새로고침 유지 (2026-12-08) — 보던 지면(1면·스크랩)과 분야 칩을 localStorage 'luka.kidsnews.page.v1'에 적어 두고 다시 열 때 그 자리로
    · 🗂️ 지난 호 다시 보기 (r13) — data/archive/index.json 목록 → data/archive/{YYYY-MM-DD}.json 지면.
      지난 호를 보는 동안 읽음·퀴즈·스크랩은 그 지면 날짜로 남고, 오늘 미션·루틴 XP는 오늘 지면에서만 움직인다.
+   · 💡 주간 힌트 (r16) — 신문 기사 1편을 처음 읽을 때마다 이번 주 힌트 +1.
+     주는 월요일 시작이고, 주가 바뀌면 그 주 기록이 0개에서 시작한다(luka.kidsnews.supp.v1 의 주 기록 안 hint).
+   · 🧩 가로세로 퍼즐 직접 타이핑 (r16) — 칸마다 <input>, 한글 IME 조합이 끝난 뒤 한 음절만 저장.
+     ✓ 정답 확인으로 채점하고, 💡 힌트는 이 퍼즐 전체 글자 칸의 절반(내림)까지만 쓸 수 있다.
+   · ☁️ 별책부록·힌트 다기기 동기화 (r16) — payload.supp = {updatedAt, weeks:{[월요일]:{ox,xw,best,hint}}}.
+     칸별로 바뀐 시각(at)을 두고, 기기끼리 칸별로 합친다(서버가 supp 를 받아 주는 새 Apps Script 가 필요).
    ========================================================= */
 const APP_VERSION = '1.3.0';
 const DONE_KEY  = 'luka.kidsnews.done.v1';
@@ -1758,9 +1773,9 @@ function saveLog(){
 function loadSync(){
   try{
     const o = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null');
-    if (o && typeof o === 'object') return {url:String(o.url||''), token:String(o.token||''), lastAt:Number(o.lastAt||0)};
+    if (o && typeof o === 'object') return {url:String(o.url||''), token:String(o.token||''), lastAt:Number(o.lastAt||0), suppOk:!!o.suppOk};
   }catch(e){}
-  return {url:'', token:'', lastAt:0};
+  return {url:'', token:'', lastAt:0, suppOk:false};
 }
 function saveSync(){
   try{ localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); }catch(e){}
@@ -1782,6 +1797,7 @@ let todayFeed = null, archIndex = null, archBusy = false;   /* 🗂️ 오늘 �
 let tries = {}, misses = {};
 let scrapFilter = 'all', curArchived = false;
 let statRange = 'week', syncing = false, lastSyncError = '';
+let hintGainNow = false;      /* 방금 읽어서 💡 힌트가 늘었는지 — 안내 문구에 쓴다 */
 
 /* ---------- 🔄 새로고침해도 보던 지면 그대로 (v1.2.0 · 2026-12-08) ----------
    폰에서 아래로 당겨 새로고침하면 브라우저가 문서를 처음부터 다시 열어 늘 1면으로 돌아간다.
@@ -1880,6 +1896,7 @@ function savedQuiz(a){
 function recordRead(a){
   /* 오늘 지면에 없는 기사(스크랩 스냅샷 다시 읽기)는 오늘 읽은 기록·루틴 미션에 넣지 않는다 */
   if (!a || !feed || !feed.articles.some(x => x.id === a.id)) return false;
+  hintGainNow = false;
   const key = issueDate() + '|' + a.id;
   const pair = quizPairs(a);
   const qz = {};
@@ -1905,6 +1922,8 @@ function recordRead(a){
   }
   log.reads.push({key, date: issueDate(), id:a.id, title:a.title, field:a.field, ts, updatedAt:ts, quiz:qz});
   saveLog();
+  /* 💡 신문 한 편을 처음 읽었으니 이번 주 힌트 +1 (같은 기사로는 다시 안 늘어난다) */
+  hintGainNow = gainHint(key) > 0;
   /* 오늘 지면이 아니면(지난 호) 루틴 앱이 읽는 오늘 미션 파일을 건드리지 않는다 */
   if (isTodayIssue()) writeDoneFromLog();
   paintReadMarks();
@@ -2245,14 +2264,17 @@ function answer(qi, oi){
   if (Object.keys(answers).length >= total){
     const fresh = recordRead(cur);
     if (fresh){
+      const hintBit = hintGainNow ? ` · 💡 힌트 +1 (남은 ${hintCount()}개)` : '';
       $('m-done').classList.add('show');
       $('m-qnote').classList.add('done');
       if (isTodayIssue()){
-        $('m-qnote').textContent = '✓ 오늘 읽은 기사로 기록됐어요. 기록과 통계에 바로 쌓였어요.';
-        toast('🎉 신문 1편을 읽었어요! 루틴 앱 미션도 자동 체크돼요.');
+        $('m-qnote').textContent = '✓ 오늘 읽은 기사로 기록됐어요. 기록과 통계에 바로 쌓였어요.'
+          + (hintGainNow ? ' 💡 별책부록 힌트도 1개 쌓였어요.' : '');
+        toast('🎉 신문 1편을 읽었어요! 루틴 앱 미션도 자동 체크돼요.' + hintBit);
       }else{
-        $('m-qnote').textContent = `✓ ${shortDate(feed.date)} 지난 호 기사로 기록됐어요. 오늘 미션·루틴 XP에는 들어가지 않아요.`;
-        toast('🗂️ 지난 호 기사로 기록했어요.');
+        $('m-qnote').textContent = `✓ ${shortDate(feed.date)} 지난 호 기사로 기록됐어요. 오늘 미션·루틴 XP에는 들어가지 않아요.`
+          + (hintGainNow ? ' 💡 별책부록 힌트도 1개 쌓였어요.' : '');
+        toast('🗂️ 지난 호 기사로 기록했어요.' + hintBit);
       }
     }
   }
@@ -2847,7 +2869,10 @@ function syncStateText(){
   if (!syncCfg.token) return {cls:'', html:'웹앱 주소는 저장했어요. 가족 동기화 암호를 넣고 <b>연결하고 동기화</b>를 눌러 주세요.'};
   const t = syncCfg.lastAt ? new Date(syncCfg.lastAt) : null;
   const when = t ? `${t.getMonth()+1}월 ${t.getDate()}일 ${pad(t.getHours())}:${pad(t.getMinutes())}` : '아직';
-  return {cls:'ok', html:`<b>연결됨.</b> 마지막 동기화 ${when} · 이 기기 읽은 기사 ${log.reads.filter(r=>!r.deleted).length}편 · 스크랩 ${liveScraps().length}편`};
+  return {cls:'ok', html:`<b>연결됨.</b> 마지막 동기화 ${when} · 이 기기 읽은 기사 ${log.reads.filter(r=>!r.deleted).length}편 · 스크랩 ${liveScraps().length}편` +
+    (syncCfg.suppOk
+      ? ' · 별책부록·힌트도 함께 이어져요'
+      : ' · <b>별책부록은 이 기기에만</b> 쌓여요(Apps Script를 새 버전으로 올리면 함께 이어져요)')};
 }
 function paintSyncUI(){
   const st = syncStateText();
@@ -3175,6 +3200,8 @@ function applyMerged(data){
     if (snap) s.article = snap;
   });
   hydrateScraps();
+  /* 🎁 주말 별책부록(OX · 퍼즐 · 1등 뉴스)과 주간 힌트도 함께 합친다 */
+  const suppWeeks = applySuppSync(data.supp);
   log.updatedAt = Math.max(Number(log.updatedAt||0), Number(data.updatedAt||0), Date.now());
   saveLog();
   writeDoneFromLog();
@@ -3193,7 +3220,7 @@ function applyMerged(data){
   }
   const afterReads = log.reads.filter(r => !r.deleted).length;
   const afterScraps = liveScraps().length;
-  return {reads:Math.max(0, afterReads-beforeReads), scraps:Math.max(0, afterScraps-beforeScraps)};
+  return {reads:Math.max(0, afterReads-beforeReads), scraps:Math.max(0, afterScraps-beforeScraps), supp:suppWeeks};
 }
 async function doSync(opts){
   opts = opts || {};
@@ -3213,7 +3240,7 @@ async function doSync(opts){
   paintSyncUI();
   const payload = {
     action:'sync', app:'kidsnews', v:APP_VERSION, device:deviceId(),
-    payload:{reads:log.reads, scraps:log.scraps, updatedAt:log.updatedAt}
+    payload:{reads:log.reads, scraps:log.scraps, supp:suppSyncOut(), updatedAt:log.updatedAt}
   };
   if (pass) payload.passcode = pass; else payload.token = syncCfg.token;
   const ctl = new AbortController();
@@ -3251,12 +3278,14 @@ async function doSync(opts){
     }
     const added = applyMerged(data);
     lastSyncError = '';
+    syncCfg.suppOk = !!(data && data.supp);
     syncCfg.lastAt = Date.now();
     saveSync();
     if (opts.manual){
       const bits = [`동기화했어요 · 이 기기 읽은 기사 ${log.reads.filter(r=>!r.deleted).length}편`];
       if (added.reads) bits.push(`다른 기기 기록 ${added.reads}편 받음`);
       if (added.scraps) bits.push(`스크랩 ${added.scraps}편 받음`);
+      if (added.supp) bits.push('별책부록·힌트 이어받음');
       toast(bits.join(' · '));
     }
     return true;
@@ -3371,11 +3400,237 @@ let suppStore = (function(){
     const o = JSON.parse(localStorage.getItem(SUPP_KEY) || 'null');
     if (o && typeof o === 'object' && o.weeks && typeof o.weeks === 'object') return o;
   }catch(e){}
-  return {v:1, weeks:{}};
+  return {v:2, weeks:{}};
 })();
-function saveSuppStore(){
-  try{ localStorage.setItem(SUPP_KEY, JSON.stringify(suppStore)); }catch(e){}
+/* 키 순서에 흔들리지 않는 비교 — 합친 값이 모양만 달라 '바뀐 것'으로 잡히지 않게 */
+function suppCanon(v){
+  if (v == null) return 'null';
+  if (Array.isArray(v)) return '[' + v.map(suppCanon).join(',') + ']';
+  if (typeof v === 'object'){
+    return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + suppCanon(v[k])).join(',') + '}';
+  }
+  return JSON.stringify(v);
 }
+function suppSame(a, b){ return suppCanon(a) === suppCanon(b); }
+/* 어느 칸(ox · xw · best · hint)이 언제 바뀌었는지 — 기기끼리 합칠 때 쓴다 */
+function suppFieldMap(s){
+  return {
+    ox: suppCanon(s.ox || []),
+    xw: suppCanon(s.xw || null),
+    best: suppCanon(s.best || null),
+    hint: suppCanon(s.hint || null)
+  };
+}
+let suppSnap = null;
+function suppSnapReset(){
+  suppSnap = {};
+  Object.keys(suppStore.weeks || {}).forEach(wk => { suppSnap[wk] = suppFieldMap(suppStore.weeks[wk] || {}); });
+}
+function suppPrune(){
+  const keys = Object.keys(suppStore.weeks || {}).sort();
+  while (keys.length > 10){ delete suppStore.weeks[keys.shift()]; }
+}
+/* 칸 하나도 안 바뀐 주의 기준값 — 처음 만든 주가 '방금 바꿈'으로 찍혀
+   다른 기기의 진짜 기록을 덮지 않게 한다 */
+function suppEmptyMap(){
+  return {
+    ox: suppCanon([]),
+    xw: suppCanon({cells:{}, solved:{}, cur:0, cursor:null, hipped:{}, hintUsed:0}),
+    best: suppCanon({sel:null, react:null}),
+    hint: 'null'
+  };
+}
+function suppTouch(){
+  const now = Date.now();
+  const snap = {};
+  let latest = 0;
+  Object.keys(suppStore.weeks || {}).forEach(wk => {
+    const s = suppStore.weeks[wk];
+    if (!s || typeof s !== 'object') return;
+    if (!s.t || typeof s.t !== 'object') s.t = {};
+    const cur = suppFieldMap(s);
+    const prev = (suppSnap && suppSnap[wk]) || suppEmptyMap();
+    let touched = false;
+    Object.keys(cur).forEach(f => {
+      if (!prev || prev[f] !== cur[f]){ s.t[f] = now; touched = true; }
+    });
+    if (touched) s.at = now;
+    latest = Math.max(latest, Number(s.at || 0));
+    snap[wk] = cur;
+  });
+  suppSnap = snap;
+  if (latest) suppStore.updatedAt = latest;
+}
+/* quiet — 겉모습만 바뀐 저장(커서 등): 시각도 보내지도 않는다 */
+function saveSuppStore(opts){
+  opts = opts || {};
+  if (!opts.quiet){ suppPrune(); suppTouch(); }
+  try{ localStorage.setItem(SUPP_KEY, JSON.stringify(suppStore)); }catch(e){}
+  if (!opts.quiet) suppSyncSoon();
+}
+
+/* ── 💡 주간 힌트 — 신문 한 편을 처음 읽을 때마다 +1, 월요일마다 0으로 ──
+   힌트는 주(월요일 시작)마다 따로 산다. 주가 바뀌면 새 기록이 0에서 시작하므로
+   예전 주 기록은 그대로 남고 이번 주 힌트만 0개가 된다. */
+function weekStartKey(d){
+  const t = d || kstNow();
+  const diff = (t.getDay() + 6) % 7;         /* 월=0 … 일=6 */
+  return dateKey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - diff));
+}
+function hintRec(){
+  const s = suppWeekState(weekStartKey());
+  if (!s.hint || typeof s.hint !== 'object') s.hint = {n:0, got:{}};
+  if (!s.hint.got || typeof s.hint.got !== 'object') s.hint.got = {};
+  s.hint.n = Number(s.hint.n || 0);
+  return s.hint;
+}
+function hintCount(){ return Number(hintRec().n || 0); }
+function gainHint(key){
+  const h = hintRec();
+  if (key && h.got[key]) return 0;           /* 같은 기사로는 두 번 받지 않는다 */
+  if (key) h.got[key] = 1;
+  h.n = Number(h.n || 0) + 1;
+  saveSuppStore();
+  return h.n;
+}
+function useHint(){
+  const h = hintRec();
+  if (Number(h.n || 0) <= 0) return 0;
+  h.n = Number(h.n) - 1;
+  saveSuppStore();
+  return h.n;
+}
+
+/* ── ☁️ 별책부록 · 힌트 다기기 동기화 ──
+   payload.supp = {updatedAt, weeks:{[월요일]:{ox:{v,at}, xw:{v,at}, best:{v,at}, hint:{v,at}}}}
+   칸마다 바뀐 시각(at)을 적어 두고, 기기끼리 칸별로 합친다. */
+const SUPP_SYNC_WEEKS = 8;
+function suppSyncOut(){
+  const weeks = {};
+  Object.keys(suppStore.weeks || {}).sort().slice(-SUPP_SYNC_WEEKS).forEach(wk => {
+    const s = suppStore.weeks[wk];
+    if (!s || typeof s !== 'object') return;
+    const t = s.t || {};
+    weeks[wk] = {
+      ox:   {v: s.ox || [],   at: Number(t.ox || 0)},
+      xw:   {v: s.xw || null, at: Number(t.xw || 0)},
+      best: {v: s.best || null, at: Number(t.best || 0)},
+      hint: {v: s.hint || null, at: Number(t.hint || 0)}
+    };
+  });
+  return {updatedAt: Number(suppStore.updatedAt || 0), weeks};
+}
+function mergeHintVals(a, b, at){
+  const A = a || null, B = b || null;
+  if (!A && !B) return {v:null, at:0};
+  if (!A) return {v:B, at:at};
+  if (!B) return {v:A, at:at};
+  const gotA = A.got || {}, gotB = B.got || {};
+  const got = Object.assign({}, gotA, gotB);
+  const an = Number(A.n || 0), bn = Number(B.n || 0);
+  const earned = Object.keys(got).length;
+  /* 쓴 힌트 = 그 기기에서 읽어 모은 수 - 남은 수. 두 기기의 쓴 몫을 빼고 남은 힌트를 센다
+     (한 기기만 읽었을 때는 그 기기의 남은 수 그대로다) */
+  const spent = Math.max(0, Object.keys(gotA).length - an) + Math.max(0, Object.keys(gotB).length - bn);
+  const n = earned ? Math.max(0, earned - spent) : Math.max(an, bn);
+  return {v:{n:n, got:got}, at:at};
+}
+function mergeSuppWeek(a, b){
+  if (!a) return b;
+  if (!b) return a;
+  const atOf = x => Number((x && x.at) || 0);
+  const newer = (x, y) => atOf(x) >= atOf(y) ? x : y;
+  const older = (x, y) => atOf(x) >= atOf(y) ? y : x;
+  const res = {at: Math.max(atOf(a), atOf(b))};
+  /* OX — 문항별로 답이 있는 쪽을 쓴다(나중에 푼 쪽이 이김) */
+  const oxN = newer(a.ox, b.ox) || {}, oxO = older(a.ox, b.ox) || {};
+  const oxArr = ((oxN.v || [])).slice();
+  ((oxO.v) || []).forEach((v, i) => {
+    if (typeof v !== 'boolean') return;
+    if (typeof oxArr[i] !== 'boolean') oxArr[i] = v;
+  });
+  res.ox = {v: oxArr, at: Math.max(atOf(a.ox), atOf(b.ox))};
+  /* 퍼즐 — 칸 글자는 합집합(빈 칸이 채워진 칸을 지우지 않게), 완성 표시 합집합, 쓴 힌트 수는 큰 쪽 */
+  const xwN = (newer(a.xw, b.xw) || {}).v || {}, xwO = (older(a.xw, b.xw) || {}).v || {};
+  const cells = Object.assign({}, xwO.cells || {}, xwN.cells || {});
+  Object.keys(xwO.cells || {}).forEach(k => { if (!cells[k] && xwO.cells[k]) cells[k] = xwO.cells[k]; });
+  res.xw = {v:{
+    cells: cells,
+    solved: Object.assign({}, xwO.solved || {}, xwN.solved || {}),
+    hipped: Object.assign({}, xwO.hipped || {}, xwN.hipped || {}),
+    cur: typeof xwN.cur === 'number' ? xwN.cur : (typeof xwO.cur === 'number' ? xwO.cur : 0),
+    cursor: xwN.cursor || xwO.cursor || null,
+    hintUsed: Math.max(Number(xwN.hintUsed || 0), Number(xwO.hintUsed || 0))
+  }, at: Math.max(atOf(a.xw), atOf(b.xw))};
+  /* 1등 뉴스 — 나중에 고른 쪽. 단, 고른 것이 없는 쪽이 고른 것을 지우지는 않는다. */
+  const bN = (newer(a.best, b.best) || {}), bO = (older(a.best, b.best) || {});
+  let bestV = bN.v || null;
+  const oldBest = bO.v || null;
+  if (bestV && oldBest){
+    if (bestV.sel == null && oldBest.sel != null) bestV = {sel:oldBest.sel, react:bestV.react || oldBest.react};
+    else if (!bestV.react && oldBest.react && bestV.sel === oldBest.sel) bestV = {sel:bestV.sel, react:oldBest.react};
+  }else if (!bestV && oldBest){
+    bestV = oldBest;
+  }
+  res.best = {v: bestV, at: Math.max(atOf(a.best), atOf(b.best))};
+  res.hint = mergeHintVals((a.hint || {}).v, (b.hint || {}).v, Math.max(atOf(a.hint), atOf(b.hint)));
+  res.t = {ox:res.ox.at, xw:res.xw.at, best:res.best.at, hint:res.hint.at};
+  return res;
+}
+function mergeSuppLocal(remote){
+  const local = suppSyncOut();
+  const remoteWeeks = (remote && remote.weeks && typeof remote.weeks === 'object') ? remote.weeks : {};
+  const weeks = {};
+  const all = Object.keys(local.weeks || {}).concat(Object.keys(remoteWeeks));
+  const seen = {};
+  all.forEach(wk => {
+    if (seen[wk]) return;
+    seen[wk] = 1;
+    weeks[wk] = mergeSuppWeek((local.weeks || {})[wk], remoteWeeks[wk]);
+  });
+  return {updatedAt: Math.max(Number(local.updatedAt || 0), Number((remote && remote.updatedAt) || 0)), weeks};
+}
+/* 다른 기기의 별책부록·힌트를 이 기기에 합친다 — 바뀐 주 기록 수를 돌려준다 */
+function applySuppSync(remote){
+  if (!remote || typeof remote !== 'object' || !remote.weeks) return 0;
+  const merged = mergeSuppLocal(remote);
+  let changed = 0;
+  Object.keys(merged.weeks || {}).forEach(wk => {
+    const m = merged.weeks[wk];
+    if (!m) return;
+    const s = suppWeekState(wk);
+    let touched = false;
+    ['ox', 'xw', 'best', 'hint'].forEach(f => {
+      const rec = m[f];
+      if (!rec || rec.v == null) return;
+      if (!suppSame(s[f] == null ? null : s[f], rec.v)){
+        s[f] = rec.v; touched = true;
+      }
+      s.t = s.t || {};
+      s.t[f] = Math.max(Number(s.t[f] || 0), Number(rec.at || 0));
+    });
+    if (touched){
+      s.at = Math.max(Number(s.at || 0), Number(m.at || 0));
+      changed++;
+    }
+  });
+  if (changed){
+    suppSnapReset();
+    saveSuppStore({quiet:true});
+    if (suppOpen) renderSupp(); else paintSuppEntry();
+    savePageState();
+  }
+  return changed;
+}
+/* 별책부록·힌트를 바꾸면 잠깐 모아 두었다가 서버로 보낸다(글자 입력마다 요청하지 않게) */
+let suppSyncTimer = null;
+function suppSyncSoon(delay){
+  if (!syncCfg.url || !syncCfg.token) return false;
+  clearTimeout(suppSyncTimer);
+  suppSyncTimer = setTimeout(() => { suppSyncTimer = null; syncNow(); }, delay == null ? 800 : delay);
+  return true;
+}
+suppSnapReset();
 function kstNow(){
   const now = new Date();
   /* 기기 시간대와 상관없이 한국 시간 기준 요일·날짜를 쓴다 */
@@ -3405,7 +3660,7 @@ function suppStateFor(weekend){
   ]) : '';
   if (weekend && s.sig !== sig){
     s.sig = sig; s.ox = []; s.ox_i = 0;
-    s.xw = {cells:{}, solved:{}, cur:0};
+    s.xw = {cells:{}, solved:{}, cur:0, cursor:null, hipped:{}, hintUsed:0};
     s.best = {sel:null, react:null};
     saveSuppStore();
   }
@@ -3417,14 +3672,17 @@ function suppWeekend(){
 }
 function suppWeekState(weekStart){
   const key = weekStart || 'none';
-  if (!suppStore.weeks[key]) suppStore.weeks[key] = {ox:[], xw:{cells:{}, solved:{}, cur:0}, best:{sel:null, react:null}};
+  if (!suppStore.weeks[key]) suppStore.weeks[key] = {};
   const s = suppStore.weeks[key];
   if (!Array.isArray(s.ox)) s.ox = [];
-  if (!s.xw || typeof s.xw !== 'object') s.xw = {cells:{}, solved:{}, cur:0};
-  if (!s.xw.cells) s.xw.cells = {};
-  if (!s.xw.solved) s.xw.solved = {};
+  if (!s.xw || typeof s.xw !== 'object') s.xw = {cells:{}, solved:{}, cur:0, cursor:null, hipped:{}, hintUsed:0};
+  if (!s.xw.cells || typeof s.xw.cells !== 'object') s.xw.cells = {};
+  if (!s.xw.solved || typeof s.xw.solved !== 'object') s.xw.solved = {};
   if (typeof s.xw.cur !== 'number') s.xw.cur = 0;
-  if (!s.best) s.best = {sel:null, react:null};
+  if (!('cursor' in s.xw)) s.xw.cursor = null;
+  if (!s.xw.hipped || typeof s.xw.hipped !== 'object') s.xw.hipped = {};
+  if (typeof s.xw.hintUsed !== 'number') s.xw.hintUsed = 0;
+  if (!s.best || typeof s.best !== 'object') s.best = {sel:null, react:null};
   return s;
 }
 function paintSuppEntry(){
@@ -3560,7 +3818,8 @@ function renderSuppIntro(){
   const weekend = (SUPP && SUPP.weekend) || null;
   const last = (SUPP && SUPP.lastWeekend) || null;
   if (suppMode === 'weekday'){
-    $('suppIntro').innerHTML = '<b>평일</b>에는 이번 주 기사를 차곡차곡 모아 둬요.<br>토요일 아침, 세 가지 놀이로 찾아와요.';
+    $('suppIntro').innerHTML = '<b>평일</b>에는 이번 주 기사를 차곡차곡 모아 둬요.<br>토요일 아침, 세 가지 놀이로 찾아와요.' +
+      `<br><span class="sup-hint-line">💡 이번 주 힌트 <b>${hintCount()}</b>개 모았어요 · 기사 1편을 읽을 때마다 1개씩 쌓여요</span>`;
   }else if (suppWeek === 'last' && last){
     $('suppIntro').innerHTML = `<b>${esc(last.title || '지난주')}</b> 신문에 나온 기사 ${last.articleCount || (last.best || []).length}편으로 만든 지난주 별책부록.`;
   }else{
@@ -3732,20 +3991,22 @@ function renderOx(){
   $('oxRail').innerHTML = r;
 }
 
-/* ── 가로세로 퍼즐 ────────────────────────────── */
-function renderXw(){
+/* ── 가로세로 퍼즐 (v1.3.0 · r16) ─────────────────
+   · 칸을 눌러 한글 한 글자씩 직접 쓴다 — 태블릿·폰 한글 IME 조합이 깨지지 않게
+     칸마다 <input> 을 두고, 조합이 끝난 뒤(compositionend)에만 저장한다.
+   · ✓ 정답 확인 — 아이가 쓴 글자로 채점한다. 다 맞으면 그 낱말을 완성 처리.
+   · 💡 힌트 1글자 — 신문을 읽어 모은 힌트로 고른 칸 한 글자를 채운다.
+     이 퍼즐에서는 전체 글자 칸의 절반(내림)까지만 쓸 수 있다.
+*/
+let xwBad = [];          /* 방금 '정답 확인'에서 틀린 칸 — 다음 입력에 지운다 */
+
+function xwKeyOf(cell){ return cell[0] + ',' + cell[1]; }
+function xwSolvedKey(word){ return word.no + word.dir; }
+function xwCtx(){
   const weekend = suppWeekend() || {};
-  const XW = (weekend.cross || {});
+  const XW = weekend.cross || {};
   const words = XW.words || [];
   const state = suppStateFor(weekend);
-  const xw = state.xw;
-  if (!words.length){
-    $('xwLeft').innerHTML = `<div class="sup-empty"><span class="big">🧩</span><b>퍼즐을 준비하고 있어요</b>이번 주 기사 낱말로 가로세로 퍼즐을 만들면 여기서 풀 수 있어요.</div>`;
-    $('xwClues').innerHTML = ''; $('xwNow').innerHTML = '';
-    return;
-  }
-  if (xw.cur >= words.length) xw.cur = 0;
-  const cur = words[xw.cur];
   const cellsInfo = {};
   (XW.cells || []).forEach(c => { cellsInfo[c.r + ',' + c.c] = c.ch; });
   const given = new Set((XW.given || []).map(g => g[0] + ',' + g[1]));
@@ -3754,44 +4015,110 @@ function renderXw(){
     if (w.dir === 'a') starts[w.r + ',' + w.c] = w.no;
     else if (!starts[w.r + ',' + w.c]) starts[w.r + ',' + w.c] = w.no;
   });
-  const curCells = new Set((cur.cells || []).map(c => c[0] + ',' + c[1]));
-  const emptyLeft = (cur.cells || []).filter(c => !xw.cells[c[0] + ',' + c[1]]);
-  const cursorKey = emptyLeft.length ? emptyLeft[0][0] + ',' + emptyLeft[0][1] : null;
-  const solvedCount = words.filter(w => xw.solved[w.no]).length;
-  const allDone = solvedCount === words.length;
+  return {weekend, XW, words, state, xw: state.xw, cellsInfo, given, starts};
+}
+function xwTotalCells(c){ return Object.keys(c.cellsInfo).length; }
+function xwLimit(c){ return Math.floor(xwTotalCells(c) / 2); }
+function xwHintLeft(c){ return Math.max(0, xwLimit(c) - Number(c.xw.hintUsed || 0)); }
+function xwIsSolved(c, word){ return !!c.xw.solved[xwSolvedKey(word)]; }
+function xwCellWords(c, key){
+  return c.words.filter(w => (w.cells || []).some(cell => xwKeyOf(cell) === key));
+}
+/* 지금 고른 칸 — 없으면 지금 낱말의 첫 빈 칸 */
+function xwCursorKey(c){
+  const {xw, words, cellsInfo, given} = c;
+  if (xw.cursor && (xw.cursor in cellsInfo) && !given.has(xw.cursor)) return xw.cursor;
+  const cells = ((words[xw.cur] || {}).cells || []).map(xwKeyOf).filter(k => !given.has(k));
+  const blank = cells.find(k => !xw.cells[k]);
+  return blank || cells[0] || null;
+}
+function xwNextKey(c, key){
+  const cells = (((c.words[c.xw.cur] || {}).cells) || []).map(xwKeyOf);
+  const i = cells.indexOf(key);
+  for (let k = i + 1; k < cells.length; k++) if (!c.given.has(cells[k])) return cells[k];
+  return null;
+}
+function xwPrevKey(c, key){
+  const cells = (((c.words[c.xw.cur] || {}).cells) || []).map(xwKeyOf);
+  const i = cells.indexOf(key);
+  for (let k = i - 1; k >= 0; k--) if (!c.given.has(cells[k])) return cells[k];
+  return null;
+}
+/* 옛 저장(번호만으로 완성 표시)을 지금 형식(번호 + 방향)으로 옮긴다 */
+function xwMigrateSolved(c){
+  const legacy = Object.keys(c.xw.solved || {}).filter(k => /^\d+$/.test(k));
+  if (!legacy.length) return false;
+  legacy.forEach(nk => {
+    c.words.filter(w => String(w.no) === nk).forEach(w => {
+      const ok = (w.cells || []).every(cell => {
+        const k = xwKeyOf(cell);
+        return c.given.has(k) || (c.xw.cells[k] || '') === c.cellsInfo[k];
+      });
+      if (ok) c.xw.solved[xwSolvedKey(w)] = true;
+    });
+    delete c.xw.solved[nk];
+  });
+  return true;
+}
 
-  let g = `<div class="xh"><span class="xh-t">🧩 이번 주 낱말 퍼즐</span><span class="xh-n">${solvedCount} / ${words.length} 낱말</span></div>`;
+function renderXw(){
+  const c = xwCtx();
+  if (!c.words.length){
+    $('xwLeft').innerHTML = `<div class="sup-empty"><span class="big">🧩</span><b>퍼즐을 준비하고 있어요</b>이번 주 기사 낱말로 가로세로 퍼즐을 만들면 여기서 풀 수 있어요.</div>`;
+    $('xwClues').innerHTML = ''; $('xwNow').innerHTML = '';
+    return;
+  }
+  if (c.xw.cur >= c.words.length) c.xw.cur = 0;
+  if (xwMigrateSolved(c)) saveSuppStore({quiet:true});
+  xwPaintBoard(c); xwPaintClues(c); xwPaintNow(c);
+}
+function xwPaintBoard(c){
+  const {XW, words, xw, cellsInfo, given, starts} = c;
+  const curCells = new Set((((words[xw.cur] || {}).cells) || []).map(xwKeyOf));
+  const cursor = xwCursorKey(c);
+  const solvedCount = words.filter(w => xwIsSolved(c, w)).length;
+  let g = `<div class="xh"><span class="xh-t">🧩 이번 주 낱말 퍼즐</span>` +
+          `<span class="xh-hint">💡 ${hintCount()}</span>` +
+          `<span class="xh-n">${solvedCount} / ${words.length} 낱말</span></div>`;
   g += `<div class="xw-board"><div class="xw-grid" style="--xw-cols:${XW.cols || 4}">`;
   for (let r = 0; r < (XW.rows || 0); r++){
-    for (let c = 0; c < (XW.cols || 0); c++){
-      const key = r + ',' + c;
+    for (let cc = 0; cc < (XW.cols || 0); cc++){
+      const key = r + ',' + cc;
       if (!(key in cellsInfo)){ g += '<div class="cell blank"></div>'; continue; }
-      const filled = xw.cells[key];
+      const fixed = given.has(key);
+      const val = fixed ? cellsInfo[key] : (xw.cells[key] || '');
       let cls = 'cell';
       if (curCells.has(key)) cls += ' word';
-      if (given.has(key)) cls += ' given';
-      if (filled) cls += ' filled';
-      if (cursorKey === key) cls += ' cur';
+      if (fixed) cls += ' given';
+      if (val) cls += ' filled';
+      if (!fixed && xw.hipped && xw.hipped[key] && val) cls += ' hipped';
+      if (!fixed && xwBad.indexOf(key) >= 0) cls += ' bad';
+      if (cursor === key) cls += ' cur';
       const num = starts[key] ? `<span class="n">${starts[key]}</span>` : '';
-      g += `<div class="${cls}" data-cell="${key}">${num}${filled ? esc(filled) : (given.has(key) ? esc(cellsInfo[key]) : '')}<span class="tick">✓</span></div>`;
+      const body = fixed
+        ? esc(val)
+        : `<input class="ci" type="text" data-ci="${key}" value="${esc(val)}" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="${starts[key] ? starts[key] + '번 ' : ''}${r + 1}행 ${cc + 1}열">`;
+      g += `<div class="${cls}" data-cell="${key}">${num}${body}<span class="tick">✓</span></div>`;
     }
   }
-  g += '</div><p class="xw-cap">칸을 누르면 그 낱말로 넘어가요 · 연한 칸은 미리 채워 준 글자예요</p></div>';
+  g += '</div><p class="xw-cap">칸을 눌러 한 글자씩 써 보세요 · 연한 칸은 미리 채워 준 글자예요</p></div>';
   g += '<div class="xw-words">';
   words.forEach((word, index) => {
-    const done = !!xw.solved[word.no];
+    const done = xwIsSolved(c, word);
     g += `<button class="wbtn${index === xw.cur ? ' on' : ''}${done ? ' done' : ''}" type="button" data-w="${index}">` +
          `<span class="ws">${done ? '✓' : ''}</span>${word.no}${word.dir === 'a' ? '→' : '↓'}</button>`;
   });
   g += '</div>';
   $('xwLeft').innerHTML = g;
-
+}
+function xwPaintClues(c){
+  const {words, xw} = c;
   const group = (dir, label) => {
     const list = words.map((w, i) => ({w, i})).filter(o => o.w.dir === dir);
     let h = `<div class="clue-group"><div class="cg-head"><span class="ar">${dir === 'a' ? '→' : '↓'}</span>${label}` +
             `<span class="c">${list.length}개</span></div>`;
     list.forEach(o => {
-      const done = !!xw.solved[o.w.no];
+      const done = xwIsSolved(c, o.w);
       h += `<div class="clue${o.i === xw.cur ? ' sel' : ''}${done ? ' done' : ''}" data-clue="${o.i}">` +
            `<span class="cn">${o.w.no}</span><div class="ct"><div class="cq">${esc(o.w.clue)}</div>` +
            `<div class="cs">${esc(o.w.src || '')}</div></div>` +
@@ -3800,79 +4127,230 @@ function renderXw(){
     return h + '</div>';
   };
   $('xwClues').innerHTML = '<div class="rh"><span>열쇠</span></div>' + group('a', '가로 열쇠') + group('d', '세로 열쇠');
-
-  const done = !!xw.solved[cur.no];
-  const rem = emptyLeft.length;
+}
+function xwPaintNow(c){
+  const {words, xw, given} = c;
+  const cur = words[xw.cur] || {};
+  const done = xwIsSolved(c, cur);
+  const blanks = ((cur.cells || []).map(xwKeyOf)).filter(k => !given.has(k) && !xw.cells[k]).length;
+  const allDone = words.every(w => xwIsSolved(c, w));
+  const limit = xwLimit(c), rest = xwHintLeft(c), have = hintCount();
   let n = `<div class="now-top"><span class="now-t">${done ? '완성한 낱말' : '지금 푸는 낱말'}</span>` +
-          `<span class="now-m">${cur.no}번 ${cur.dir === 'a' ? '가로' : '세로'} · ${cur.ans.length}글자</span></div>`;
-  n += `<p class="now-clue">${esc(cur.clue)}</p>`;
-  n += `<div class="now-meta">${rem > 0 ? rem + '칸 남았어요' : '다 채웠어요'}</div>`;
+          `<span class="now-m">${cur.no}번 ${cur.dir === 'a' ? '가로' : '세로'} · ${(cur.ans || '').length}글자</span></div>`;
+  n += `<p class="now-clue">${esc(cur.clue || '')}</p>`;
+  n += `<div class="now-meta">${blanks > 0 ? blanks + '칸 남았어요' : (done ? '이 낱말은 다 채웠어요' : '다 채웠어요 · ✓ 정답 확인을 눌러 보세요')}</div>`;
   if (!allDone){
-    n += '<div class="tiles">';
-    (cur.cells || []).forEach((cell, k) => {
-      const key = cell[0] + ',' + cell[1];
-      const v = xw.cells[key];
-      let cls = 'tile';
-      if (given.has(key)) cls += ' given';
-      if (v) cls += ' fill';
-      n += `<div class="${cls}">${v ? esc(v) : (given.has(key) ? esc(cellsInfo[key]) : '')}</div>`;
-    });
-    n += '</div>';
-    if (!done){
-      const need = [];
-      (cur.cells || []).forEach((cell, k) => {
-        const key = cell[0] + ',' + cell[1];
-        if (!xw.cells[key] && !given.has(key)) need.push(cur.ans[k]);
-      });
-      need.sort((a, b) => a.localeCompare(b, 'ko'));
-      n += '<div class="bank">';
-      need.forEach((ch, idx) => { n += `<button type="button" data-letter="${esc(ch)}" data-i="${idx}">${esc(ch)}</button>`; });
-      n += '</div><p class="now-hint">글자를 누르면 다음 칸에 들어가요 · 틀린 글자는 자리가 아니에요</p>';
-    }else{
-      n += '<p class="now-hint">이 낱말은 다 채웠어요. 다른 낱말을 골라 보세요.</p>';
-    }
+    n += '<div class="xw-acts">' +
+         `<button class="checkbtn" type="button" data-xw="check">✓ 정답 확인</button>` +
+         `<button class="hintbtn" type="button" data-xw="hint"${rest <= 0 ? ' disabled' : ''}>` +
+         `💡 힌트 1글자 (보유 ${have}개 · 이 퍼즐 ${rest}/${limit}회 남음)</button>` +
+         '</div>';
+    n += `<p class="hintinfo">${rest <= 0
+      ? '이 퍼즐은 절반까지만 힌트를 쓸 수 있어요! 나머지는 직접 풀어 봐요'
+      : (have <= 0
+        ? '신문을 읽으면 힌트가 1개씩 쌓여요 · 월요일마다 다시 0개로 돌아가요'
+        : '힌트는 지금 고른 칸부터 한 글자씩 채워요 · 이번 주 월요일에 다시 0개로 돌아가요')}</p>`;
   }
   n += `<div class="done-banner${allDone ? ' show' : ''}">🎉 <b>이번 주 낱말 퍼즐 완성!</b> ${words.length}낱말을 모두 채웠어요.<br><button class="ghost" type="button" id="xwReset">다시 풀기</button></div>`;
   $('xwNow').innerHTML = n;
 }
-function xwPick(index){
-  const weekend = suppWeekend() || {};
-  const state = suppStateFor(weekend);
-  state.xw.cur = index;
-  saveSuppStore();
-  renderXw();
+/* 칸 하나만 다시 칠한다 — 입력 중에는 보드를 통째로 다시 그리지 않는다(포커스·조합 유지) */
+function xwPaintCount(c){
+  const box = document.querySelector('#xwLeft .xh-n');
+  if (box) box.textContent = c.words.filter(w => xwIsSolved(c, w)).length + ' / ' + c.words.length + ' 낱말';
+  const hb = document.querySelector('#xwLeft .xh-hint');
+  if (hb) hb.textContent = '💡 ' + hintCount();
+  xwPaintNow(c);
 }
-function xwFill(letter){
-  const weekend = suppWeekend() || {};
-  const words = (weekend.cross || {}).words || [];
-  const state = suppStateFor(weekend);
-  const xw = state.xw;
-  const word = words[xw.cur];
-  if (!word) return false;
-  const given = new Set(((weekend.cross || {}).given || []).map(g => g[0] + ',' + g[1]));
-  const cells = word.cells || [];
-  let pos = -1;
-  for (let k = 0; k < cells.length; k++){
-    const key = cells[k][0] + ',' + cells[k][1];
-    if (!xw.cells[key] && !given.has(key)){ pos = k; break; }
+function xwMarkCursor(key){
+  document.querySelectorAll('#xwLeft .cell.cur').forEach(b => b.classList.remove('cur'));
+  const box = document.querySelector('#xwLeft .cell[data-cell="' + key + '"]');
+  if (box) box.classList.add('cur');
+}
+function xwClearBad(){
+  xwBad = [];
+  document.querySelectorAll('#xwLeft .cell.bad').forEach(b => b.classList.remove('bad'));
+}
+function xwFocus(key, sel){
+  if (!key) return;
+  const el = document.querySelector('#xwLeft .ci[data-ci="' + key + '"]');
+  if (!el) return;
+  try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); }
+  if (sel !== false){ try{ el.select(); }catch(e){} }
+}
+
+/* ── 입력 ─────────────────────────────────────── */
+function xwCommit(el){
+  const key = el.dataset.ci;
+  const c = xwCtx();
+  const {xw, cellsInfo, given} = c;
+  if (!(key in cellsInfo)) return;
+  const raw = String(el.value || '');
+  const syl = raw.match(/[가-힣]/g);
+  const ch = syl && syl.length ? syl[syl.length - 1] : '';
+  const prev = xw.cells[key] || '';
+  if (!ch){
+    if (raw === ''){ xwClearCell(c, key); return; }
+    el.value = prev;          /* 아직 조합 중이거나 한글 음절이 아니면 그대로 둔다 */
+    return;
   }
-  if (pos < 0) return false;
-  if (letter !== word.ans[pos]) return false;
-  xw.cells[cells[pos][0] + ',' + cells[pos][1]] = letter;
-  const left = cells.filter((c, k) => !xw.cells[c[0] + ',' + c[1]] && !given.has(c[0] + ',' + c[1])).length;
-  if (left === 0){
-    xw.solved[word.no] = true;
-    const doneAll = words.every(w => xw.solved[w.no]);
-    toast(doneAll ? `🎉 ${words.length}낱말을 모두 채웠어요!` : '낱말을 완성했어요!');
-    if (!doneAll){
-      for (let k = 1; k <= words.length; k++){
-        const next = (xw.cur + k) % words.length;
-        if (!xw.solved[words[next].no]){ xw.cur = next; break; }
-      }
+  el.value = ch;
+  if (ch === prev) return;
+  xwClearBad();
+  xw.cells[key] = ch;
+  if (xw.hipped && xw.hipped[key] && ch !== cellsInfo[key]) delete xw.hipped[key];
+  xwCellWords(c, key).forEach(w => { if (xw.solved[xwSolvedKey(w)]) delete xw.solved[xwSolvedKey(w)]; });
+  saveSuppStore();
+  const box = el.closest('.cell');
+  if (box){
+    box.classList.add('filled');
+    box.classList.toggle('hipped', !!(xw.hipped && xw.hipped[key]));
+  }
+  const next = xwNextKey(c, key);
+  if (next){ xw.cursor = next; xwMarkCursor(next); }
+  xwPaintCount(c);
+  if (next) xwFocus(next);
+}
+function xwClearCell(c, key){
+  const {xw, cellsInfo, given} = c;
+  if (!(key in cellsInfo) || given.has(key)) return;
+  if (!(key in xw.cells) && !(xw.hipped && xw.hipped[key])) return;
+  delete xw.cells[key];
+  if (xw.hipped) delete xw.hipped[key];
+  xwCellWords(c, key).forEach(w => { if (xw.solved[xwSolvedKey(w)]) delete xw.solved[xwSolvedKey(w)]; });
+  saveSuppStore();
+  const el = document.querySelector('#xwLeft .ci[data-ci="' + key + '"]');
+  if (el) el.value = '';
+  const box = document.querySelector('#xwLeft .cell[data-cell="' + key + '"]');
+  if (box) box.classList.remove('filled', 'hipped', 'bad');
+  xwPaintCount(c);
+}
+function xwSelectCell(key){
+  const c = xwCtx();
+  const {words} = c;
+  let idx = c.xw.cur;
+  const inCur = (((words[idx] || {}).cells) || []).some(cell => xwKeyOf(cell) === key);
+  if (!inCur){
+    const found = words.findIndex(w => (w.cells || []).some(cell => xwKeyOf(cell) === key));
+    if (found >= 0) idx = found;
+  }
+  c.xw.cur = idx;
+  c.xw.cursor = key;
+  xwClearBad();
+  saveSuppStore({quiet:true});
+  renderXw();
+  xwFocus(key);
+}
+function xwPick(index){
+  const c = xwCtx();
+  const cur = c.words[index] || {};
+  c.xw.cur = index;
+  const cells = (cur.cells || []).map(xwKeyOf).filter(k => !c.given.has(k));
+  c.xw.cursor = cells.find(k => !c.xw.cells[k]) || cells[0] || null;
+  xwClearBad();
+  saveSuppStore({quiet:true});
+  renderXw();
+  xwFocus(c.xw.cursor);
+}
+function xwStepKey(c, key, dr, dc){
+  const parts = key.split(',');
+  let r = Number(parts[0]) + dr, cc = Number(parts[1]) + dc;
+  const rows = c.XW.rows || 0, cols = c.XW.cols || 0;
+  while (r >= 0 && r < rows && cc >= 0 && cc < cols){
+    const k = r + ',' + cc;
+    if ((k in c.cellsInfo) && !c.given.has(k)) return k;
+    r += dr; cc += dc;
+  }
+  return null;
+}
+function xwMoveTo(key){
+  const c = xwCtx();
+  const inCur = (((c.words[c.xw.cur] || {}).cells) || []).some(cell => xwKeyOf(cell) === key);
+  if (inCur){
+    c.xw.cursor = key;
+    saveSuppStore({quiet:true});
+    xwMarkCursor(key);
+    xwFocus(key);
+    return;
+  }
+  xwSelectCell(key);
+}
+
+/* ── 채점 ─────────────────────────────────────── */
+function xwCheck(){
+  const c = xwCtx();
+  const {xw, words, cellsInfo, given} = c;
+  const cur = words[xw.cur];
+  if (!cur) return;
+  const cells = (cur.cells || []).map(xwKeyOf).filter(k => !given.has(k));
+  const blanks = cells.filter(k => !xw.cells[k]);
+  const wrong = cells.filter(k => xw.cells[k] && xw.cells[k] !== cellsInfo[k]);
+  if (wrong.length){
+    xwBad = wrong.slice();
+    renderXw();
+    xwFocus(wrong[0]);
+    toast(`${wrong.length}칸이 정답과 달라요 — 빨간 칸을 다시 봐요`);
+    return;
+  }
+  if (blanks.length){
+    xwBad = [];
+    renderXw();
+    xwFocus(blanks[0]);
+    toast(`아직 ${blanks.length}칸이 비어 있어요`);
+    return;
+  }
+  xwBad = [];
+  xw.solved[xwSolvedKey(cur)] = true;
+  const allDone = words.every(w => xwIsSolved(c, w));
+  if (!allDone){
+    for (let k = 1; k <= words.length; k++){
+      const idx = (xw.cur + k) % words.length;
+      if (!xwIsSolved(c, words[idx])){ xw.cur = idx; break; }
     }
+    xw.cursor = null;
   }
   saveSuppStore();
   renderXw();
+  if (!allDone) xwFocus(xwCursorKey(c));
+  toast(allDone ? `🎉 ${words.length}낱말을 모두 채웠어요!` : '정답이에요! 이 낱말을 완성했어요');
+}
+
+/* ── 💡 힌트 ──────────────────────────────────── */
+function xwUseHint(){
+  const c = xwCtx();
+  const {xw, words, cellsInfo, given} = c;
+  if (!words.length) return false;
+  const limit = xwLimit(c), rest = xwHintLeft(c);
+  if (rest <= 0){
+    toast('이 퍼즐은 절반까지만 힌트를 쓸 수 있어요! 나머지는 직접 풀어 봐요');
+    return false;
+  }
+  if (hintCount() <= 0){
+    toast('신문을 읽으면 힌트가 1개씩 쌓여요');
+    return false;
+  }
+  /* 채울 칸: 지금 고른 칸 → 지금 낱말의 빈·틀린 칸 → 보드 전체 */
+  const want = [];
+  const curKey = xwCursorKey(c);
+  if (curKey) want.push(curKey);
+  (((words[xw.cur] || {}).cells) || []).forEach(cell => want.push(xwKeyOf(cell)));
+  Object.keys(cellsInfo).forEach(k => want.push(k));
+  const pick = want.find(k => (k in cellsInfo) && !given.has(k) && (xw.cells[k] || '') !== cellsInfo[k]);
+  if (!pick){
+    toast('지금은 힌트로 채울 칸이 없어요');
+    return false;
+  }
+  useHint();
+  xw.cells[pick] = cellsInfo[pick];
+  xw.hipped = xw.hipped || {};
+  xw.hipped[pick] = 1;
+  xw.hintUsed = Number(xw.hintUsed || 0) + 1;
+  xw.cursor = pick;
+  xwClearBad();
+  saveSuppStore();
+  renderXw();
+  xwFocus(pick);
+  toast(`💡 ${cellsInfo[pick]} 한 글자를 채웠어요 · 남은 힌트 ${hintCount()}개 · 이 퍼즐 ${limit - xw.hintUsed}회 남음`);
   return true;
 }
 
@@ -3952,32 +4430,22 @@ document.addEventListener('click', e => {
   const w = t.closest('[data-w]');
   if (w){ xwPick(+w.dataset.w); return; }
   const cell = t.closest('[data-cell]');
-  if (cell){
-    const key = cell.dataset.cell;
-    const weekend = suppWeekend() || {};
-    const words = (weekend.cross || {}).words || [];
-    const state = suppStateFor(weekend);
-    const cur = words[state.xw.cur];
-    let target = words.findIndex((word, i) => (word.cells || []).some(c => c[0] + ',' + c[1] === key));
-    if (target < 0) return;
-    if (cur && (cur.cells || []).some(c => c[0] + ',' + c[1] === key)) target = state.xw.cur;
-    xwPick(target); return;
-  }
+  if (cell){ xwSelectCell(cell.dataset.cell); return; }
   const clue = t.closest('[data-clue]');
   if (clue){ xwPick(+clue.dataset.clue); return; }
-  const letter = t.closest('[data-letter]');
-  if (letter){
-    if (!xwFill(letter.dataset.letter)){
-      letter.classList.remove('hit'); void letter.offsetWidth; letter.classList.add('hit');
-      setTimeout(() => letter.classList.remove('hit'), 320);
-    }
+  const xwAct = t.closest('[data-xw]');
+  if (xwAct){
+    if (xwAct.dataset.xw === 'hint') xwUseHint();
+    else if (xwAct.dataset.xw === 'check') xwCheck();
     return;
   }
   const reset = t.closest('#xwReset');
   if (reset){
     const weekend = suppWeekend() || {};
     const state = suppStateFor(weekend);
-    state.xw = {cells:{}, solved:{}, cur:0};
+    const used = Number(state.xw.hintUsed || 0);
+    state.xw = {cells:{}, solved:{}, cur:0, cursor:null, hipped:{}, hintUsed:used};
+    xwBad = [];
     saveSuppStore(); renderXw(); toast('퍼즐을 처음부터 다시 시작해요'); return;
   }
   const card = t.closest('[data-b]');
@@ -4018,6 +4486,64 @@ $('suppBtn').addEventListener('click', () => {
   if (suppOpen) hideSupp();
   else showSupp(isWeekendKST() ? 'weekend' : 'weekday');
 });
+
+/* ── 🧩 칸 입력 (한글 IME) ──────────────────
+   조합 중(input.isComposing)에는 건드리지 않고, 조합이 끝난 뒤 한 음절만 받는다.
+   보드를 통째로 다시 그리면 조합과 포커스가 끊기므로 입력 중에는 칸만 다시 칠한다. */
+document.addEventListener('compositionstart', e => {
+  const el = e.target;
+  if (el && el.classList && el.classList.contains('ci')) el.dataset.cmp = '1';
+}, true);
+document.addEventListener('compositionend', e => {
+  const el = e.target;
+  if (!el || !el.classList || !el.classList.contains('ci')) return;
+  el.dataset.cmp = '';
+  xwCommit(el);
+}, true);
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el || !el.classList || !el.classList.contains('ci')) return;
+  if (el.dataset.cmp === '1' || el.isComposing) return;
+  xwCommit(el);
+}, true);
+document.addEventListener('focusin', e => {
+  const el = e.target;
+  if (!el || !el.classList || !el.classList.contains('ci')) return;
+  const c = xwCtx();
+  const key = el.dataset.ci;
+  if (c.xw.cursor !== key){ c.xw.cursor = key; saveSuppStore({quiet:true}); xwMarkCursor(key); }
+}, true);
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (!el || !el.classList || !el.classList.contains('ci')) return;
+  const key = el.dataset.ci;
+  const c = xwCtx();
+  if (e.key === 'Backspace'){
+    if (el.value) return;                 /* 이 칸 글자를 지우는 기본 동작에 맡긴다 */
+    const prev = xwPrevKey(c, key);
+    if (!prev) return;
+    e.preventDefault();
+    xwClearCell(c, prev);
+    c.xw.cursor = prev;
+    saveSuppStore({quiet:true});
+    xwMarkCursor(prev);
+    xwFocus(prev, false);
+    return;
+  }
+  const moves = {ArrowLeft:[0,-1], ArrowRight:[0,1], ArrowUp:[-1,0], ArrowDown:[1,0]};
+  const mv = moves[e.key];
+  if (mv){
+    e.preventDefault();
+    const to = xwStepKey(c, key, mv[0], mv[1]);
+    if (to) xwMoveTo(to);
+    return;
+  }
+  if (e.key === 'Enter'){
+    e.preventDefault();
+    const next = xwNextKey(c, key);
+    if (next){ c.xw.cursor = next; saveSuppStore({quiet:true}); xwMarkCursor(next); xwFocus(next, false); }
+  }
+}, true);
 
 /* ---------- 🗂️ 지난 호 다시 보기 ---------- */
 async function loadArchiveIndex(force){

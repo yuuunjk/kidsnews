@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>r16 테스트</title>
+<style>body{font:13px/1.6 system-ui,-apple-system,sans-serif;padding:16px;background:#faf6ec;color:#221d18}
+.ok{color:#1f6b3a}.ng{color:#b3320f;font-weight:700}pre{white-space:pre-wrap;margin:2px 0 8px}
+h3{margin:18px 0 6px;font-size:14px}iframe{width:1368px;height:855px;border:1px solid #ccc;margin-top:10px}</style>
+</head><body>
+<div id="out">준비 중…</div>
+<iframe id="fr"></iframe>
+<script>
+localStorage.clear();
+const out = document.getElementById('out');
+const lines = [];
+function log(s, cls){ lines.push('<div class="' + (cls || '') + '"><pre>' + s + '</pre></div>'); out.innerHTML = lines.join(''); }
+function ok(name, cond, extra){ log((cond ? '✅ ' : '❌ ') + name + (extra ? ' — ' + extra : ''), cond ? 'ok' : 'ng'); return !!cond; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fr = document.getElementById('fr');
+const results = { pass: 0, fail: 0 };
+const T = (name, cond, extra) => { const r = ok(name, cond, extra); cond ? results.pass++ : results.fail++; return r; };
+
+(async function run(){
+  fr.src = 'index.html?supplement=weekend&tab=cross';
+  await new Promise(res => fr.addEventListener('load', res, {once:true}));
+  const w = fr.contentWindow;
+  const d = w.document;
+  for (let i = 0; i < 100; i++){
+    if (d.querySelectorAll('#xwLeft .ci').length) break;
+    await sleep(150);
+  }
+  if (!d.querySelectorAll('#xwLeft .ci').length){
+    T('앱 로딩(퍼즐 칸 렌더)', false, '칸이 하나도 없음 — 스크립트 오류 가능');
+    log('--- 끝: PASS ' + results.pass + ' / FAIL ' + results.fail + ' ---');
+    return;
+  }
+  T('앱 로딩 · 퍼즐 칸 렌더', true, d.querySelectorAll('#xwLeft .ci').length + '칸');
+
+  /* ── 1. 주(월요일) 경계 ── */
+  T('월요일 시작 주 키 — 2026-12-14(월)', w.weekStartKey(new Date(2026,11,14,10,0,0)) === '2026-12-14');
+  T('같은 주 일요일 — 2026-12-20(일)', w.weekStartKey(new Date(2026,11,20,23,0,0)) === '2026-12-14');
+  T('다음 주 월요일 — 2026-12-21(월)', w.weekStartKey(new Date(2026,11,21,0,1,0)) === '2026-12-21');
+
+  /* ── 2. 기사 읽기 → 힌트 +1 (중복 방지) ── */
+  const ids = [...d.querySelectorAll('[data-open]')].map(e => e.dataset.open).filter(Boolean);
+  const uniqIds = [...new Set(ids)];
+  T('기사 id 확보', uniqIds.length >= 5, uniqIds.length + '편');
+  T('시작 힌트 0개', w.hintCount() === 0, 'n=' + w.hintCount());
+  w.recordRead({id: uniqIds[0], title:'테스트1', field:'sci'});
+  T('기사1 읽음 → 힌트 1개', w.hintCount() === 1, 'n=' + w.hintCount());
+  w.recordRead({id: uniqIds[0], title:'테스트1', field:'sci'});
+  T('같은 기사 다시 읽음 → 그대로 1개', w.hintCount() === 1, 'n=' + w.hintCount());
+  w.recordRead({id: uniqIds[1], title:'테스트2', field:'eco'});
+  w.recordRead({id: uniqIds[2], title:'테스트3', field:'world'});
+  T('기사3편 → 힌트 3개', w.hintCount() === 3, 'n=' + w.hintCount());
+
+  /* ── 3. 칸 직접 타이핑 (한글 IME 조합) ── */
+  const XW = (w.suppWeekend() || {}).cross || {};
+  const info = {};
+  (XW.cells || []).forEach(c => { info[c.r + ',' + c.c] = c.ch; });
+  const given = new Set((XW.given || []).map(g => g[0] + ',' + g[1]));
+  const firstInput = [...d.querySelectorAll('#xwLeft .ci')].find(el => {
+    const s = w.suppStateFor(w.suppWeekend());
+    return !given.has(el.dataset.ci) && !s.xw.cells[el.dataset.ci];
+  });
+  const key1 = firstInput.dataset.ci;
+  const ch1 = info[key1];
+  firstInput.focus();
+  /* 조합 중: 자모만 있는 상태로 input 이벤트 → 아직 저장하지 않는다 */
+  firstInput.dispatchEvent(new w.CompositionEvent('compositionstart', {bubbles:true}));
+  firstInput.value = ch1 === '전' ? 'ㅈ' : ch1.slice(0, 1);
+  firstInput.dispatchEvent(new w.Event('input', {bubbles:true}));
+  const stMid = w.suppStateFor(w.suppWeekend());
+  T('조합 중에는 칸에 저장하지 않음', !stMid.xw.cells[key1], 'value=' + firstInput.value);
+  /* 조합 끝: 한 음절 → 저장하고 다음 칸으로 */
+  firstInput.value = ch1;
+  firstInput.dispatchEvent(new w.CompositionEvent('compositionend', {bubbles:true, data: ch1}));
+  const st1 = w.suppStateFor(w.suppWeekend());
+  T('칸에 한 글자 입력 저장', st1.xw.cells[key1] === ch1, key1 + ' = ' + st1.xw.cells[key1] + ' (정답 ' + ch1 + ')');
+  T('입력한 칸에 filled 표시', firstInput.closest('.cell').classList.contains('filled'));
+
+  /* ── 4. 정답 확인(채점) ── */
+  const words = XW.words || [];
+  const st2 = w.suppStateFor(w.suppWeekend());
+  const curWord = words[st2.xw.cur];
+  /* 지금 낱말의 칸을 정답으로 채운다 */
+  curWord.cells.forEach(cell => {
+    const k = cell[0] + ',' + cell[1];
+    if (given.has(k)) return;
+    const el = d.querySelector('#xwLeft .ci[data-ci="' + k + '"]');
+    if (!el) return;
+    el.value = info[k];
+    el.dispatchEvent(new w.Event('input', {bubbles:true}));
+  });
+  w.xwCheck();
+  const st3 = w.suppStateFor(w.suppWeekend());
+  T('정답으로 채우고 확인 → 낱말 완성', !!st3.xw.solved[curWord.no + curWord.dir], curWord.no + curWord.dir);
+  T('완성한 낱말 수 표시', (d.querySelector('#xwLeft .xh-n') || {}).textContent.indexOf('1 /') >= 0, (d.querySelector('#xwLeft .xh-n') || {}).textContent);
+
+  /* 틀린 글자로 확인 → 빨간 칸 */
+  const st4 = w.suppStateFor(w.suppWeekend());
+  const w2 = words[st4.xw.cur];
+  const target = w2.cells.map(c => c[0] + ',' + c[1]).find(k => !given.has(k));
+  const el2 = d.querySelector('#xwLeft .ci[data-ci="' + target + '"]');
+  el2.value = '힣';
+  el2.dispatchEvent(new w.Event('input', {bubbles:true}));
+  w.xwCheck();
+  const st5 = w.suppStateFor(w.suppWeekend());
+  T('틀린 글자는 완성되지 않음', !st5.xw.solved[w2.no + w2.dir]);
+  T('틀린 칸 표시(bad)', d.querySelectorAll('#xwLeft .cell.bad').length === 1, d.querySelectorAll('#xwLeft .cell.bad').length + '칸');
+
+  /* ── 5. 힌트 1개 = 1글자 · 절반 한도 ── */
+  const total = Object.keys(info).length;
+  const limit = Math.floor(total / 2);
+  T('힌트 한도 = 전체 칸의 절반(내림)', limit === 5, '전체 ' + total + '칸 → 한도 ' + limit);
+  for (let i = 3; i < 7 && i < uniqIds.length; i++) w.recordRead({id: uniqIds[i], title:'테스트' + i, field:'sci'});
+  T('기사 7편 → 힌트 7개', w.hintCount() === 7, 'n=' + w.hintCount());
+  const before = w.hintCount();
+  const stH0 = w.suppStateFor(w.suppWeekend());
+  const used0 = stH0.xw.hintUsed;
+  let lastChar = '';
+  for (let i = 0; i < limit; i++){
+    const stp = w.suppStateFor(w.suppWeekend());
+    const prevUsed = stp.xw.hintUsed;
+    const cur = w.suppStateFor(w.suppWeekend());
+    const cursor = cur.xw.cursor;
+    const r = w.xwUseHint();
+    const after = w.suppStateFor(w.suppWeekend());
+    if (!r) { T('힌트 ' + (i+1) + '번째 사용', false, 'r=' + r); break; }
+    if (after.xw.hintUsed !== prevUsed + 1){ T('힌트 사용 횟수 증가', false); break; }
+    if (cursor && after.xw.cells[cursor] !== info[cursor]){ T('힌트가 고른 칸을 채움', false, cursor); break; }
+    if (cursor) lastChar = info[cursor];
+  }
+  const stH1 = w.suppStateFor(w.suppWeekend());
+  T('힌트 ' + limit + '번 사용 → hintUsed ' + limit, stH1.xw.hintUsed === limit, 'hintUsed=' + stH1.xw.hintUsed);
+  T('보유 힌트 ' + before + ' → ' + (before - limit), w.hintCount() === before - limit, 'n=' + w.hintCount());
+  const hintCells = Object.keys(stH1.xw.hipped || {}).length;
+  T('힌트로 채운 칸 표시(hipped)', hintCells === limit, 'hipped=' + hintCells);
+  const walletNow = w.hintCount();
+  const stH2 = w.suppStateFor(w.suppWeekend());
+  const refused = w.xwUseHint();
+  T('한도에 닿으면 더 쓰이지 않음', refused === false);
+  T('한도에서 보유 힌트 차감 없음', w.hintCount() === walletNow, 'n=' + w.hintCount());
+  T('한도에서 사용 횟수 그대로', w.suppStateFor(w.suppWeekend()).xw.hintUsed === limit, 'hintUsed=' + w.suppStateFor(w.suppWeekend()).xw.hintUsed);
+  const hintBtn = d.querySelector('[data-xw="hint"]');
+  T('한도에서 힌트 버튼 비활성', !!hintBtn && hintBtn.disabled === true, hintBtn ? hintBtn.textContent.trim() : '버튼 없음');
+  T('한도 안내 문구', !!d.querySelector('.hintinfo') && d.querySelector('.hintinfo').textContent.indexOf('절반까지만') >= 0, (d.querySelector('.hintinfo') || {}).textContent);
+
+  /* ── 6. 월요일 경계 → 힌트 0으로 ── */
+  const realNow = w.kstNow;
+  const nBefore = w.hintCount();
+  w.kstNow = function(){ return new Date(2026, 11, 14, 9, 0, 0); };   /* 다음 주 월요일 */
+  const nNext = w.hintCount();
+  w.kstNow = function(){ return new Date(2026, 11, 13, 23, 59, 0); };  /* 그 주 일요일 밤 */
+  const nSun = w.hintCount();
+  w.kstNow = realNow;
+  T('다음 주 월요일 → 힌트 0개', nNext === 0, '일요일 ' + nSun + ' → 월요일 ' + nNext + ' (이전 ' + nBefore + ')');
+  T('일요일까지는 이번 주 힌트 유지', nSun === nBefore, 'n=' + nSun);
+
+  /* ── 7. 동기화 payload 직렬화 ── */
+  const out = w.suppSyncOut();
+  const wk = w.weekStartKey();
+  const rec = (out.weeks || {})[wk];
+  T('payload.supp 에 이번 주 기록', !!rec, wk);
+  T('payload.supp · xw 칸·힌트 포함', !!rec && !!rec.xw && rec.xw.v && typeof rec.xw.v.hintUsed === 'number', JSON.stringify(rec && rec.xw && rec.xw.v && Object.keys(rec.xw.v)));
+  T('payload.supp · hint 에 n·got', !!rec && !!rec.hint && rec.hint.v && typeof rec.hint.v.n === 'number' && !!rec.hint.v.got, JSON.stringify(rec && rec.hint && rec.hint.v));
+  T('payload.supp · ox·best 칸 있음', !!rec && !!rec.ox && !!rec.best);
+
+  /* ── 8. 양방향 병합 (앱) ── */
+  const remote = {updatedAt: 1000, weeks: { [wk]: {
+    ox: {v: [true, false], at: 1000},
+    xw: {v: {cells: {'0,0': '가'}, solved: {'9a': true}, hipped: {}, cur: 1, cursor: '0,0', hintUsed: 2}, at: 1000},
+    best: {v: {sel: 2, react: '재미있었어요'}, at: 1000},
+    hint: {v: {n: 4, got: {'phone|x': 1, 'phone|y': 1}}, at: 1000}
+  }}};
+  const plainSnapshot = JSON.parse(JSON.stringify(remote));
+  const merged = w.mergeSuppLocal(remote);
+  const mr = merged.weeks[wk];
+  T('병합 — 칸 글자 합집합', mr.xw.v.cells['0,0'] === '가' && Object.keys(mr.xw.v.cells).length > 1, Object.keys(mr.xw.v.cells).length + '칸');
+  T('병합 — 쓴 힌트 수는 큰 쪽', mr.xw.v.hintUsed === Math.max(2, stH1.xw.hintUsed), mr.xw.v.hintUsed);
+  T('병합 — 보유 힌트 = 이 기기 + 폰이 새로 읽은 2편', mr.hint.v.n === walletNow + 2, mr.hint.v.n + ' (이 기기 ' + walletNow + ' · 폰 2편 읽음)');
+  T('병합 — OX 답 합집합', mr.ox.v[0] === true && mr.ox.v[1] === false, JSON.stringify(mr.ox.v));
+  T('병합 — 1등 뉴스', mr.best.v && mr.best.v.sel === 2);
+  T('병합 — 원격 객체를 그대로 쓰지 않음', JSON.stringify(remote) === JSON.stringify(plainSnapshot));
+
+  const changedWeeks = w.applySuppSync(remote);
+  T('applySuppSync 반영', changedWeeks === 1, '바뀐 주 ' + changedWeeks);
+  T('반영 후 보유 힌트', w.hintCount() === mr.hint.v.n, 'n=' + w.hintCount());
+  T('반영 후 OX 답', (w.suppStateFor(w.suppWeekend()).ox || [])[0] === true);
+  T('반영 후 1등 뉴스', w.suppStateFor(w.suppWeekend()).best.sel === 2);
+  const again = w.applySuppSync(remote);
+  T('같은 원격을 다시 반영해도 변화 없음', again === 0, 'changed=' + again);
+
+  /* ── 9. Apps Script 병합 함수 (실제 .gs 코드) ── */
+  try{
+    const src = await (await fetch('apps-script/kidsnews_apps-script.gs')).text();
+    const gs = new Function(src + '\nreturn {mergeSuppWeek_, mergeSuppMap_, cleanSupp_, suppToValues_};')();
+    const A = {key: wk, updatedAt: 10,
+      ox: {v: [true], at: 10},
+      xw: {v: {cells: {'1,1': '나'}, solved: {}, hipped: {}, cur: 0, cursor: null, hintUsed: 3}, at: 10},
+      best: {v: {sel: 0}, at: 10},
+      hint: {v: {n: 3, got: {a: 1, b: 1, c: 1}}, at: 10}};
+    const B = {key: wk, updatedAt: 20,
+      ox: {v: [], at: 20},
+      xw: {v: {cells: {'2,2': '다'}, solved: {'2a': true}, hipped: {'2,2': 1}, cur: 1, cursor: '2,2', hintUsed: 1}, at: 20},
+      best: {v: {sel: 1}, at: 20},
+      hint: {v: {n: 2, got: {d: 1, e: 1}}, at: 20}};
+    const m = gs.mergeSuppWeek_(A, B);
+    T('.gs 병합 — 칸 합집합', m.xw.v.cells['1,1'] === '나' && m.xw.v.cells['2,2'] === '다', JSON.stringify(m.xw.v.cells));
+    T('.gs 병합 — 완성 표시 보존', m.xw.v.solved['2a'] === true);
+    T('.gs 병합 — hintUsed 최대값', m.xw.v.hintUsed === 3, m.xw.v.hintUsed);
+    T('.gs 병합 — OX 합집합', JSON.stringify(m.ox.v) === JSON.stringify([true]), JSON.stringify(m.ox.v));
+    T('.gs 병합 — 힌트 3+2', m.hint.v.n === 5, m.hint.v.n);
+    T('.gs 병합 — 힌트 got 합집합', Object.keys(m.hint.v.got).length === 5);
+    T('.gs 병합 — 1등 뉴스는 나중 것', m.best.v.sel === 1);
+    const cm = gs.mergeSuppMap_({[wk]: A}, {[wk]: B});
+    T('.gs mergeSuppMap_', !!cm[wk] && cm[wk].xw.v.cells['1,1'] === '나');
+    const clean = gs.cleanSupp_({updatedAt: 5, weeks: {[wk]: {ox: {v: [true], at: 5}, xw: {v: {cells: {}}, at: 5}}}});
+    T('.gs cleanSupp_ 통과', !!clean && !!clean.weeks[wk].ox, JSON.stringify(Object.keys(clean.weeks[wk])));
+    T('.gs cleanSupp_ 잘못된 주는 버림', Object.keys(gs.cleanSupp_({weeks: {'엉뚱': {ox: {v: [1]}}}}).weeks).length === 0);
+  }catch(e){ T('.gs 병합 테스트 실행', false, String(e && e.message)); }
+
+  /* ── 10. doSync 왕복 (fetch 를 가짜 서버로 바꿔 실제 요청 본문을 확인) ── */
+  try{
+    const realFetch = w.fetch;
+    let captured = null;
+    const remoteSupp = {updatedAt: 3000, weeks: { [wk]: {
+      ox: {v: [], at: 999},
+      xw: {v: {cells: {'3,3': '망'}, solved: {}, hipped: {}, cur: 0, cursor: '3,3', hintUsed: 1}, at: 999},
+      best: {v: {sel: 1, react: '새로 알았어요'}, at: 999},
+      hint: {v: {n: 1, got: {'phone|q': 1}}, at: 999}
+    }}};
+    w.fetch = function(url, init){
+      try{ captured = JSON.parse(init.body); }catch(e){ captured = null; }
+      return Promise.resolve({ ok: true, status: 200, json: function(){
+        return Promise.resolve({ok: true, api: '1.2.0', reads: [], scraps: [], supp: remoteSupp, wrote: {reads:0, scraps:0, supp:1}, updatedAt: 3000});
+      } });
+    };
+    T('syncCfg 접근(eval)', w.eval("typeof syncCfg.url") === 'string');
+    w.eval("syncCfg.url='https://script.example.test/exec'; syncCfg.token='testtoken'; syncCfg.lastAt=0;");
+    const okSync = await w.doSync({manual:false});
+    T('동기화 요청 성공', okSync === true);
+    T('보낸 payload 에 supp.weeks', !!(captured && captured.payload && captured.payload.supp && captured.payload.supp.weeks), Object.keys((captured && captured.payload && captured.payload.supp || {}).weeks || {}).join(','));
+    const sentRec = captured && captured.payload.supp.weeks[wk];
+    T('보낸 payload · 퍼즐 칸', !!(sentRec && sentRec.xw && Object.keys(sentRec.xw.v.cells).length > 0), sentRec && Object.keys(sentRec.xw.v.cells).length + '칸');
+    T('보낸 payload · 힌트 n', !!(sentRec && sentRec.hint && typeof sentRec.hint.v.n === 'number'), sentRec && sentRec.hint.v.n);
+    T('보낸 payload · 퀴즈·스크랩도 그대로', Array.isArray(captured.payload.reads) && Array.isArray(captured.payload.scraps));
+    const stS = w.suppStateFor(w.suppWeekend());
+    T('받은 1등 뉴스 반영', stS.best.sel === 1, 'sel=' + stS.best.sel);
+    T('받은 퍼즐 칸 반영', stS.xw.cells['3,3'] === '망', stS.xw.cells['3,3']);
+    T('받은 힌트 반영', w.hintCount() >= 1, 'n=' + w.hintCount());
+    T('동기화 후 설정 문구에 별책부록', (d.getElementById('setState') || {}).innerHTML.indexOf('별책부록') >= 0);
+    w.fetch = realFetch;
+  }catch(e){ T('doSync 왕복 테스트', false, String(e && e.message)); }
+
+  log('--- 끝: PASS ' + results.pass + ' / FAIL ' + results.fail + ' ---', results.fail ? 'ng' : 'ok');
+  document.title = 'r16 테스트 ' + results.pass + '/' + (results.pass + results.fail);
+})().catch(e => { log('예외: ' + (e && e.stack || e), 'ng'); });
+</script>
+</body></html>
