@@ -1211,8 +1211,9 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
   #suppView .clues{padding:13px 14px 11px}
   #suppView .clue .cq{font-size:12.5px}
   #suppView .now{padding:14px 14px 13px}
-  #suppView .tile{width:38px;height:38px;font-size:19px}
-  #suppView .bank button{width:40px;height:38px;font-size:19px}
+  /* 폰에서는 지금 푸는 낱말 칸(힌트·정답 확인)을 열쇠 목록보다 위에 둔다 — 바로 닿게 */
+  #suppView #xwNow{order:-1}
+  #suppView #xwClues{order:0}
   #suppView .best-grid{grid-template-columns:minmax(0,1fr);gap:12px}
   #suppView .best-head{flex-wrap:wrap;row-gap:4px}
   #suppView .best-head h2{font-size:22px}
