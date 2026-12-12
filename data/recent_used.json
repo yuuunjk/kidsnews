@@ -1,7 +1,75 @@
 {
  "version": 1,
- "updatedAt": "2026-12-12T04:30:30+09:00",
+ "updatedAt": "2026-12-13T04:17:45+09:00",
  "days": [
+  {
+   "date": "2026-12-13",
+   "articles": [
+    {
+     "title": "말하는 인공지능 인형은 아이들에게 어떤 영향을 줄까요",
+     "link": "https://theconversation.com/ai-plushies-naughty-and-unnecessary-or-a-nice-way-of-encouraging-language-use-a-comics-journalist-explores-the-research-297575",
+     "source": "The Conversation",
+     "titles": [
+      "말하는 인공지능 인형은 아이들에게 어떤 영향을 줄까요",
+      "AI plushies: Naughty and unnecessary or a nice way of encouraging language use? A comics journalist explores the research"
+     ]
+    },
+    {
+     "title": "우주 정거장에서 마라톤을 달린 우주 비행사",
+     "link": "https://www.bbc.co.uk/newsround/articles/c6x291l24j05o?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "우주 정거장에서 마라톤을 달린 우주 비행사",
+      "How do you run a marathon in space?"
+     ]
+    },
+    {
+     "title": "지게꾼고둥은 마음에 드는 조개껍데기를 직접 골라 몸을 꾸며요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170534",
+     "source": "어린이동아",
+     "titles": [
+      "지게꾼고둥은 마음에 드는 조개껍데기를 직접 골라 몸을 꾸며요",
+      "조개껍데기로 옷 입는 지게꾼고둥, 장식품도 직접 고른다!"
+     ]
+    },
+    {
+     "title": "비둘기는 친구 시선을 따라가며 위험을 피해요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170522",
+     "source": "어린이동아",
+     "titles": [
+      "비둘기는 친구 시선을 따라가며 위험을 피해요",
+      "비둘기의 생존 비법! 친구 시선 따라가며 포식자 위치 알아낸다"
+     ]
+    },
+    {
+     "title": "숲에서 2천만 원 넘는 금보석을 찾은 아이들",
+     "link": "https://www.bbc.co.uk/newsround/articles/cklyle9g2y6vo?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "숲에서 2천만 원 넘는 금보석을 찾은 아이들",
+      "Finders keepers for kids who found jewellery in woods"
+     ]
+    },
+    {
+     "title": "배드민턴 안세영 선수, 왕중왕전 조별리그에서 탈락했어요",
+     "link": "https://www.donga.com/news/Sports/article/all/20261211/135184625/1",
+     "source": "동아일보",
+     "titles": [
+      "배드민턴 안세영 선수, 왕중왕전 조별리그에서 탈락했어요",
+      "배드민턴 안세영, 왕중왕전 조별리그 탈락 ‘충격’…최다승 신기록 무산"
+     ]
+    },
+    {
+     "title": "빙속 선수 김민선, 월드컵 4차 대회 500m 9위 기록",
+     "link": "https://www.donga.com/news/Sports/article/all/20261212/135187980/1",
+     "source": "동아일보",
+     "titles": [
+      "빙속 선수 김민선, 월드컵 4차 대회 500m 9위 기록",
+      "빙속 김민선, 월드컵 4차 대회 여자 500m 1차 레이스 9위"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-12",
    "articles": [
