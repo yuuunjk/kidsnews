@@ -118,10 +118,11 @@ sw = (ROOT / "sw.js").read_text(encoding="utf-8")
 check("캐시 버전 kidsnews-v1.3.0-r17", "const VERSION = 'kidsnews-v1.3.0-r17';" in sw)
 check("화면 표기 v1.3.0 유지", 'id="f-version">v1.3.0<' in html and "const APP_VERSION = '1.3.0';" in html)
 
-# --- 6) 오늘 지면(347호) 데이터 -------------------------------------------------
+# --- 6) 347호 지면 데이터 (지면이 날마다 바뀌므로 보관본을 본다) -------------------
 print("== 347호 지면 ==")
-feed = json.loads((ROOT / "data" / "feed.json").read_text(encoding="utf-8"))
-archive = json.loads((ROOT / "data" / "archive" / "2026-12-13.json").read_text(encoding="utf-8"))
+feed = json.loads((ROOT / "data" / "archive" / "2026-12-13.json").read_text(encoding="utf-8"))
+archive = feed
+live = json.loads((ROOT / "data" / "feed.json").read_text(encoding="utf-8"))
 supp = json.loads((ROOT / "data" / "supplement.json").read_text(encoding="utf-8"))
 by_id = {a["id"]: a for a in feed["articles"]}
 check("347호 12-13 지면", feed.get("edition") == 347 and feed.get("date") == "2026-12-13",
@@ -137,12 +138,17 @@ check("보관본이 지면과 같음", archive["articles"] == feed["articles"])
 check("지면에 구연체·d 퀴즈 없음",
       "한답니다" not in json.dumps(feed, ensure_ascii=False)
       and not any(q.get("d") and not q.get("q") for a in feed["articles"] for q in a.get("quiz") or []))
-week = [a for a in supp["currentWeek"]["articles"] if a.get("date") == "2026-12-13"]
+check("오늘 지면(라이브)도 같은 규칙",
+      not any(q.get("d") and not q.get("q") for a in live["articles"] for q in a.get("quiz") or []))
+week = [a for a in (supp.get("currentWeek") or {}).get("articles") or [] if a.get("date") == "2026-12-13"]
 sby = {a["id"]: a for a in week}
-check("별책부록 a2 why 담백체", "한답니다" not in sby["a2"]["why"], sby["a2"]["why"][-16:])
-check("별책부록 a5 제목·본문 동기",
-      "3천만 원" in sby["a5"]["title"] and "독일 숲속에서" in sby["a5"]["body"][0]
-      and "독일 법에 따르면" in sby["a5"]["body"][2])
+if sby:
+    check("별책부록 a2 why 담백체", "한답니다" not in sby["a2"]["why"], sby["a2"]["why"][-16:])
+    check("별책부록 a5 제목·본문 동기",
+          "3천만 원" in sby["a5"]["title"] and "독일 숲속에서" in sby["a5"]["body"][0]
+          and "독일 법에 따르면" in sby["a5"]["body"][2])
+else:
+    print("  [SKIP] 이번 주 누적본에 12-13 지면이 없습니다(주가 바뀌어 리셋됨)")
 
 print()
 if FAILS:

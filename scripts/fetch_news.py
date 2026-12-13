@@ -364,6 +364,8 @@ FIELD_CAP_LAST = {f: 7 for f in FIELD_CAP}   # 7 = 하루 최대 편수(사실�
 KNOWLEDGE_PICK_BONUS = 45
 MAX_TOTAL = 7
 WINDOW_HOURS = 96
+SHORT_WINDOW_HOURS = 7 * 24   # 사진·단신(APOD)은 하루 한 장뿐이라 96시간 창을 넘겨도 후보로 남긴다(r18)
+SHORT_REPEAT_DAYS = 2         # 최근 2일 지면에 실린 사진·단신은 다시 싣지 않는다(r18)
 # 필독·1면에 싣는 기사는 장문(4문단)이어야 한다 — 단신·영상 소개·짧은 요약은 제외.
 MIN_DESCRIPTION = 80   # 후보 단계: 이보다 짧은 피드 요약은 필독 후보로 쓰지 않는다
 MIN_BODY_PARAS = 4     # 결과물 단계: 본문이 4문단 미만이면 1면·필독에서 배제
@@ -1045,6 +1047,9 @@ PROPER_NOUN_RULES = (
     (r"(?<![가-힣])로만(?=$|[\s과와이가은는을를의에도])", "로먼"),
     (r"\bGaia\b", GAIA_KO),
     (r"게이아", GAIA_KO),
+    # 348호 a7 '장 피셸 바스키아' → 통용 표기 '장미셸 바스키아'(원문 표기와도 일치)
+    (r"장\s*피[셰셸쉘]", "장미셸"),
+    (r"장미[셰셸쉘]", "장미셸"),
 )
 
 # 설명에 딸려 오는 영어 괄호 — '(Carina Nebula Complex)' '(Nancy Grace Roman Space Telescope)'.
@@ -1233,8 +1238,117 @@ def normalize_quiz(quiz):
     return out
 
 
+# ---------------------------------------------------------------------------
+# 📖 낱말 풀이(기사 속 낱말) 검사 (r18)
+#   348호(2026-12-14) a4: words 3건이 낱말이 아니라 뜻풀이 문장이었고, w 와 d 가 같은 문장이었다.
+#     화면에는 그 긴 문장이 버튼 라벨로 찍혔고(눌러도 같은 문장이 다시 나옴),
+#     낱말 퀴즈가 정답으로 묻는 '관측소'는 낱말 목록에 없었다.
+#   348호까지 words 는 편집본을 검증 없이 그대로 실었다 → 실리기 전에 여기서 자른다.
+#   · w 는 짧은 낱말/구(12자 이내, 마침표·'~다·~요' 같은 문장 끝맺음 없음)
+#   · d 는 한 줄 뜻. w 와 같으면 뜻이 없는 것이므로 버린다.
+#   · 버려서 2개가 안 되면 낱말 퀴즈에서 되살린다 — 퀴즈 문제 문장이 곧 그 낱말의 뜻이다.
+# ---------------------------------------------------------------------------
+WORD_MAX_CHARS = 12           # 초2~3이 버튼 라벨로 읽는 낱말 길이
+WORD_DEF_MAX_CHARS = 80       # 뜻풀이는 한 줄
+WORD_MAX_SPACES = 2           # '멸종 위기'·'자기 관리' 같은 두 낱말짜리 구는 된다
+WORD_TAIL = ("다", "요", "까", "죠", "네", "음", "함")   # 문장 꼴 낱말의 끝맺음
+QUIZ_DEFINITION_TAIL = re.compile(
+    r"\s*(?:을|를)?\s*뜻하는\s*(?:낱말|말|것)은?\s*(?:무엇인가요|무엇일까요|무엇이에요|무엇인지)?\s*\?*$")
+# 같은 말을 괄호로 한 번 더 쓴 것 — '프랜시스 할젠(프랜시스 할젠)' → '프랜시스 할젠'
+REPEAT_PAREN_RE = re.compile(r"(?P<word>[가-힣]{2,}(?:\s+[가-힣]{2,})*)\s*\(\s*(?P=word)\s*\)")
+
+
+def word_problem(entry):
+    """낱말 풀이 항목 하나가 '짧은 낱말 + 한 줄 뜻' 꼴인지 보고, 아니면 까닭을 돌려준다."""
+    if not isinstance(entry, dict):
+        return "낱말 항목이 아님"
+    word = re.sub(r"\s+", " ", str(entry.get("w") or "")).strip()
+    definition = re.sub(r"\s+", " ", str(entry.get("d") or "")).strip()
+    if not word:
+        return "낱말이 비었음"
+    if word == definition:
+        return "낱말과 뜻이 같은 문장"
+    if len(word) > WORD_MAX_CHARS:
+        return f"낱말이 김({len(word)}자)"
+    if re.search(r"[.!?]", word):
+        return "낱말에 마침표·물음표"
+    if word.endswith(WORD_TAIL):
+        return "낱말이 문장 끝맺음"
+    if word.count(" ") > WORD_MAX_SPACES:
+        return "낱말이 문장 꼴"
+    if not definition:
+        return "뜻이 비었음"
+    if len(definition) > WORD_DEF_MAX_CHARS:
+        return f"뜻이 김({len(definition)}자)"
+    return ""
+
+
+def sanitize_words(words):
+    """낱말 풀이에서 문장 꼴 항목을 걷어 내고 (남은 목록, 걸린 까닭) 을 돌려준다.
+
+    화면에 낱말이 아닌 문장이 버튼으로 찍히는 것보다, 그 항목을 빼는 편이 낫다.
+    """
+    kept, problems, seen = [], [], set()
+    for entry in words or []:
+        problem = word_problem(entry)
+        word = re.sub(r"\s+", " ", str((entry or {}).get("w") or "")).strip() if isinstance(entry, dict) else ""
+        if problem:
+            problems.append(f"{word[:18] or '(빈 낱말)'}({problem})")
+            continue
+        if word in seen:
+            continue
+        seen.add(word)
+        kept.append({"w": word,
+                     "d": re.sub(r"\s+", " ", str(entry.get("d") or "")).strip()})
+    return kept, problems
+
+
+def words_from_quiz(quiz):
+    """낱말 퀴즈에서 (낱말, 뜻)을 되살린다 — 문제 문장에서 '…을 뜻하는 낱말은?' 꼬리를 떼면 뜻이 된다.
+
+    348호 a4 처럼 낱말 목록이 문장으로 망가진 날, 퀴즈는 멀쩡한 경우가 많다.
+    """
+    out = []
+    for item in quiz or []:
+        if not isinstance(item, dict) or item.get("kind") != "word":
+            continue
+        options = item.get("opts") or []
+        answer = item.get("ans")
+        if not isinstance(answer, int) or isinstance(answer, bool) or not (0 <= answer < len(options)):
+            continue
+        word = str(options[answer] or "").strip()
+        definition = QUIZ_DEFINITION_TAIL.sub("", str(item.get("q") or "").strip()).strip()
+        if word_problem({"w": word, "d": definition}):
+            continue
+        out.append({"w": word, "d": definition})
+    return out
+
+
+def align_words_with_quiz(words, quiz):
+    """낱말 퀴즈가 묻는 낱말은 반드시 낱말 목록에 있게 한다(퀴즈·낱말 어긋남 방지)."""
+    have = {w["w"] for w in words}
+    for entry in words_from_quiz(quiz):
+        if entry["w"] in have:
+            continue
+        words = words + [entry]
+        have.add(entry["w"])
+    return words[:4]
+
+
+def strip_repeated_parenthetical(text):
+    """같은 말을 괄호로 한 번 더 쓴 것을 지운다 — '프랜시스 할젠(프랜시스 할젠)' → '프랜시스 할젠'."""
+    return REPEAT_PAREN_RE.sub(lambda m: m.group("word"), text or "")
+
+
+def fix_proper_nouns(text):
+    """고유명사 표기 사전(PROPER_NOUN_RULES)을 기사 본문에도 건다."""
+    for pattern, replacement in PROPER_NOUN_RULES:
+        text = re.sub(pattern, replacement, text)
+    return text
+
+
 def polish_editorial(editorial, label=""):
-    """편집본의 구연체를 걷어 내고 퀴즈 문제 문장을 q 로 맞춘다(마지막 안전망).
+    """편집본의 구연체를 걷어 내고 퀴즈 문제 문장을 q 로, 낱말 풀이를 낱말 꼴로 맞춘다(마지막 안전망).
 
     Gemini 가 두 번 모두 구연체로 답하면 처음 받은 편집본을 그대로 싣기 때문에, 실리기 전에
     여기서 한 번 더 다듬는다. 무엇을 바꿨는지는 로그에 한 줄 남긴다.
@@ -1243,13 +1357,14 @@ def polish_editorial(editorial, label=""):
     changed = []
     for key in ("deck", "why"):
         before = editorial.get(key) or ""
-        after = to_plain_style(before)
+        after = fix_proper_nouns(strip_repeated_parenthetical(to_plain_style(before)))
         if after != before:
             editorial[key] = after
             changed.append(key)
     body = editorial.get("body")
     if isinstance(body, list):
-        polished = [to_plain_style(p or "") for p in body]
+        polished = [fix_proper_nouns(strip_repeated_parenthetical(to_plain_style(p or "")))
+                    for p in body]
         if polished != body:
             editorial["body"] = polished
             changed.append("body")
@@ -1258,8 +1373,20 @@ def polish_editorial(editorial, label=""):
     if quiz != raw_quiz:
         editorial["quiz"] = quiz
         changed.append("quiz")
+    raw_words = editorial.get("words") or []
+    words, problems = sanitize_words(raw_words)
+    words = align_words_with_quiz(words, editorial.get("quiz") or quiz)
+    if words != raw_words:
+        editorial["words"] = words
+        changed.append("words")
+    if problems:
+        print(f"  · 낱말 풀이 검사 — 문장 꼴 {len(problems)}건을 빼고 {len(words)}개로 정리: "
+              f"{', '.join(problems[:3])}" + (f" · {label[:26]}" if label else ""), file=sys.stderr)
+        if label and len(words) < 2:
+            print(f"  ! 낱말 풀이가 {len(words)}개뿐입니다 — 낱말 퀴즈에서 되살리지 못했습니다: {label[:30]}",
+                  file=sys.stderr)
     if changed and label:
-        print(f"  · 문체·퀴즈 안전망 적용({', '.join(sorted(set(changed)))}): {label[:30]}",
+        print(f"  · 문체·퀴즈·낱말 안전망 적용({', '.join(sorted(set(changed)))}): {label[:30]}",
               file=sys.stderr)
     return editorial
 
@@ -1628,6 +1755,55 @@ def load_recent_articles(out_path, today=None, days=RECENT_ARCHIVE_DAYS):
     return [row for row in rows if str(row.get("date") or "") != today_key]
 
 
+def load_recent_shorts(out_path, today=None, days=SHORT_REPEAT_DAYS):
+    """최근 지면(days일)에 실린 사진·단신 — 단신 중복 검사용.
+
+    348호(2026-12-14) s2·s3 가 347호(12-13) s1·s2 와 제목·문장·사진이 똑같았다.
+    NASA 사진 단신은 아이가 읽지 않았어도 이틀 연속 같은 사진이 나가면 안 되므로,
+    기사용(RecentFilter)과 달리 단신은 '읽었는지'와 상관없이 최근 지면에 실린 것을 뺀다.
+    오늘 지면은 '지난 지면'이 아니다 — 같은 날 다시 손볼 때 오늘 단신이 빠지지 않게 한다.
+    """
+    today = today or datetime.now(KST)
+    folder = archive_dir(out_path)
+    cutoff = (today - timedelta(days=days)).strftime("%Y-%m-%d")
+    today_key = today.strftime("%Y-%m-%d")
+    links, titles = {}, []
+    names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+    for name in names:
+        if not name.endswith(".json") or name == "index.json":
+            continue
+        date = name[:-5]
+        if not ARCHIVE_DATE_RE.match(date) or date < cutoff or date >= today_key:
+            continue
+        data = _read_json(os.path.join(folder, name)) or {}
+        for short in data.get("shorts") or []:
+            if not isinstance(short, dict):
+                continue
+            key = normalize_link(short.get("link") or "")
+            if key:
+                links[key] = date
+            title = str(short.get("title") or "").strip()
+            if title:
+                titles.append((title, date))
+    return {"links": links, "titles": titles}
+
+
+def short_repeat_reason(short, recent_shorts):
+    """최근 지면에 이미 실린 사진·단신인지 — 실렸으면 그 날짜를, 아니면 빈 글자를 돌려준다."""
+    if not recent_shorts:
+        return ""
+    key = normalize_link((short or {}).get("link") or "")
+    if key and key in (recent_shorts.get("links") or {}):
+        return recent_shorts["links"][key]
+    title = str((short or {}).get("title") or "").strip()
+    if not title:
+        return ""
+    for old_title, date in recent_shorts.get("titles") or []:
+        if same_title(title, old_title):
+            return date
+    return ""
+
+
 def load_read_titles(url="", passcode="", timeout=15):
     """구글 시트에서 루카가 읽은 기사 제목을 읽어 온다.
 
@@ -1782,9 +1958,12 @@ def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=Fal
                 continue
             published = entry_time(entry)
             age_hours = (now - published).total_seconds() / 3600 if published else 999
-            if age_hours > WINDOW_HOURS or age_hours < -6:
-                continue
             link = (entry.get("link") or "").strip()
+            # 사진·단신(APOD)은 하루 한 장이라 96시간 창을 넘겨도 후보로 남긴다(r18).
+            # 늘 같은 사진이 3건에 남던 원인이라, 단신만 7일가량을 본다.
+            short_ish = is_short_item({"source": source, "link": link, "title": title})
+            if age_hours > (SHORT_WINDOW_HOURS if short_ish else WINDOW_HOURS) or age_hours < -6:
+                continue
             # 필독·1면 후보는 영상 소개·한 줄 요약을 빼고, 사진 단신만 shorts 로 보낸다.
             if is_brief_candidate(source, link, title, description):
                 continue
@@ -1963,15 +2142,35 @@ def _sanitize_short(short):
     return short
 
 
-def build_shorts(pool, existing_shorts, use_gemini=True):
+def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None):
     """NASA 오늘의 사진·APOD 같은 단신을 사진·짧은 뉴스 카드로 만든다.
 
     단신도 기사와 같은 담백한 '~해요'체로 쓴다 — Gemini 가 있으면 SHORTS_PROMPT 로 두 줄을
     새로 쓰고(gemini_short), 키가 없거나 번역문뿐이면 fix_short_text 로 표기·말투를 다듬는다.
+
+    중복(r18) — 348호 s2·s3 가 347호 s1·s2 와 똑같았다. NASA 사진은 하루 한 장이라
+    풀 앞 3건만 보면 거의 매일 같은 사진이 남는다. 그래서
+      · 풀 전체를 최신순으로 훑되, 최근 2일 지면에 실린 사진은 건너뛰고
+      · 그래도 3건이 안 차면 오늘 지면의 다른 단신 → 가장 오래전에 쓴 사진 순으로 채우며
+      · 어제·그제 사진을 다시 실을 때만 stderr 에 그 사실을 남긴다.
     """
     by_link = {normalize_link(s.get("link", "")): s for s in (existing_shorts or []) if s.get("link")}
-    out = []
-    for item in pool[:3]:
+    out, skipped = [], []
+
+    def fresh(candidate):
+        """최근 지면에 실린 사진·단신이면 건너뛴다(같은 지면 안 중복도 막는다)."""
+        link = normalize_link(candidate.get("link") or "")
+        if link and any(normalize_link(s.get("link") or "") == link for s in out):
+            return False
+        date = short_repeat_reason(candidate, recent_shorts)
+        if date:
+            skipped.append(f"{str(candidate.get('title') or '')[:20]}({date})")
+            return False
+        return True
+
+    for item in pool:                    # 3건에서 자르지 않고 풀 전체를 본다
+        if len(out) >= 3:
+            break
         key = normalize_link(item["link"])
         old = by_link.get(key)
         if old:
@@ -1979,7 +2178,8 @@ def build_shorts(pool, existing_shorts, use_gemini=True):
             if short is None:
                 continue
             short["sourceDate"] = old.get("sourceDate") or f"{item['published'].month}월 {item['published'].day}일"
-            out.append(short)
+            if fresh(short):
+                out.append(short)
             continue
         apod = is_apod(item)
         title = clean_apod_title(item["title"]) if apod else item["title"]
@@ -2011,7 +2211,7 @@ def build_shorts(pool, existing_shorts, use_gemini=True):
         if not lines:
             continue
         image = item.get("image") or og_image(item["link"])
-        out.append({
+        short = {
             "id": f"s{len(out) + 1}",
             "kind": "사진" if image else "단신",
             "source": item["source"],
@@ -2021,8 +2221,11 @@ def build_shorts(pool, existing_shorts, use_gemini=True):
             "img": image,
             "imageCredit": f"사진 {item['source']}" if image else "",
             "link": item["link"],
-        })
-    # 3건이 안 차면 지난 단신으로 채운다 (NASA 사진 단신은 며칠 이어져도 된다).
+        }
+        if fresh(short):
+            out.append(short)
+
+    # 3건이 안 차면 오늘 지면의 다른 단신으로 채운다(어제·그제 사진은 건너뛴다).
     if len(out) < 3 and existing_shorts:
         have = {normalize_link(s.get("link", "")) for s in out}
         for short in existing_shorts:
@@ -2032,12 +2235,31 @@ def build_shorts(pool, existing_shorts, use_gemini=True):
             if key in have:
                 continue
             clean = _sanitize_short(short)
-            if clean is None:
+            if clean is None or not fresh(clean):
                 continue
             out.append(clean)
             have.add(key)
+    # 그래도 모자라면 가장 오래전에 쓴 사진부터 채운다 — 어제 사진을 또 쓰지는 않는다.
+    if len(out) < 3 and existing_shorts:
+        have = {normalize_link(s.get("link", "")) for s in out}
+        rest = [s for s in existing_shorts if normalize_link(s.get("link", "")) not in have]
+        rest.sort(key=lambda s: short_repeat_reason(s, recent_shorts) or "9999-99-99")
+        for short in rest:
+            if len(out) >= 3:
+                break
+            clean = _sanitize_short(short)
+            if clean is None:
+                continue
+            date = short_repeat_reason(clean, recent_shorts)
+            if date:
+                print(f"  ! 사진·단신이 모자라 {date} 지면 사진을 다시 실었습니다: "
+                      f"{str(clean.get('title') or '')[:24]}", file=sys.stderr)
+            out.append(clean)
+            have.add(normalize_link(clean.get("link") or ""))
     if not out and existing_shorts:
         out = [s for s in (_sanitize_short(x) for x in existing_shorts[:3]) if s]
+    if skipped:
+        print(f"  · 사진·단신 중복 제외 {len(skipped)}건: {', '.join(skipped[:4])}", file=sys.stderr)
     for i, short in enumerate(out, start=1):
         short["id"] = f"s{i}"
     return out
@@ -2137,7 +2359,7 @@ def _take_articles(articles, counts, tried, candidates, existing, use_gemini, ca
 
 
 def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shorts=None,
-               prev=None, edited_links=None, must_knowledge=False):
+               prev=None, edited_links=None, must_knowledge=False, recent_shorts=None):
     """장문 조건을 통과한 기사만 모으고, 그중에서 1면 미션 기사를 고른다.
 
     편집이 모자라 탈락한 후보는 다음 후보로 계속 매꿔 최대 7편을 노린다.
@@ -2187,7 +2409,8 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
         "greeting": f"{today.month}월 {today.day}일, 오늘은 어떤 이야기가 궁금한가요?",
         "leadId": lead_id,
         "articles": articles,
-        "shorts": build_shorts(shorts_pool or [], (existing_shorts or []), use_gemini=use_gemini),
+        "shorts": build_shorts(shorts_pool or [], (existing_shorts or []), use_gemini=use_gemini,
+                               recent_shorts=recent_shorts),
     }
 
 
@@ -3108,6 +3331,9 @@ def main():
         print(f"이번 주 지식·원리형 기사: {'있음' if not need_knowledge else '아직 없음 — 오늘 지식형 후보를 앞세웁니다'}")
     candidates, status, shorts_pool = collect(set(existing.keys()), prefer_fresh=use_gemini, prev=prev,
                                               need_knowledge=need_knowledge, recent=recent)
+    recent_shorts = load_recent_shorts(args.out)
+    if recent_shorts["titles"]:
+        print(f"최근 {SHORT_REPEAT_DAYS}일 사진·단신 {len(recent_shorts['titles'])}건을 중복 검사에 씁니다")
 
     print("\n소스별 상태")
     for source, url, state, total, note in status:
@@ -3116,7 +3342,8 @@ def main():
     gemini_now = GEMINI_MODEL_CACHE.get(gemini_key) or gemini
     print(f"\n편집 모드: {'Gemini ' + gemini_now if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
     feed = build_feed(candidates, existing, use_gemini, shorts_pool, load_existing_shorts(args.out),
-                      prev=prev, edited_links=set(existing.keys()), must_knowledge=need_knowledge)
+                      prev=prev, edited_links=set(existing.keys()), must_knowledge=need_knowledge,
+                      recent_shorts=recent_shorts)
     print(f"선별: 필독 {len(feed['articles'])}건 · 사진·단신 {len(feed['shorts'])}건 · 1면 {feed['leadId']}")
 
     if not feed["articles"]:
