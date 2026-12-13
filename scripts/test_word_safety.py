@@ -169,6 +169,107 @@ filled = fn.build_shorts(thin, existing, use_gemini=False, recent_shorts=recent)
 check("모자라면 지난 사진으로 채움", len(filled) == 2, str([s["title"] for s in filled]))
 check("그때도 중복 표시는 남김", "2026-12-13" in fn.short_repeat_reason(filled[-1], recent))
 
+# --- 6) 어린이동아 사진 단신 후보(r19) --------------------------------------
+print("== 어린이동아 사진 단신 후보 ==")
+DONGA_EN = ("A couple looks at a display of holiday lights at the Blossoms of Light exhibit "
+            "to mark Christmas at the Denver Botanic Gardens in Denver, Wednesday, Dec. 9, 2026. "
+            "Denver=AP뉴시스>> 9일 (미국 콜로라도 주) 덴버. 덴버 식물원에서 크리스마스를 기념해 "
+            "열린 전시에서 한 커플이 화려한 조명을 보고 있어요.*식물원에 형형색색 빛의 꽃이 피어났어요.*")
+DONGA_PLAIN = ("조개껍데기와 작은 돌, 산호 조각을 몸에 주렁주렁 달고 다니는 달팽이가 있어요. "
+               "미국 미시간대 연구진은 지게꾼고둥이 껍데기를 꾸밀 때 재료를 고른다고 밝혔어요.")
+check("영어 사진 설명 + AP 데이터라인이면 사진 단신", fn.is_donga_photo_brief("어린이동아", DONGA_EN))
+check("어린이동아 보통 기사는 사진 단신 아님", not fn.is_donga_photo_brief("어린이동아", DONGA_PLAIN))
+check("다른 매체의 영어 요약은 사진 단신 아님", not fn.is_donga_photo_brief("동아일보", DONGA_EN))
+check("데이터라인이 잘려도 영어 문장이면 사진 단신",
+      fn.is_donga_photo_brief("어린이동아", "Fans throw stuffed animals during the Champions League "
+                             "opening-phase soccer match between Betis and Como in Seville, Spain, Wednesday"))
+DONGA_ITEM = {"source": "어린이동아", "link": "https://kids.donga.com/news/articleView.html?idxno=170543",
+              "title": "꽃 대신 빛이 피어난 식물원", "description": DONGA_EN}
+check("is_short_item 이 어린이동아 사진을 단신으로", fn.is_short_item(DONGA_ITEM))
+check("is_short_item 이 보통 어린이동아 기사를 단신으로 보지 않음",
+      not fn.is_short_item(dict(DONGA_ITEM, description=DONGA_PLAIN)))
+cleaned_donga = fn.clean_donga_photo_text(DONGA_EN)
+check("영어 사진 설명·별표를 걷어 냄",
+      "AP뉴시스" not in cleaned_donga and "*" not in cleaned_donga
+      and cleaned_donga.startswith("9일"), cleaned_donga[:60])
+check("이미 다듬은 글은 그대로", fn.clean_donga_photo_text(cleaned_donga) == cleaned_donga)
+
+# 원문에서 사진·설명 받기(테스트는 네트워크 없이 가짜 응답으로)
+DETAIL_STUB = {"image": "https://cdn.kids.donga.com/news/photo/202612/170543_268962_4635.jpg",
+               "description": "A caption line here. Denver=AP뉴시스>> 9일 (미국 콜로라도 주) 덴버. "
+                              "덴버 식물원이 조명으로 꾸며졌어요.행사는 내년 1월 10일까지 이어져요."}
+raw_pool = [{"source": "어린이동아", "title": "꽃 대신 빛이 피어난 식물원", "description": DONGA_EN,
+             "link": "https://kids.donga.com/news/articleView.html?idxno=170543", "image": ""}]
+fn.enrich_donga_photos(raw_pool, detail_reader=lambda link: DETAIL_STUB)
+check("원문 사진을 붙임", raw_pool[0].get("image") == DETAIL_STUB["image"], str(raw_pool[0].get("image")))
+check("사진 단신으로 표시", raw_pool[0].get("photo_brief") is True)
+check("설명을 한국어로 바꿈",
+      "AP뉴시스" not in raw_pool[0]["description"] and raw_pool[0]["description"].startswith("9일"),
+      raw_pool[0]["description"][:60])
+blind_pool = [dict(raw_pool[0], image="", photo_brief=False)]
+fn.enrich_donga_photos(blind_pool, detail_reader=lambda link: {"image": "", "description": ""})
+check("사진을 못 받으면 단신으로 표시하지 않음", not blind_pool[0].get("photo_brief"))
+
+# build_shorts — 사진 있는 어린이동아 단신만 싣고, 중복·필독 기사와 겹치면 뺀다.
+print("== build_shorts 어린이동아 ==")
+donga_pub = datetime(2026, 12, 14, 8, 0, tzinfo=KST)
+
+
+def donga_short(idx, title, description=DONGA_PLAIN, image="https://cdn.kids.donga.com/x.jpg"):
+    return {"source": "어린이동아", "title": title, "description": description, "image": image,
+            "link": f"https://kids.donga.com/news/articleView.html?idxno={idx}",
+            "published": donga_pub, "english": False, "age": 1.0, "photo_brief": True}
+
+
+DONGA_POOL = [donga_short(170543, "꽃 대신 빛이 피어난 식물원", cleaned_donga),
+              donga_short(170530, "축구장에 내린 따뜻한 인형 비!",
+                          "9일 스페인 세비야. 베티스와 코모의 경기에서 팬들이 인형을 던졌어요.구단이 인형을 어린이들에게 선물로 줘요."),
+              donga_short(170530 + 1, "우리는 짧은 다리 강아지 산타!",
+                          "5일 (영국) 런던. 코기들이 크리스마스 점퍼 퍼레이드에 모였어요.해마다 버킹엄 궁전 근처에서 열려요.")]
+with tempfile.TemporaryDirectory() as tmp:
+    out_path = pathlib.Path(tmp) / "feed.json"
+    (pathlib.Path(tmp) / "archive").mkdir()
+    (pathlib.Path(tmp) / "archive" / "2026-12-13.json").write_text(json.dumps({"date": "2026-12-13", "shorts": [
+        {"id": "s1", "title": "축구장에 내린 따뜻한 인형 비!",
+         "link": "https://kids.donga.com/news/articleView.html?idxno=170530"},
+    ]}, ensure_ascii=False), encoding="utf-8")
+    donga_recent = fn.load_recent_shorts(str(out_path), today=today)
+    built = fn.build_shorts(DONGA_POOL, [], use_gemini=False, recent_shorts=donga_recent,
+                            photo_detail=lambda link: {"image": "", "description": ""})
+    check("어제 실린 어린이동아 사진은 다시 안 실음",
+          all("idxno=170530" not in (s.get("link") or "") for s in built), str([s.get("link") for s in built]))
+    check("사진 단신으로 담김", built and built[0]["kind"] == "사진", str(built[0].get("kind")))
+    check("출처가 어린이동아", built and built[0]["source"] == "어린이동아")
+    check("영어 사진 설명이 줄에 들어가지 않음",
+          all("AP뉴시스" not in " ".join(s["lines"]) for s in built),
+          str([s["lines"] for s in built]))
+    check("두 줄씩 담김", all(1 <= len(s["lines"]) <= 2 for s in built), str([len(s["lines"]) for s in built]))
+    check("어린이동아 단신은 '~해요'체",
+          all(all(line.rstrip().endswith("요.") for line in s["lines"]) for s in built),
+          str([s["lines"] for s in built]))
+
+    # 사진 없는 어린이동아 단신은 싣지 않는다
+    noimg = fn.build_shorts([donga_short(170999, "사진이 없는 단신", image="")], [], use_gemini=False,
+                            recent_shorts=donga_recent,
+                            photo_detail=lambda link: {"image": "", "description": ""})
+    check("사진 없는 어린이동아 단신은 빠짐", noimg == [], str([s.get("title") for s in noimg]))
+
+    # 오늘 필독 기사와 같은 사진·제목이면 단신으로 또 싣지 않는다
+    clash = fn.build_shorts([donga_short(170777, "꽃 대신 빛이 피어난 식물원", cleaned_donga)], [],
+                            use_gemini=False, recent_shorts=donga_recent,
+                            main_articles=[{"title": "꽃 대신 빛이 피어난 식물원",
+                                            "link": "https://kids.donga.com/news/articleView.html?idxno=170543"}],
+                            photo_detail=lambda link: {"image": "", "description": ""})
+    check("필독 기사와 겹치는 단신은 빠짐", clash == [], str([s.get("title") for s in clash]))
+
+    # 같은 매체 사진이 3건을 다 차지하지 않는다 — NASA 사진과 섞어 싣는다
+    mixed = fn.build_shorts([DONGA_POOL[0], DONGA_POOL[2], POOL[0]], [], use_gemini=False,
+                            recent_shorts=donga_recent,
+                            photo_detail=lambda link: {"image": "", "description": ""})
+    check("매체당 2건까지만(어린이동아 2 + NASA 1)",
+          [s["source"] for s in mixed] == ["어린이동아", "어린이동아", "NASA"],
+          str([s["source"] for s in mixed]))
+
 # --- 5) 348호 지면 ----------------------------------------------------------
 print("== 348호 지면 ==")
 feed = json.loads((ROOT / "data" / "feed.json").read_text(encoding="utf-8"))

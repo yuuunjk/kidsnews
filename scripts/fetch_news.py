@@ -25,6 +25,8 @@ GEMINI_API_KEY 가 있으면 gemini-2.5-flash 로 어린이 눈높이
 (2026-12-11 사용자: "너무 ai문체인 경우가 있어. 신문이 잘 안 읽혀"), 답이 그래도 그런 문체면
 ai_style_report() 가 걸린 표현을 짚어 한 번 더 다듬게 한다.
 NASA image-article·APOD 같은 2~3줄 단신은 필독 기사에서 빼고 `shorts`(사진·짧은 뉴스)로 보낸다.
+어린이동아 '사진' 지면(AP 통신 사진 한 장 + 짧은 설명)도 같은 단신 후보로 쓴다(2026-12-14 사용자: "열어둬") —
+사진이 실제로 있는 것만, 최근 2일 단신·오늘 필독 기사와 겹치지 않는 것만 싣는다.
 APOD 단신은 깨끗한 APOD 피드(science.nasa.gov/feed/apod-basic)의 제목·설명을 먼저 쓰고,
 NASA 메인 피드 요약에 섞여 오는 홈페이지 메뉴 찌꺼기(Archive·Index·RSS…)와
 제목 앞의 `-` `–` `:` 같은 군더더기는 걷어 낸 뒤 천문 설명 문장만 남긴다.
@@ -366,6 +368,7 @@ MAX_TOTAL = 7
 WINDOW_HOURS = 96
 SHORT_WINDOW_HOURS = 7 * 24   # 사진·단신(APOD)은 하루 한 장뿐이라 96시간 창을 넘겨도 후보로 남긴다(r18)
 SHORT_REPEAT_DAYS = 2         # 최근 2일 지면에 실린 사진·단신은 다시 싣지 않는다(r18)
+SHORT_SOURCE_MAX = 2          # 사진·단신 3건을 한 매체 사진이 다 차지하지 않게 매체당 2건까지(r19)
 # 필독·1면에 싣는 기사는 장문(4문단)이어야 한다 — 단신·영상 소개·짧은 요약은 제외.
 MIN_DESCRIPTION = 80   # 후보 단계: 이보다 짧은 피드 요약은 필독 후보로 쓰지 않는다
 MIN_BODY_PARAS = 4     # 결과물 단계: 본문이 4문단 미만이면 1면·필독에서 배제
@@ -424,14 +427,51 @@ def entry_image(entry):
     return ""
 
 
+# ---------------------------------------------------------------------------
+# 어린이동아 사진 단신 (2026-12-14 사용자 승인: "열어둬")
+#   어린이동아 '사진' 지면은 AP 통신 사진 한 장에 두어 문장 설명을 붙인 단신이다.
+#   피드 요약은 영어 사진 설명 + `지역=AP뉴시스 >> 날짜 지역.` 데이터라인으로 시작하고
+#   한국어 설명은 300자에서 잘려 온다. → 원문 페이지에서 사진(og:image)과 한국어 설명
+#   (articleBody)을 한 번에 받아 단신 후보로 쓴다. 사진이 없으면 단신으로 싣지 않는다.
+DONGA_PHOTO_SOURCE = "어린이동아"
+DONGA_PHOTO_MARK_RE = re.compile(
+    r"=\s*(?:AP\s*뉴시스|AP\s*뉴스|AP|로이터|신화사?|AFP|EPA)\s*>>")
+DONGA_DETAIL_CACHE = {}
+# '9일 (미국 콜로라도 주) 덴버.' 처럼 사진 설명 앞에 붙는 데이터라인 — 단신 줄에서는 뺀다.
+# ('7일 (영국) 런던 중심부 화이트홀에 있는 그위디르 하우스 벽면.' 처럼 길게 붙는 날도 있다)
+DATELINE_RE = re.compile(r"^\d{1,2}일\s")
+
+
+def is_donga_photo_brief(source, description=""):
+    """어린이동아 '사진' 지면의 사진 단신인지.
+
+    어린이동아 사진 단신은 AP 통신 사진 한 장에 두어 문장 설명을 붙인 기사라, 피드 요약이
+    영어 사진 설명으로 시작하고 `지역=AP뉴시스 >> 날짜 지역.` 데이터라인이 뒤따른다.
+    (예: 'A couple looks at a display … 2026. Denver=AP뉴시스>> 9일 (미국 콜로라도 주) 덴버.')
+    같은 매체의 보통 기사는 한국어로 시작하므로, 이 두 신호로 사진 단신만 골라낸다.
+    """
+    if (source or "") != DONGA_PHOTO_SOURCE:
+        return False
+    text = clean_text(description or "")
+    if not text or not re.match(r"[A-Za-z]", text):
+        return False
+    if DONGA_PHOTO_MARK_RE.search(text[:600]):
+        return True
+    # 사진 설명이 길어 요약에서 데이터라인이 잘려 온 날 — 첫 한글 앞까지가 영어 문장이면 사진 단신으로 본다.
+    head = re.split(r"[가-힣]", text, maxsplit=1)[0]
+    return len(re.findall(r"[A-Za-z][A-Za-z'’-]+", head)) >= 12
+
+
 def is_short_item(item):
-    """NASA image-article·APOD처럼 사진 한 장과 2~3줄로 끝나는 단신인지."""
+    """NASA image-article·APOD, 어린이동아 사진처럼 사진 한 장과 2~3줄로 끝나는 단신인지."""
     link = normalize_link(item.get("link", ""))
     title = (item.get("title") or "").lower()
     if item.get("source") == "NASA":
         if "/image-article/" in link or "/apod-" in link or title.startswith("apod:"):
             return True
-    return False
+    if item.get("photo_brief") and item.get("source") == DONGA_PHOTO_SOURCE:
+        return True
+    return is_donga_photo_brief(item.get("source"), item.get("description"))
 
 
 # ---------------------------------------------------------------------------
@@ -1427,7 +1467,7 @@ def short_style_report(title, lines):
 
 
 SHORTS_PROMPT = """너는 초등학교 2~3학년(만 8~9세)이 매일 아침 읽는 어린이 신문에서 '사진·짧은 뉴스'를 쓰는 기자다.
-아래 우주 사진의 제목과 설명을 바탕으로, 사진 밑에 붙는 짧은 단신을 한국어 JSON으로 써라.
+아래 사진의 제목과 설명을 바탕으로, 사진 밑에 붙는 짧은 단신을 한국어 JSON으로 써라.
 
 규칙:
 - 사진 한 장과 두 줄로 끝낸다. 줄마다 40~70자, 문장은 짧게 끊는다.
@@ -1636,12 +1676,40 @@ def load_prev_context(path):
     }
 
 
+def enrich_donga_photos(pool, detail_reader=None):
+    """어린이동아 사진 단신 후보에 원문 사진과 한국어 설명을 붙인다.
+
+    피드 요약은 영어 사진 설명으로 시작하고 300자에서 잘려 오므로, 후보 하나당 원문 페이지를
+    한 번만 받아(사진 + articleBody) 깔끔한 한국어 설명과 사진 주소로 바꿔 둔다.
+    사진을 받지 못한 후보는 photo_brief 로 표시하지 않는다 — build_shorts 가 싣지 않는다.
+    """
+    reader = detail_reader or donga_photo_detail
+    for item in pool or []:
+        if is_apod(item) or not is_donga_photo_brief(item.get("source"), item.get("description")):
+            continue
+        if item.get("photo_brief") and item.get("description"):
+            continue                      # 이미 받아 둔 후보(다시 손볼 때)
+        detail = reader(item.get("link", "")) or {}
+        image = valid_photo(item.get("image") or detail.get("image", ""))
+        if image:
+            item["image"] = image
+            item["photo_brief"] = True
+        description = clean_donga_photo_text(detail.get("description") or item.get("description") or "")
+        if description:
+            item["description"] = description
+            item["english"] = False
+        if not image:
+            print(f"  ! 사진을 받지 못한 어린이동아 사진 단신: {str(item.get('title') or '')[:24]}",
+                  file=sys.stderr)
+
+
 def is_brief_candidate(source, link, title, description):
     """필독·1면에 쓸 수 없는 단신·영상·한 줄 요약 후보인지.
 
-    NASA image-article·APOD 같은 사진 단신은 False 를 돌려줘 shorts 로 살린다.
+    NASA image-article·APOD, 어린이동아 사진 같은 사진 단신은 False 를 돌려줘 shorts 로 살린다.
     """
-    if is_short_item({"source": source, "link": link, "title": title}):
+    if is_short_item({"source": source, "link": link, "title": title,
+                      "description": description}):
         return False
     if len(description or "") < MIN_DESCRIPTION:
         return True
@@ -1959,9 +2027,10 @@ def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=Fal
             published = entry_time(entry)
             age_hours = (now - published).total_seconds() / 3600 if published else 999
             link = (entry.get("link") or "").strip()
-            # 사진·단신(APOD)은 하루 한 장이라 96시간 창을 넘겨도 후보로 남긴다(r18).
+            # 사진·단신(APOD·어린이동아 사진)은 하루 한 장이라 96시간 창을 넘겨도 후보로 남긴다(r18).
             # 늘 같은 사진이 3건에 남던 원인이라, 단신만 7일가량을 본다.
-            short_ish = is_short_item({"source": source, "link": link, "title": title})
+            short_ish = is_short_item({"source": source, "link": link, "title": title,
+                                      "description": description})
             if age_hours > (SHORT_WINDOW_HOURS if short_ish else WINDOW_HOURS) or age_hours < -6:
                 continue
             # 필독·1면 후보는 영상 소개·한 줄 요약을 빼고, 사진 단신만 shorts 로 보낸다.
@@ -2001,7 +2070,7 @@ def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=Fal
             f" · 중복 {repeated}건 제외({repeated_note})" if repeated else "")
         status.append((source, url, "OK", len(parsed.entries), note))
 
-    # NASA image-article·APOD 같은 사진 단신은 필독 기사에서 빼고 shorts 로 보낸다.
+    # NASA image-article·APOD 같은 사진 단신과 어린이동아 사진 단신은 필독 기사에서 빼고 shorts 로 보낸다.
     shorts_pool = [c for c in candidates if is_short_item(c)]
     main_candidates = [c for c in candidates if not is_short_item(c)]
     # APOD 은 홈페이지 메뉴가 섞이지 않은 APOD 피드의 제목·설명으로 바꿔 둔다.
@@ -2010,6 +2079,8 @@ def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=Fal
         for c in shorts_pool:
             if is_apod(c):
                 enrich_apod(c, index)
+    # 어린이동아 사진 단신은 원문에서 사진과 한국어 설명을 받아 둔다(요약은 영어 + 300자 잘림).
+    enrich_donga_photos(shorts_pool)
 
     # 초2~3이 읽을 만한 주제(kid 점수)를 먼저 보고, 같은 점수면 최신 기사를 본다.
     # 이번 주에 아직 지식·원리형 기사가 없으면 그런 기사를 앞세운다(주 1회 보장).
@@ -2089,6 +2160,62 @@ def valid_photo(url: str) -> str:
     return url
 
 
+def clean_donga_photo_text(raw: str) -> str:
+    """어린이동아 사진 단신 설명에서 군더더기를 걷어 낸다.
+
+    원문 본문은 `영어 사진 설명 + 지역=AP뉴시스 >> 날짜 지역. 한국어 설명 …` 꼴이고,
+    설명 문장은 `*…*` 로 묶여 있으며 꼬리에 스크립트·저작권·기자 이름이 붙는다.
+    → 영어 사진 설명(데이터라인 앞)·기사 꼬리는 버리고 한국어 설명만 남긴다.
+    피드 요약(300자에서 잘린 글)에도 같은 함수를 걸 수 있게 여러 번 돌려도 결과가 같다.
+    """
+    text = re.sub(r"<script[\s\S]*?</script>", " ", raw or "")
+    text = clean_text(text).replace("*", " ")
+    text = re.sub(r"([‘’“”'\"(\[])\s+", r"\1", text)   # '‘ 크리스마스' → '‘크리스마스'
+    text = re.sub(r"\s+", " ", text).strip()
+    match = DONGA_PHOTO_MARK_RE.search(text[:800])
+    if match:
+        text = text[match.end():]
+    elif re.match(r"[A-Za-z]", text):
+        # 데이터라인이 잘려 온 날 — 첫 한글 앞까지의 영어 사진 설명을 버린다.
+        first_korean = re.search(r"[가-힣]", text[20:])
+        if first_korean and first_korean.start() < 500:
+            text = text[20 + first_korean.start():]
+    text = re.split(r"\$\(function|다른\s*기사|Copyright|무단\s*전재|ⓒ", text)[0]
+    return text.strip()
+
+
+def donga_photo_detail(link: str) -> dict:
+    """어린이동아 사진 단신 원문에서 사진 주소와 한국어 설명을 한 번에 받는다.
+
+    og_image() 와 같은 페이지를 두 번 부르지 않게 결과를 OG_CACHE 에도 넣는다.
+    실패하면 빈 값 — 부르는 쪽이 사진 없는 단신으로 싣지 않는다.
+    """
+    key = normalize_link(link or "")
+    if key in DONGA_DETAIL_CACHE:
+        return DONGA_DETAIL_CACHE[key]
+    detail = {"image": "", "description": ""}
+    try:
+        response = requests.get(link, headers=UA, timeout=20)
+        response.raise_for_status()
+        page = response.text
+        match = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', page)
+        if not match:
+            match = re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', page)
+        if match:
+            detail["image"] = html.unescape(match.group(1)).strip()
+        start = page.find('itemprop="articleBody"')
+        if start < 0:
+            start = page.find("article-view-content-div")
+        if start >= 0:
+            detail["description"] = clean_donga_photo_text(page[start:start + 8000])
+    except Exception:
+        detail = {"image": "", "description": ""}
+    if detail["image"]:
+        OG_CACHE[link] = detail["image"]
+    DONGA_DETAIL_CACHE[key] = detail
+    return detail
+
+
 def article_photo(item, editorial=None):
     """기사 대표 사진 — 피드에 실린 사진 → 원문 페이지의 og:image 순으로 고른다.
 
@@ -2142,8 +2269,9 @@ def _sanitize_short(short):
     return short
 
 
-def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None):
-    """NASA 오늘의 사진·APOD 같은 단신을 사진·짧은 뉴스 카드로 만든다.
+def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
+                 main_articles=None, photo_detail=None, source_cap=SHORT_SOURCE_MAX):
+    """NASA 오늘의 사진·APOD, 어린이동아 사진 같은 단신을 '사진·짧은 뉴스' 카드로 만든다.
 
     단신도 기사와 같은 담백한 '~해요'체로 쓴다 — Gemini 가 있으면 SHORTS_PROMPT 로 두 줄을
     새로 쓰고(gemini_short), 키가 없거나 번역문뿐이면 fix_short_text 로 표기·말투를 다듬는다.
@@ -2153,9 +2281,18 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None):
       · 풀 전체를 최신순으로 훑되, 최근 2일 지면에 실린 사진은 건너뛰고
       · 그래도 3건이 안 차면 오늘 지면의 다른 단신 → 가장 오래전에 쓴 사진 순으로 채우며
       · 어제·그제 사진을 다시 실을 때만 stderr 에 그 사실을 남긴다.
+
+    어린이동아 사진 단신(r19) — NASA 사진이 하루 한 장뿐이라 3건을 채우기 어려워
+    2026-12-14 사용자 승인("열어둬")으로 어린이동아 '사진' 지면도 후보로 쓴다. 단
+      · 사진이 실제로 있는 것만(사진이 없으면 단신으로 싣지 않는다),
+      · 오늘 필독 기사와 같은 사진·내용이면 빼고(main_articles),
+      · 같은 매체 사진이 3건을 다 차지하지 않게 매체당 2건까지만 먼저 고른다.
     """
     by_link = {normalize_link(s.get("link", "")): s for s in (existing_shorts or []) if s.get("link")}
+    reader = photo_detail or donga_photo_detail
     out, skipped = [], []
+    main_rows = [(a.get("title") or "", a.get("link") or "") for a in (main_articles or [])
+                 if isinstance(a, dict)]
 
     def fresh(candidate):
         """최근 지면에 실린 사진·단신이면 건너뛴다(같은 지면 안 중복도 막는다)."""
@@ -2168,26 +2305,60 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None):
             return False
         return True
 
-    for item in pool:                    # 3건에서 자르지 않고 풀 전체를 본다
-        if len(out) >= 3:
-            break
+    def clashes_main(candidate):
+        """오늘 필독 기사와 같은 사진·내용이면 단신으로 또 싣지 않는다."""
+        key = normalize_link(candidate.get("link") or "")
+        title = candidate.get("title") or ""
+        for main_title, main_link in main_rows:
+            if key and main_link and normalize_link(main_link) == key:
+                return True
+            if title and main_title and same_title(title, main_title):
+                return True
+        return False
+
+    def source_left(item):
+        """이 후보를 실어도 매체 상한에 걸리지 않는지(같은 매체 사진이 3건을 다 차지하지 않게)."""
+        if not source_cap:
+            return True
+        source = ((by_link.get(normalize_link(item.get("link") or "")) or {}).get("source")
+                  or item.get("source") or "")
+        return sum(1 for s in out if (s.get("source") or "") == source) < source_cap
+
+    def make_short(item):
+        """후보 하나를 단신 카드로 만든다. 실을 수 없으면 None."""
         key = normalize_link(item["link"])
         old = by_link.get(key)
-        if old:
+        if old:                                   # 오늘 지면에 이미 있는 단신은 그대로 살린다
             short = _sanitize_short(old)
             if short is None:
-                continue
+                return None
             short["sourceDate"] = old.get("sourceDate") or f"{item['published'].month}월 {item['published'].day}일"
-            if fresh(short):
-                out.append(short)
-            continue
+            return short
         apod = is_apod(item)
+        donga = (is_donga_photo_brief(item.get("source"), item.get("description"))
+                 or bool(item.get("photo_brief")))
         title = clean_apod_title(item["title"]) if apod else item["title"]
         title = re.sub(r"^APOD:\s*\d{4}\s+\w+\s+\d+[:\s-]*", "", title, flags=re.I).strip() or title
-        description = clean_apod_description(item["description"]) if apod else item["description"]
+        if apod:
+            description = clean_apod_description(item["description"])
+        elif donga:
+            description = clean_donga_photo_text(item["description"])
+        else:
+            description = item["description"]
+        image = ""
+        if donga:
+            # '사진·짧은 뉴스'인데 사진이 없으면 싣지 않는다 — 원문 og:image 한 번 더 확인.
+            image = valid_photo(item.get("image") or "") or valid_photo(
+                (reader(item.get("link", "")) or {}).get("image", ""))
+            if not image or len(description) < 20:
+                return None
         if apod:                       # 설명은 두세 문장이면 충분하다(번역도 가볍게)
             description = " ".join(sentences(description)[:3]) or description
-        edited = gemini_short(item) if (use_gemini and item.get("english")) else None
+        prompt_item = dict(item) if donga else item
+        if donga:
+            prompt_item["description"] = description
+            prompt_item["english"] = False
+        edited = gemini_short(prompt_item) if (use_gemini and (item.get("english") or donga)) else None
         if edited:
             title = edited["title"]
             lines = edited["lines"]
@@ -2198,7 +2369,13 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None):
             if apod:                   # 번역문에 남은 메뉴 토막·선행 대시를 한 번 더 걷어 낸다
                 title = clean_apod_title(title) or title
                 description = clean_apod_description(description)
-            lines = sentences(description)[:2] or [clean_text(description) or title]
+            if donga:
+                # 사진 설명 앞의 '9일 (미국 콜로라도 주) 덴버.' 데이터라인은 단신 줄에서 뺀다.
+                body_lines = [s for s in sentences(description)
+                              if not (DATELINE_RE.match(s) and not s.rstrip().endswith("요."))]
+                lines = (body_lines or sentences(description))[:2] or [clean_text(description) or title]
+            else:
+                lines = sentences(description)[:2] or [clean_text(description) or title]
             lines = [line for line in lines if line]
             # 원문의 도입 질문('조명을 걸어 놓은 적이 있나요?')은 단신에 그대로 두면 어색하다.
             # 다른 줄이 남을 때만 뺀다 — 질문 하나뿐인 날은 그대로 둔다.
@@ -2209,8 +2386,9 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None):
         lines = [fix_short_text(line)[:180] for line in lines]
         lines = [line for line in lines if line]
         if not lines:
-            continue
-        image = item.get("image") or og_image(item["link"])
+            return None
+        if not donga:
+            image = item.get("image") or og_image(item["link"])
         short = {
             "id": f"s{len(out) + 1}",
             "kind": "사진" if image else "단신",
@@ -2222,7 +2400,25 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None):
             "imageCredit": f"사진 {item['source']}" if image else "",
             "link": item["link"],
         }
-        if fresh(short):
+        return short
+
+    # 3건에서 자르지 않고 풀 전체를 본다 — 같은 매체 사진이 3건을 다 차지하지 않게 먼저 2건까지만.
+    blocked = []
+    for item in pool:
+        if len(out) >= 3:
+            break
+        if not source_left(item):
+            blocked.append(item)
+            continue
+        short = make_short(item)
+        if short is not None and fresh(short) and not clashes_main(short):
+            out.append(short)
+    # 사진이 한 매체에만 몰려 3건을 못 채운 날 — 상한을 풀고 남은 후보로 채운다.
+    for item in blocked:
+        if len(out) >= 3:
+            break
+        short = make_short(item)
+        if short is not None and fresh(short) and not clashes_main(short):
             out.append(short)
 
     # 3건이 안 차면 오늘 지면의 다른 단신으로 채운다(어제·그제 사진은 건너뛴다).
@@ -2235,7 +2431,7 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None):
             if key in have:
                 continue
             clean = _sanitize_short(short)
-            if clean is None or not fresh(clean):
+            if clean is None or not fresh(clean) or clashes_main(clean):
                 continue
             out.append(clean)
             have.add(key)
@@ -2410,7 +2606,7 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
         "leadId": lead_id,
         "articles": articles,
         "shorts": build_shorts(shorts_pool or [], (existing_shorts or []), use_gemini=use_gemini,
-                               recent_shorts=recent_shorts),
+                               recent_shorts=recent_shorts, main_articles=articles),
     }
 
 
