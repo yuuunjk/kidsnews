@@ -1,7 +1,75 @@
 {
  "version": 1,
- "updatedAt": "2026-12-13T04:17:45+09:00",
+ "updatedAt": "2026-12-14T04:20:22+09:00",
  "days": [
+  {
+   "date": "2026-12-14",
+   "articles": [
+    {
+     "title": "다람쥐 날아차기에 부엉이 깜짝, 웃긴 야생동물 사진전 열렸어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170529",
+     "source": "어린이동아",
+     "titles": [
+      "다람쥐 날아차기에 부엉이 깜짝, 웃긴 야생동물 사진전 열렸어요",
+      "다람쥐의 날아차기에 부엉이 ‘화들짝’!"
+     ]
+    },
+    {
+     "title": "사춘기 고민을 풀어 주는 책이 나왔어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170524",
+     "source": "어린이동아",
+     "titles": [
+      "사춘기 고민을 풀어 주는 책이 나왔어요",
+      "소년의 사생활, 더 멋진 내가 되는 법"
+     ]
+    },
+    {
+     "title": "런던에서 처음 열리는 커다란 레고 이야기 전시회",
+     "link": "https://www.bbc.co.uk/newsround/articles/ckzd9e0vl07zo?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "런던에서 처음 열리는 커다란 레고 이야기 전시회",
+      "Museum to open 'first of its kind' Lego exhibition"
+     ]
+    },
+    {
+     "title": "남극의 얼음판을 우주 망원경으로 바꾸는 과학자",
+     "link": "https://theconversation.com/nobel-laureate-francis-halzen-on-turning-antarctic-ice-into-a-cosmic-telescope-298629",
+     "source": "The Conversation",
+     "titles": [
+      "남극의 얼음판을 우주 망원경으로 바꾸는 과학자",
+      "Nobel laureate Francis Halzen on turning Antarctic ice into a cosmic telescope"
+     ]
+    },
+    {
+     "title": "최정과 구자욱이 함께 그리는 SSG의 마지막 우승",
+     "link": "https://www.donga.com/news/Sports/article/all/20261212/135187311/2",
+     "source": "동아일보",
+     "titles": [
+      "최정과 구자욱이 함께 그리는 SSG의 마지막 우승",
+      "주장 자청한 최정 “문학구장 마지막 시즌, 우승으로 장식”"
+     ]
+    },
+    {
+     "title": "청주 KB국민은행, 삼성생명 꺾고 6연승 달리며 공동 2위",
+     "link": "https://www.donga.com/news/Sports/article/all/20261211/135187688/1",
+     "source": "동아일보",
+     "titles": [
+      "청주 KB국민은행, 삼성생명 꺾고 6연승 달리며 공동 2위",
+      "여자농구 국민은행, 삼성생명 꺾고 6연승…공동 2위"
+     ]
+    },
+    {
+     "title": "미국 마이애미에서 열린 큰 미술 장터에서 세계의 그림들이 팔렸어요",
+     "link": "https://www.mk.co.kr/news/culture/12233137",
+     "source": "매일경제",
+     "titles": [
+      "미국 마이애미에서 열린 큰 미술 장터에서 세계의 그림들이 팔렸어요",
+      "262억 바스키아부터 완판된 98년생 신인까지…‘슈퍼볼급 아트페어’서 팔린 그림들 [아트&머니]"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-13",
    "articles": [
