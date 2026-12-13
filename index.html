@@ -2176,7 +2176,7 @@ function renderQuiz(a){
     const no = word ? ++wi : ++ci;
     return `<div class="quiz" data-qi="${qi}">
       <div class="qlab">${word ? '②' : '①'} ${word ? '그날의 낱말 퀴즈' : '기사 내용 퀴즈'}</div>
-      <div class="q">${no}. ${esc(q.q)}</div>
+      <div class="q">${no}. ${esc(q.q || q.d || '')}</div>
       <div class="opts">${(q.opts||[]).map((o,oi) => `<button class="opt" type="button" data-qi="${qi}" data-oi="${oi}">${esc(o)}</button>`).join('')}</div>
       <div class="qres" data-res="${qi}"></div>
     </div>`;
@@ -2370,7 +2370,7 @@ function articleSnapshot(a, scrapDate){
     len: a.len || '', chars: a.chars || 0, why: a.why || '',
     body: Array.isArray(a.body) ? a.body.slice() : [],
     words: Array.isArray(a.words) ? a.words.map(w => ({w:w.w, d:w.d})) : [],
-    quiz: Array.isArray(a.quiz) ? a.quiz.map(q => ({kind:q.kind, q:q.q, opts:(q.opts||[]).slice(), ans:q.ans})) : [],
+    quiz: Array.isArray(a.quiz) ? a.quiz.map(q => ({kind:q.kind, q:(q.q || q.d || ''), opts:(q.opts||[]).slice(), ans:q.ans})) : [],
     image: a.image || '', imageCredit: a.imageCredit || '',
     date: scrapDate || issueDate()
   };
@@ -2834,7 +2834,7 @@ function printHTML(a){
   const ed = a.edition || feed.edition || dayOfYear(d);
   const words = (a.words || []).map(w => `<li><b>${esc(w.w)}</b> — ${esc(w.d)}</li>`).join('');
   const quiz = (a.quiz || []).map((q, i) => `<div class="ps-q">
-      <div class="pq">${q.kind === 'word' ? '낱말' : '기사 내용'} 퀴즈 ${i + 1}. ${esc(q.q)}</div>
+      <div class="pq">${q.kind === 'word' ? '낱말' : '기사 내용'} 퀴즈 ${i + 1}. ${esc(q.q || q.d || '')}</div>
       <div class="ps-opts">${(q.opts || []).map(o => `<span>□ ${esc(o)}</span>`).join('')}</div>
     </div>`).join('');
   const paras = (a.body && a.body.length ? a.body : (a.sum || [])).map(p => `<p>${esc(p)}</p>`).join('');

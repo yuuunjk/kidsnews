@@ -13,8 +13,9 @@
   r15 — 비상 비번 안내 문구 제거 · 숫자 키패드 아래줄을 `전체삭제`·`0`·`⌫`로 (index.html 캐시 갱신)
   r16 — 주간 힌트 적립 + 가로세로 퍼즐 직접 타이핑·정답 확인·힌트(절반 한도), 별책부록·힌트 다기기 동기화,
         manifest 회전 고정 해제 (index.html·manifest.webmanifest 캐시 갱신)
+  r17 — 퀴즈 문제 문장이 q 가 아닌 d 키로 와도 화면·인쇄에 그대로 나오게 방어(`q.q || q.d || ''`) (index.html 캐시 갱신)
 */
-const VERSION = 'kidsnews-v1.3.0-r16';
+const VERSION = 'kidsnews-v1.3.0-r17';
 const CORE = [
   './',
   'index.html',

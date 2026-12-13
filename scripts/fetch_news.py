@@ -941,6 +941,7 @@ def gemini_parse(text):
     data.setdefault("why", "")
     data.setdefault("words", [])
     data.setdefault("quiz", [])
+    data["quiz"] = normalize_quiz(data["quiz"])      # 문제 문장이 d·question 으로 와도 q 로 맞춘다
     return data, ""
 
 
@@ -1145,6 +1146,122 @@ def to_polite(text: str) -> str:
                   else m.group(0), text)
     text = re.sub(r"([가-힣])한다(?=[.!?。]?$)", r"\1해요", text)
     return text
+
+
+# ---------------------------------------------------------------------------
+# 347호(2026-12-13) 오류 재발 방지 (r17)
+#   · a2 낱말 퀴즈가 {"kind":"word","d":"…"} 로 들어와 화면·인쇄에 문제 문장이 빈 줄로 나갔다.
+#   · a2 why 가 '…해야 한답니다.' 로 남았다 — Gemini 가 두 번 모두 구연체로 답하면
+#     gemini_editorial() 이 '처음 받은 편집본'을 그대로 싣기 때문에 검사만으로는 지워지지 않는다.
+#   → 문제 문장은 q 로 옮기고, 구연체는 마지막에 기계적으로 한 번 더 걷어 낸다.
+# ---------------------------------------------------------------------------
+QUIZ_QUESTION_KEYS = ("d", "question", "prompt", "text", "ask")   # q 대신 쓰인 키(실제로 섞여 들어옴)
+
+# 구연체 → '~해요'체. 확실한 꼴만 바꾼다 — 어미를 잘못 바꾸면 아이가 읽는 글이 더 어긋나므로,
+# 여기서 못 바꾼 것은 그대로 두고 ai_style_report() 가 걸러 다시 다듬게 한다.
+PLAIN_STYLE_RULES = (
+    (r"이랍니다", "이에요"),
+    (r"([가-힣])하랍니다", r"\1해요"),
+    (r"한답니다", "해요"),
+    (r"된답니다", "돼요"),
+    (r"이지요", "이에요"),
+    (r"하시지요", "하세요"),
+)
+# '~했답니다·~렸지요·~있더라고요' — 받찜 ㅆ 인 앞 글자는 지난 일·상태라 '~어요'로 닫는다.
+PLAIN_SUFFIX_RE = re.compile(r"([가-힣])(답니다|랍니다|지요|거든요|더라고요)")
+JONG_SSANG_SIOT = 20          # '했·갔·봤·렸·있·없' 의 끝 받찜
+
+
+def _plain_suffix(match):
+    char, suffix = match.group(1), match.group(2)
+    code = ord(char) - 0xAC00
+    if not (0 <= code < 11172):
+        return match.group(0)
+    jong = code % 28
+    if jong == JONG_SSANG_SIOT:
+        return char + "어요"                 # 했·갔·봤·렸·있·없 → 했어요·있어요
+    if suffix == "랍니다" and jong == 0:
+        return char + "예요"                 # '소개랍니다' → '소개예요'
+    return match.group(0)
+
+
+def to_plain_style(text: str) -> str:
+    """구연체·딱딱한 말투를 담백한 '~해요'체로 바꾼다(문장은 새로 쓰지 않는다).
+
+    구연체를 먼저 걷어 낸다 — to_polite() 를 먼저 걸면 '한답니다' 가 '한다요' 로 어긋난다.
+    """
+    text = text or ""
+    for pattern, replacement in PLAIN_STYLE_RULES:
+        text = re.sub(pattern, replacement, text)
+    text = PLAIN_SUFFIX_RE.sub(_plain_suffix, text)
+    return to_polite(text)
+
+
+def normalize_quiz(quiz):
+    """퀴즈 문제 문장이 q 가 아닌 키(d·question·prompt…)로 들어온 것을 q 로 옮긴다.
+
+    화면·인쇄 렌더러는 q.q 를 읽으므로, q 가 비면 '1. '만 남은 빈 문제가 아이에게 나간다.
+    열쇠는 언제나 kind · q · opts · ans 순서로 맞춰 둔다.
+    """
+    out = []
+    for item in quiz or []:
+        if not isinstance(item, dict):
+            continue
+        item = dict(item)
+        q = str(item.get("q") or "").strip()
+        if not q:
+            for key in QUIZ_QUESTION_KEYS:
+                alt = str(item.get(key) or "").strip()
+                if alt:
+                    q = alt
+                    break
+        else:
+            for key in QUIZ_QUESTION_KEYS:
+                item.pop(key, None)
+        if not q:
+            out.append(item)          # 문제 문장이 아예 없으면 손대지 않고 그대로 둔다
+            continue
+        for key in QUIZ_QUESTION_KEYS:
+            item.pop(key, None)
+        fixed = {"kind": item.pop("kind", "content"), "q": q}
+        if "opts" in item:
+            fixed["opts"] = item.pop("opts")
+        if "ans" in item:
+            fixed["ans"] = item.pop("ans")
+        fixed.update(item)            # 그 밖의 열쇠는 뒤에 붙인다
+        out.append(fixed)
+    return out
+
+
+def polish_editorial(editorial, label=""):
+    """편집본의 구연체를 걷어 내고 퀴즈 문제 문장을 q 로 맞춘다(마지막 안전망).
+
+    Gemini 가 두 번 모두 구연체로 답하면 처음 받은 편집본을 그대로 싣기 때문에, 실리기 전에
+    여기서 한 번 더 다듬는다. 무엇을 바꿨는지는 로그에 한 줄 남긴다.
+    """
+    editorial = editorial or {}
+    changed = []
+    for key in ("deck", "why"):
+        before = editorial.get(key) or ""
+        after = to_plain_style(before)
+        if after != before:
+            editorial[key] = after
+            changed.append(key)
+    body = editorial.get("body")
+    if isinstance(body, list):
+        polished = [to_plain_style(p or "") for p in body]
+        if polished != body:
+            editorial["body"] = polished
+            changed.append("body")
+    raw_quiz = editorial.get("quiz") or []
+    quiz = normalize_quiz(raw_quiz)
+    if quiz != raw_quiz:
+        editorial["quiz"] = quiz
+        changed.append("quiz")
+    if changed and label:
+        print(f"  · 문체·퀴즈 안전망 적용({', '.join(sorted(set(changed)))}): {label[:30]}",
+              file=sys.stderr)
+    return editorial
 
 
 def fix_short_text(text: str) -> str:
@@ -1936,6 +2053,10 @@ def make_article(item, old, use_gemini, index):
         editorial = gemini_editorial(item)
     if editorial is None:
         editorial = fallback_editorial(item["title"], item["description"], item["english"])
+
+    # 실리기 전 마지막 안전망 — 남은 구연체를 걷고 퀴즈 문제 문장을 q 로 맞춘다(r17).
+    # 예전 지면을 그대로 살리는 길(old)에도 건다 — 고쳐 둔 지면이 다시 돌아가지 않게.
+    editorial = polish_editorial(editorial, item.get("title", ""))
 
     title = editorial.get("title") or item["title"]
     if not old and not re.search(r"[가-힣]", title):
@@ -2734,7 +2855,7 @@ def gemini_supplement(articles):
             "credit": credit or "오늘의 신문",
             "articleKey": (article or {}).get("key", ""),
             "q": statement, "mark": mark, "a": item["a"],
-            "why": clean_text(item.get("why", ""))[:220],
+            "why": to_plain_style(clean_text(item.get("why", "")))[:220],
         })
     for item in data.get("cross") or []:
         answer = re.sub(r"[^가-힣]", "", item.get("w", ""))
