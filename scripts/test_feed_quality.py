@@ -74,7 +74,7 @@ fn.gemini_editorial = fake_gemini("mixed")
 cands = [item("world", "https://x/three-a", "3문단 기사", "가" * 200, age=0.5),
          item("sci", "https://x/three-b", "3문단 기사2", "가" * 200, age=0.6),
          item("world", "https://x/long-c", "4문단 기사", "가" * 200, age=2),
-         item("eco", "https://x/long-d", "4문단 기사2", "가" * 200, age=3)]
+         item("eco", "https://x/long-d", "장학금 소식 기사", "가" * 200, age=3)]
 feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
 links = [a["link"] for a in feed["articles"]]
 check("3문단 기사 제외", "https://x/three-a" not in links and "https://x/three-b" not in links, str(links))
@@ -86,8 +86,8 @@ check("모든 기사 450자 이상", all(a["chars"] >= fn.MIN_BODY_CHARS for a i
 print("== 1면 미션 기사 ==")
 fn.gemini_editorial = fake_gemini("mixed")
 cands = [item("world", "https://x/brief-lead", "단신이 1면이 되면 안 됨", "짧은 영상 소개", age=0.2),
-         item("world", "https://x/long-lead", "장문 1면 후보", "가" * 300, age=1),
-         item("sci", "https://x/long-sci", "장문 과학", "가" * 300, age=2)]
+         item("world", "https://x/long-lead", "1면 후보 기사", "가" * 300, age=1),
+         item("sci", "https://x/long-sci", "긴 과학 기사", "가" * 300, age=2)]
 feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
 lead = next(a for a in feed["articles"] if a["id"] == feed["leadId"])
 check("leadId 기사가 존재", bool(lead), feed["leadId"])
@@ -102,7 +102,7 @@ cands = [item("sport", "https://x/long-sport", "장문 스포츠", "가" * 300, 
 feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
 check("스포츠만 있으면 1면도 그 기사(예외)", feed["leadId"] == "a1", feed["leadId"])
 cands = [item("sport", "https://x/long-sport", "장문 스포츠", "가" * 300, age=0.5),
-         item("think", "https://x/long-think", "장문 생각거리", "가" * 300, age=3)]
+         item("think", "https://x/long-think", "생각해 볼 이야기", "가" * 300, age=3)]
 feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
 lead = next(a for a in feed["articles"] if a["id"] == feed["leadId"])
 check("스포츠보다 다른 분야를 1면으로", lead["link"] == "https://x/long-think", lead["link"])

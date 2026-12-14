@@ -25,8 +25,12 @@ GEMINI_API_KEY 가 있으면 gemini-2.5-flash 로 어린이 눈높이
 (2026-12-11 사용자: "너무 ai문체인 경우가 있어. 신문이 잘 안 읽혀"), 답이 그래도 그런 문체면
 ai_style_report() 가 걸린 표현을 짚어 한 번 더 다듬게 한다.
 NASA image-article·APOD 같은 2~3줄 단신은 필독 기사에서 빼고 `shorts`(사진·짧은 뉴스)로 보낸다.
+같은 지면에 같은 사안(같은 회사·인물) 기사가 두 번 실리지 않게 후보 단계에서 거르고,
+낱말 풀이도 한 지면에서 낱말·뜻풀이가 겹치지 않게 마지막에 다듬는다(2026-12-15 349호:
+a1·a4 가 같은 인공지능 소식, 사진 단신은 12-12 지면과 같은 사진, 낱말 '통제'도 겹쳤다).
+사진 단신 중복은 최근 7일 지면(archive 7개)의 링크·제목과 견준다.
 어린이동아 '사진' 지면(AP 통신 사진 한 장 + 짧은 설명)도 같은 단신 후보로 쓴다(2026-12-14 사용자: "열어둬") —
-사진이 실제로 있는 것만, 최근 2일 단신·오늘 필독 기사와 겹치지 않는 것만 싣는다.
+사진이 실제로 있는 것만, 최근 7일 단신·오늘 필독 기사와 겹치지 않는 것만 싣는다.
 APOD 단신은 깨끗한 APOD 피드(science.nasa.gov/feed/apod-basic)의 제목·설명을 먼저 쓰고,
 NASA 메인 피드 요약에 섞여 오는 홈페이지 메뉴 찌꺼기(Archive·Index·RSS…)와
 제목 앞의 `-` `–` `:` 같은 군더더기는 걷어 낸 뒤 천문 설명 문장만 남긴다.
@@ -47,6 +51,7 @@ NASA 메인 피드 요약에 섞여 오는 홈페이지 메뉴 찌꺼기(Archive
   python scripts/fetch_news.py --dry-run       # 파일을 쓰지 않고 결과만 출력
 """
 import argparse
+import difflib
 import html
 import json
 import os
@@ -367,7 +372,7 @@ KNOWLEDGE_PICK_BONUS = 45
 MAX_TOTAL = 7
 WINDOW_HOURS = 96
 SHORT_WINDOW_HOURS = 7 * 24   # 사진·단신(APOD)은 하루 한 장뿐이라 96시간 창을 넘겨도 후보로 남긴다(r18)
-SHORT_REPEAT_DAYS = 2         # 최근 2일 지면에 실린 사진·단신은 다시 싣지 않는다(r18)
+SHORT_REPEAT_DAYS = 7         # 최근 7일 지면(archive 7개)에 실린 사진·단신은 다시 싣지 않는다(r20)
 SHORT_SOURCE_MAX = 2          # 사진·단신 3건을 한 매체 사진이 다 차지하지 않게 매체당 2건까지(r19)
 # 필독·1면에 싣는 기사는 장문(4문단)이어야 한다 — 단신·영상 소개·짧은 요약은 제외.
 MIN_DESCRIPTION = 80   # 후보 단계: 이보다 짧은 피드 요약은 필독 후보로 쓰지 않는다
@@ -2278,7 +2283,7 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
 
     중복(r18) — 348호 s2·s3 가 347호 s1·s2 와 똑같았다. NASA 사진은 하루 한 장이라
     풀 앞 3건만 보면 거의 매일 같은 사진이 남는다. 그래서
-      · 풀 전체를 최신순으로 훑되, 최근 2일 지면에 실린 사진은 건너뛰고
+      · 풀 전체를 최신순으로 훑되, 최근 7일 지면에 실린 사진은 건너뛰고
       · 그래도 3건이 안 차면 오늘 지면의 다른 단신 → 가장 오래전에 쓴 사진 순으로 채우며
       · 어제·그제 사진을 다시 실을 때만 stderr 에 그 사실을 남긴다.
 
@@ -2461,6 +2466,179 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
     return out
 
 
+# ---------------------------------------------------------------------------
+# 📰 같은 지면 안 중복 검사 (r20)
+#   349호(2026-12-15) a1·a4 가 같은 사안이었다 — 앤트로픽과 앤스로픽의 CEO 가 나란히
+#   '인공지능이 인류를 멸종시킬 확률은 낮다'고 반박한, 같은 날 두 매체의 기사였다.
+#   분야 상한만 보던 build_feed 는 둘을 모두 실었고, 낱말 풀이 '통제'도 두 기사에 똑같이 들어갔다.
+#   · 후보 단계에서 이미 실은 기사와 제목·요약의 핵심 낱말이 겹치면 그 후보를 건너뛴다.
+#     (건너뛴 자리는 다음 후보로 채우므로 7편은 그대로 찬다)
+#   · 이름·기관은 한두 글자 표기가 달라도 같은 곳으로 본다 — 앤트로픽/앤스로픽.
+#   · 낱말 풀이는 지면 전체에서 낱말도, 뜻도 겹치지 않게 한다.
+# ---------------------------------------------------------------------------
+ISSUE_TOPIC_RATIO = 0.40        # 핵심 낱말이 이만큼 겹치면 같은 사안
+ISSUE_ENTITY_RATIO = 0.33       # 이름·기관(4자 이상)까지 겹치면 이만큼만 겹쳐도 같은 사안
+ISSUE_TOPIC_MIN_SHARED = 2      # 겹친 핵심 낱말이 최소 이만큼은 되어야 한다
+ISSUE_ENTITY_MIN_CHARS = 4      # 이름·기관으로 볼 낱말 길이('앤스로픽'·'다리오')
+ISSUE_ENTITY_MATCH = 0.75       # 표기만 조금 다른 이름을 같은 이름으로 보는 기준
+ISSUE_TOKEN_MAX_CHARS = 12      # 이보다 긴 토큰은 낱말이 아니라 문장 조각이라 뺀다
+ISSUE_WORDS_MIN = 2             # 기사마다 낱말 풀이를 이만큼은 남긴다
+# 조사 — '인류를'·'멸종이'처럼 붙어 온 꼬리를 떼어 같은 낱말로 맞춘다.
+KOREAN_PARTICLES = tuple(sorted("""을 를 이 가 은 는 의 에 에서 에게 께서 도 만 과 와 로 으로 보다
+부터 까지 라고 라는 이라 이며 하고 한테 처럼 밖에 마다 조차 마저 이나 나 든지 인 이란 란
+에서도 에서는 으로도 으로는""".split(), key=len, reverse=True))
+# 어느 기사에나 나오는 낱말 — 이것만 겹쳐서는 같은 사안으로 보지 않는다.
+ISSUE_STOP_TOKENS = frozenset("""
+오늘 내일 어제 이번 지난 우리 여러분 사람 사람들 어린이 어린이들 아이 아이들 학생 학생들
+학교 학교들 나라 나라들 세계 소식 뉴스 기사 사진 발표 연구진 연구팀 연구원 연구원들 과학자
+과학자들 전문가 전문가들 회사 회사들 기업 대표 측 관계자 정부 기관 단체 도시 자연 환경
+과학 우주 세상 문화 스포츠 생각 경제 생활 등 등등 것 수 때 곳 데 중 위 아래 안 밖 새
+있다 있는 없던 한다 했다 하며 이고 이라고 그리고 하지만 그러나 또한 매우 아주 가장 더 잘 못
+대해 위해 통해 따라 대한 위해선 이렇게 그렇게 어떤 이런 그런 저런 모두 함께 다시 처음 마지막
+news the and for with that this from says said study scientists people kids children first after
+years year days day time world about their they have been more than what when where which who how
+a an are as at be been but by can could did do does had has he her here him his if in into is it
+its like may most my no not of on one or our out over she so some then there these those to up
+was we were will would you your during while according vs next last new two three s t
+""".split())
+
+
+def _strip_particle(token):
+    """'인류를' → '인류' 처럼 조사를 떼어 낸다(두 글자 이상 남을 때만)."""
+    for particle in KOREAN_PARTICLES:
+        if token.endswith(particle) and len(token) - len(particle) >= 2:
+            return token[:-len(particle)]
+    return token
+
+
+def topic_tokens(text):
+    """제목·요약에서 같은 사안을 가리는 핵심 낱말만 골라 낸다."""
+    words = set()
+    for raw in re.split(r"[^0-9a-z가-힣]+", str(text or "").lower()):
+        if len(raw) < 2 or len(raw) > ISSUE_TOKEN_MAX_CHARS:
+            continue
+        if raw in ISSUE_STOP_TOKENS:
+            continue
+        token = _strip_particle(raw)
+        if len(token) < 2 or token in ISSUE_STOP_TOKENS:
+            continue
+        words.add(token)
+    return words
+
+
+def _same_entity(left, right):
+    """표기만 한두 글자 다른 이름을 같은 이름으로 본다 — 앤트로픽 ↔ 앤스로픽."""
+    if left == right:
+        return True
+    if min(len(left), len(right)) < ISSUE_ENTITY_MIN_CHARS:
+        return False
+    return difflib.SequenceMatcher(None, left, right).ratio() >= ISSUE_ENTITY_MATCH
+
+
+def shared_topic_tokens(left_text, right_text):
+    """두 글에 함께 나오는 핵심 낱말 — 이름·기관은 표기가 달라도 하나로 센다."""
+    left, right = topic_tokens(left_text), topic_tokens(right_text)
+    shared = left & right
+    for token in left - right:
+        if len(token) < ISSUE_ENTITY_MIN_CHARS:
+            continue
+        for other in right - shared:
+            if _same_entity(token, other):
+                shared.add(token)
+                break
+    return shared
+
+
+def topic_overlap(left_text, right_text):
+    """(겹침 비율, 겹친 낱말) — 짧은 쪽 낱말 중 몇 할이 겹쳤는지."""
+    left, right = topic_tokens(left_text), topic_tokens(right_text)
+    if not left or not right:
+        return 0.0, set()
+    shared = shared_topic_tokens(left_text, right_text)
+    return len(shared) / min(len(left), len(right)), shared
+
+
+def issue_duplicate_reason(text, picked):
+    """이미 실은 기사와 같은 사안인지 — 같으면 까닭, 아니면 빈 글자.
+
+    picked 는 [(이미 실은 기사 글, 화면에 보일 제목)]. 겹친 낱말에 이름·기관(4자 이상)이
+    하나라도 있으면 더 낮은 기준(ISSUE_ENTITY_RATIO)으로 본다 — 같은 회사·인물이 두 번 나오면
+    제목이 달라도 읽는 사람에게는 같은 뉴스다.
+    """
+    best = (0.0, set(), "")
+    for other_text, other_title in picked or []:
+        ratio, shared = topic_overlap(text, other_text)
+        if len(shared) < ISSUE_TOPIC_MIN_SHARED:
+            continue
+        named = any(len(token) >= ISSUE_ENTITY_MIN_CHARS for token in shared)
+        bar = ISSUE_ENTITY_RATIO if named else ISSUE_TOPIC_RATIO
+        if ratio >= bar and ratio > best[0]:
+            best = (ratio, shared, other_title or "")
+    if not best[1]:
+        return ""
+    words = "·".join(sorted(best[1])[:3])
+    return f"{words} 겹침" + (f" · {best[2][:20]}" if best[2] else "")
+
+
+def article_topic_text(article):
+    """이미 실은 기사에서 같은 사안을 가릴 글 — 제목·부제(+처음 실을 때의 원문 제목·요약)."""
+    if not isinstance(article, dict):
+        return ""
+    return " ".join([str(article.get("title") or ""), str(article.get("deck") or "")])
+
+
+def candidate_topic_text(item):
+    """후보에서 같은 사안을 가릴 글 — 원문 제목·요약(편집 전)."""
+    return " ".join([str(item.get("title") or ""), str(item.get("description") or "")[:400]])
+
+
+def dedupe_issue_words(articles, label=""):
+    """지면 전체에서 낱말 풀이가 겹치지 않게 한다 — 낱말도 뜻도 한 지면에 한 번만.
+
+    버려서 2개가 안 되면 그 기사의 낱말 퀴즈에서 되살린다(퀴즈 문제 문장이 곧 뜻이다).
+    """
+    seen_words, seen_defs, dropped = set(), set(), []
+
+    def keys(entry):
+        word = re.sub(r"\s+", " ", str((entry or {}).get("w") or "")).strip()
+        definition = re.sub(r"\s+", " ", str((entry or {}).get("d") or "")).strip()
+        return (word, definition,
+                word.lower().replace(" ", ""),
+                re.sub(r"[^0-9a-z가-힣]", "", definition.lower()))
+
+    for article in articles or []:
+        words = article.get("words") or []
+        kept = []
+        for entry in words:
+            word, definition, word_key, def_key = keys(entry)
+            if not word_key:
+                continue
+            if word_key in seen_words or (def_key and def_key in seen_defs):
+                dropped.append(f"{word}({article.get('id', '?')})")
+                continue
+            seen_words.add(word_key)
+            if def_key:
+                seen_defs.add(def_key)
+            kept.append({"w": word, "d": definition})
+        if len(kept) < ISSUE_WORDS_MIN:
+            for entry in words_from_quiz(article.get("quiz") or []):
+                word, definition, word_key, def_key = keys(entry)
+                if not word_key or word_key in seen_words or (def_key and def_key in seen_defs):
+                    continue
+                seen_words.add(word_key)
+                if def_key:
+                    seen_defs.add(def_key)
+                kept.append({"w": word, "d": definition})
+                if len(kept) >= ISSUE_WORDS_MIN:
+                    break
+        if kept != words:
+            article["words"] = kept
+    if dropped:
+        print(f"  · 지면 낱말 풀이 중복 {len(dropped)}건을 뺐습니다: {', '.join(dropped[:4])}"
+              + (f" · {label[:24]}" if label else ""), file=sys.stderr)
+    return articles
+
+
 def make_article(item, old, use_gemini, index):
     """후보 하나를 기사로 만든다. 4문단·450자 미만이면 None(필독·1면 탈락)."""
     editorial = None
@@ -2532,8 +2710,13 @@ def _field_full(field, counts, caps, shared=()):
                for group, cap in shared)
 
 
-def _take_articles(articles, counts, tried, candidates, existing, use_gemini, caps, shared=()):
-    """분야 상한(caps)과 함께 쓰는 칸(shared)을 지키며 장문 조건을 통과한 기사를 채운다."""
+def _take_articles(articles, counts, tried, candidates, existing, use_gemini, caps, shared=(),
+                   picked=None):
+    """분야 상한(caps)과 함께 쓰는 칸(shared)을 지키며 장문 조건을 통과한 기사를 채운다.
+
+    picked 는 이미 실은 기사 글 [(글, 제목)] — 같은 사안이거나 같은 회사·인물을 다루는
+    후보는 싣지 않고 다음 후보로 넘긴다(r20).
+    """
     for item in candidates:
         if len(articles) >= MAX_TOTAL:
             return
@@ -2543,6 +2726,13 @@ def _take_articles(articles, counts, tried, candidates, existing, use_gemini, ca
         # 한 후보는 한 번만 편집을 시도한다(Gemini 호출을 두 번 하지 않도록).
         if key in tried:
             continue
+        # 같은 사안 중복은 편집 전에 본다 — Gemini 를 부르지 않고 건너뛴다.
+        reason = issue_duplicate_reason(candidate_topic_text(item), picked) if picked else ""
+        if reason:
+            tried.add(key)
+            print(f"  · 같은 사안이라 건너뛰었습니다({reason}) — {item['source']}: {item['title'][:36]}",
+                  file=sys.stderr)
+            continue
         tried.add(key)
         article = make_article(item, existing.get(key), use_gemini, index=len(articles) + 1)
         if article is None:
@@ -2550,8 +2740,18 @@ def _take_articles(articles, counts, tried, candidates, existing, use_gemini, ca
         field = article["field"]      # 분야가 다시 정해졌을 수 있으니 그 분야로 다시 본다
         if _field_full(field, counts, caps, shared):
             continue
+        # 편집본이 나온 뒤에도 한 번 더 — 원문과 달라진 제목·부제가 겹칠 때.
+        reason = issue_duplicate_reason(
+            candidate_topic_text(item) + " " + article_topic_text(article), picked) if picked else ""
+        if reason:
+            print(f"  · 같은 사안이라 뺐습니다({reason}) — {item['source']}: {str(article['title'])[:36]}",
+                  file=sys.stderr)
+            continue
         articles.append(article)
         counts[field] = counts.get(field, 0) + 1
+        if picked is not None:
+            picked.append((candidate_topic_text(item) + " " + article_topic_text(article),
+                           str(article.get("title") or "")))
 
 
 def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shorts=None,
@@ -2571,17 +2771,21 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
         if knowledge:
             candidates = knowledge + [c for c in candidates if not c.get("knowledge")]
     articles, counts, tried = [], {f: 0 for f in FIELD_CAP}, set()
+    picked = []          # 이미 실은 기사 글 — 같은 사안(같은 회사·인물) 후보를 거르는 기준(r20)
     # 1) 네 분야 고르게 — 과학·우주 2 · 세상·문화 2 · 스포츠 2 · (생활·경제 + 생각거리) 1
     _take_articles(articles, counts, tried, candidates, existing, use_gemini,
-                   FIELD_CAP, FIELD_SHARED_CAP)
+                   FIELD_CAP, FIELD_SHARED_CAP, picked=picked)
     # 2) 7편이 모자라면 생활·경제와 생각거리 칸만 하나 더 연다(다른 분야는 2편 그대로)
     if len(articles) < MAX_TOTAL:
         _take_articles(articles, counts, tried, candidates, existing, use_gemini,
-                       FIELD_CAP_RELAXED, FIELD_SHARED_CAP_RELAXED)
+                       FIELD_CAP_RELAXED, FIELD_SHARED_CAP_RELAXED, picked=picked)
     # 3) 그래도 모자란 날(정말 장문 기사가 없는 날)에만 분야 상한을 풀어 7편을 채운다
     if len(articles) < MAX_TOTAL:
         print("  ! 장문 기사가 모자라 분야 상한을 풀고 남은 후보로 채웁니다.", file=sys.stderr)
-        _take_articles(articles, counts, tried, candidates, existing, use_gemini, FIELD_CAP_LAST)
+        _take_articles(articles, counts, tried, candidates, existing, use_gemini, FIELD_CAP_LAST,
+                       picked=picked)
+    # 한 지면에 같은 낱말·같은 뜻풀이가 두 번 나오지 않게 마지막으로 다듬는다(r20).
+    dedupe_issue_words(articles, label=today.strftime("%m-%d"))
 
     if articles:
         # 1면 후보는 이미 장문 검사를 통과한 기사들뿐이다.

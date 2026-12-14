@@ -272,9 +272,11 @@ with tempfile.TemporaryDirectory() as tmp:
 
 # --- 5) 348호 지면 ----------------------------------------------------------
 print("== 348호 지면 ==")
-feed = json.loads((ROOT / "data" / "feed.json").read_text(encoding="utf-8"))
+live = json.loads((ROOT / "data" / "feed.json").read_text(encoding="utf-8"))
 yesterday = json.loads((ROOT / "data" / "archive" / "2026-12-13.json").read_text(encoding="utf-8"))
 archive = json.loads((ROOT / "data" / "archive" / "2026-12-14.json").read_text(encoding="utf-8"))
+# 348호 다음 날이 되면 feed.json 은 새 지면이다 — 그때는 보관본으로 348호 규칙을 본다.
+feed = live if live.get("date") == "2026-12-14" else archive
 supp = json.loads((ROOT / "data" / "supplement.json").read_text(encoding="utf-8"))
 by_id = {a["id"]: a for a in feed["articles"]}
 bad_words = [(a["id"], w["w"]) for a in feed["articles"] for w in a.get("words") or [] if fn.word_problem(w)]
@@ -289,7 +291,11 @@ all_text = json.dumps(feed, ensure_ascii=False)
 check("'쇳물' 없음", "쇳물" not in all_text)
 check("할젠 괄호 중복 없음", "할젠(프랜시스 할젠)" not in all_text)
 check("장 피셸 없음", "장 피셸" not in all_text and "장미셸 바스키아" in all_text)
-check("보관본이 지면과 같음", archive["articles"] == feed["articles"] and archive["shorts"] == feed["shorts"])
+if live.get("date") == "2026-12-14":
+    check("보관본이 지면과 같음",
+          archive["articles"] == live["articles"] and archive["shorts"] == live["shorts"])
+else:
+    print(f"  [SKIP] live feed.json 은 {live.get('date')} 지면 — 보관본과 견주는 검사는 그날에만 합니다")
 old = {(fn.normalize_link(s.get("link") or ""), s.get("title") or "") for s in yesterday.get("shorts") or []}
 new_titles = [s.get("title") or "" for s in feed["shorts"]]
 check("단신 3건", len(new_titles) == 3, str(new_titles))
