@@ -1,7 +1,75 @@
 {
  "version": 1,
- "updatedAt": "2026-12-14T04:20:22+09:00",
+ "updatedAt": "2026-12-15T04:33:40+09:00",
  "days": [
+  {
+   "date": "2026-12-15",
+   "articles": [
+    {
+     "title": "인공지능이 인류를 없앨 수 있다는 걱정에 회사가 직접 나섰어요",
+     "link": "https://www.mk.co.kr/news/it/12234026",
+     "source": "매일경제",
+     "titles": [
+      "인공지능이 인류를 없앨 수 있다는 걱정에 회사가 직접 나섰어요",
+      "AI가 인류 멸종 시킨다?…앤트로픽 창업자 “가능성 10% 미만”"
+     ]
+    },
+    {
+     "title": "비밀요원 레너드가 과거로 떠나 우리 고전 속 수수께끼를 해결해요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170548",
+     "source": "어린이동아",
+     "titles": [
+      "비밀요원 레너드가 과거로 떠나 우리 고전 속 수수께끼를 해결해요",
+      "비밀요원 레너드 우리 고전 3. 박씨전·하여가·단심가의 미스터리 속으로!"
+     ]
+    },
+    {
+     "title": "동물이 살아가기 좋은 곳을 뜻하는 서식지",
+     "link": "https://www.snexplores.org/article/scientists-say-habitat-definition-pronunciation",
+     "source": "Science News Explores",
+     "titles": [
+      "동물이 살아가기 좋은 곳을 뜻하는 서식지",
+      "Scientists Say: Habitat"
+     ]
+    },
+    {
+     "title": "인공지능은 인류를 없애지 않아요",
+     "link": "https://www.donga.com/news/Inter/article/all/20261214/135196545/2",
+     "source": "동아일보",
+     "titles": [
+      "인공지능은 인류를 없애지 않아요",
+      "“공개 못 할 만큼 위험한 AI 없다”…앤스로픽 CEO, 인류 멸종 확률 10%에 반박"
+     ]
+    },
+    {
+     "title": "현대차 넥쏘, 수소 한 번 충전으로 기네스 세계기록 세웠어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170533",
+     "source": "어린이동아",
+     "titles": [
+      "현대차 넥쏘, 수소 한 번 충전으로 기네스 세계기록 세웠어요",
+      "수소 한 번 충전에 1469㎞ 달렸다! 현대차 넥쏘, 기네스 세계기록"
+     ]
+    },
+    {
+     "title": "고교 마라톤 꿈나무 15명에게 장학금을 주었어요",
+     "link": "https://www.donga.com/news/Sports/article/all/20261214/135196152/1",
+     "source": "동아일보",
+     "titles": [
+      "고교 마라톤 꿈나무 15명에게 장학금을 주었어요",
+      "동아마라톤꿈나무재단, 고교 유망주 15명에 장학금 수여"
+     ]
+    },
+    {
+     "title": "이상호 선수, 스노보드 월드컵 대회에서 첫 우승",
+     "link": "https://www.donga.com/news/Sports/article/all/20261214/135192496/2",
+     "source": "동아일보",
+     "titles": [
+      "이상호 선수, 스노보드 월드컵 대회에서 첫 우승",
+      "이상호, 스노보드 월드컵 시즌 첫 우승"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-14",
    "articles": [
