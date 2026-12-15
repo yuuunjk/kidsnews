@@ -1,7 +1,75 @@
 {
  "version": 1,
- "updatedAt": "2026-12-15T04:33:40+09:00",
+ "updatedAt": "2026-12-16T04:45:35+09:00",
  "days": [
+  {
+   "date": "2026-12-16",
+   "articles": [
+    {
+     "title": "영국에 평소보다 따뜻한 공기가 찾아왔어요",
+     "link": "https://www.bbc.co.uk/newsround/articles/cw9870p61j16o?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "영국에 평소보다 따뜻한 공기가 찾아왔어요",
+      "Why is the weather so unusually mild this week?"
+     ]
+    },
+    {
+     "title": "태양계 끝에서 새로운 구조를 찾았어요",
+     "link": "https://science.nasa.gov/svs/multimedia-nasa-finds-new-structures-at-solar-systems-edge/",
+     "source": "NASA",
+     "titles": [
+      "태양계 끝에서 새로운 구조를 찾았어요",
+      "Multimedia: NASA Finds New Structures at Solar System’s Edge"
+     ]
+    },
+    {
+     "title": "체리 밴드로 이어지는 새로운 우정 이야기",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170555",
+     "source": "어린이동아",
+     "titles": [
+      "체리 밴드로 이어지는 새로운 우정 이야기",
+      "체리 밴드"
+     ]
+    },
+    {
+     "title": "우주정거장 우주선이 자리를 옮겨요",
+     "link": "https://www.nasa.gov/news-release/nasa-sets-coverage-for-crew-13-dragon-space-station-relocation/",
+     "source": "NASA",
+     "titles": [
+      "우주정거장 우주선이 자리를 옮겨요",
+      "NASA Sets Coverage for Crew-13 Dragon Space Station Relocation"
+     ]
+    },
+    {
+     "title": "국산 인공지능 반도체가 공공기관으로 넓혀져요",
+     "link": "https://www.donga.com/news/Economy/article/all/20261215/135206538/2",
+     "source": "동아일보",
+     "titles": [
+      "국산 인공지능 반도체가 공공기관으로 넓혀져요",
+      "AI 반도체 기업 리벨리온, 공공부문 공략 첫 행사"
+     ]
+    },
+    {
+     "title": "배드민턴 경기 점수가 21점에서 15점으로 바뀔 예정이에요",
+     "link": "https://www.donga.com/news/Sports/article/all/20261215/135200588/1",
+     "source": "동아일보",
+     "titles": [
+      "배드민턴 경기 점수가 21점에서 15점으로 바뀔 예정이에요",
+      "AI “안세영, 15점제 패전 최대 4배 증가”[데이터 비키니]"
+     ]
+    },
+    {
+     "title": "현대캐피탈, 천안 배구 꿈나무에 발전 기금 2200만 원 전달",
+     "link": "https://www.donga.com/news/Sports/article/all/20261215/135207017/1",
+     "source": "동아일보",
+     "titles": [
+      "현대캐피탈, 천안 배구 꿈나무에 발전 기금 2200만 원 전달",
+      "현대캐피탈, 올해도 천안 배구 꿈나무에 2200만 원 [온라인 라운지]"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-15",
    "articles": [
