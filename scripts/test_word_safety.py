@@ -158,7 +158,7 @@ check("먼저 온 새 사진이 앞", "december-13-geminid" in shorts[0]["link"]
 check("id 는 s1·s2·s3", [s["id"] for s in shorts] == ["s1", "s2", "s3"], str([s["id"] for s in shorts]))
 check("2줄씩 담김", all(1 <= len(s["lines"]) <= 2 for s in shorts), str([len(s["lines"]) for s in shorts]))
 
-# 풀이 모자라면 로그를 남기고 가장 오래전 사진으로 채운다
+# 풀이 모자라도 어제 사진을 다시 싣지 않는다 — 채울 사진이 없으면 그만큼만 싣는다(r22)
 thin = POOL[:1]
 existing = [{"id": "s2", "kind": "사진", "source": "NASA", "sourceDate": "12월 12일",
              "title": "쌍둥이자리 유성우를 만드는 소행성 파에톤",
@@ -166,8 +166,49 @@ existing = [{"id": "s2", "kind": "사진", "source": "NASA", "sourceDate": "12�
              "imageCredit": "사진 NASA",
              "link": "https://science.nasa.gov/image-article/apod-2026-december-12-phaethons-brood/"}]
 filled = fn.build_shorts(thin, existing, use_gemini=False, recent_shorts=recent)
-check("모자라면 지난 사진으로 채움", len(filled) == 2, str([s["title"] for s in filled]))
-check("그때도 중복 표시는 남김", "2026-12-13" in fn.short_repeat_reason(filled[-1], recent))
+check("모자라도 어제 사진은 다시 싣지 않음", len(filled) == 1, str([s["title"] for s in filled]))
+check("실린 사진은 어느 것도 최근 지면 사진이 아님",
+      all(fn.short_repeat_reason(s, recent) == "" for s in filled),
+      str([fn.short_repeat_reason(s, recent) for s in filled]))
+
+same_topic = [{"id": "s1", "kind": "사진", "source": "NASA", "sourceDate": "12월 12일",
+               "title": "쌍둥이자리 유성우를 만드는 소행성 파에톤", "lines": ["소행성이 지나갔어요."],
+               "img": "https://example.com/q.jpg", "imageCredit": "사진 NASA",
+               "link": "https://example.com/another-link"}]
+check("제목이 같은 단신은 폴백에서도 다시 싣지 않음",
+      fn.build_shorts([], same_topic, use_gemini=False, recent_shorts=recent) == [])
+
+# 최근 7일 밖 지난 지면 사진을 대체 후보로 찾는지(r22)
+print("== 지난 지면 사진(최근 7일 밖) ==")
+with tempfile.TemporaryDirectory() as tmp2:
+    out2 = pathlib.Path(tmp2) / "feed.json"
+    arch2 = pathlib.Path(tmp2) / "archive"
+    arch2.mkdir()
+    (arch2 / "2026-12-13.json").write_text(json.dumps({"date": "2026-12-13", "shorts": [
+        {"id": "s1", "title": "쌍둥이자리 유성우를 만드는 소행성 파에톤",
+         "link": "https://science.nasa.gov/image-article/apod-2026-december-12-phaethons-brood/"}]},
+        ensure_ascii=False), encoding="utf-8")
+    (arch2 / "2026-12-14.json").write_text(json.dumps({"date": "2026-12-14", "shorts": [
+        {"id": "s1", "title": "오늘 지면 단신", "link": "https://example.com/today"}]},
+        ensure_ascii=False), encoding="utf-8")
+    (arch2 / "2026-11-30.json").write_text(json.dumps({"date": "2026-11-30", "shorts": [
+        {"id": "s1", "kind": "사진", "source": "NASA", "sourceDate": "11월 30일",
+         "title": "달 뒤로 지나간 지구의 그림자", "lines": ["지구 그림자가 달을 가로질렀어요."],
+         "img": "https://example.com/old.jpg", "imageCredit": "사진 NASA",
+         "link": "https://example.com/old-shadow"}]}, ensure_ascii=False), encoding="utf-8")
+    older = fn.load_older_shorts(str(out2), today=today)
+    check("최근 7일 밖 지난 사진만 고름", [d for d, _ in older] == ["2026-11-30"], str([d for d, _ in older]))
+    check("오늘·어제 지면 사진은 빼고 봄",
+          all("2026-12-13" != d and "2026-12-14" != d for d, _ in older))
+    recent2 = fn.load_recent_shorts(str(out2), today=today)
+    filled2 = fn.build_shorts(thin, existing, use_gemini=False, recent_shorts=recent2, older_shorts=older)
+    check("모자라면 더 오래전 지면 사진으로 채움", len(filled2) == 2, str([s["title"] for s in filled2]))
+    check("그때도 어제 사진은 안 씀",
+          all(fn.short_repeat_reason(s, recent2) == "" for s in filled2),
+          str([fn.short_repeat_reason(s, recent2) for s in filled2]))
+    check("지난 사진이 뒤에 붙음", filled2[-1]["link"] == "https://example.com/old-shadow",
+          str([s["link"] for s in filled2]))
+
 
 # --- 6) 어린이동아 사진 단신 후보(r19) --------------------------------------
 print("== 어린이동아 사진 단신 후보 ==")

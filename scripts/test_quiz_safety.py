@@ -14,6 +14,7 @@
 import importlib.util
 import json
 import pathlib
+import re
 import sys
 from datetime import datetime, timedelta
 
@@ -115,7 +116,9 @@ check("화면 퀴즈가 q.q || q.d 로 방어", html.count("esc(q.q || q.d || ''
       str(html.count("esc(q.q || q.d || '')")))
 check("스크랩 사본도 q.d 로 방어", "q:(q.q || q.d || '')" in html)
 sw = (ROOT / "sw.js").read_text(encoding="utf-8")
-check("캐시 버전 kidsnews-v1.3.0-r17", "const VERSION = 'kidsnews-v1.3.0-r17';" in sw)
+match = re.search(r"const VERSION = 'kidsnews-v1\.3\.0-r(\d+)';", sw)
+check("캐시 버전은 v1.3.0-r17 이후", bool(match) and int(match.group(1)) >= 17,
+      match.group(0) if match else "VERSION 없음")
 check("화면 표기 v1.3.0 유지", 'id="f-version">v1.3.0<' in html and "const APP_VERSION = '1.3.0';" in html)
 
 # --- 6) 347호 지면 데이터 (지면이 날마다 바뀌므로 보관본을 본다) -------------------

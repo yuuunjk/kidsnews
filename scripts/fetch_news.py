@@ -373,6 +373,7 @@ MAX_TOTAL = 7
 WINDOW_HOURS = 96
 SHORT_WINDOW_HOURS = 7 * 24   # 사진·단신(APOD)은 하루 한 장뿐이라 96시간 창을 넘겨도 후보로 남긴다(r18)
 SHORT_REPEAT_DAYS = 7         # 최근 7일 지면(archive 7개)에 실린 사진·단신은 다시 싣지 않는다(r20)
+SHORT_ARCHIVE_DAYS = 30       # 최근 7일 밖에서 다시 쓸 수 있는 지난 사진을 찾는 범위(r22)
 SHORT_SOURCE_MAX = 2          # 사진·단신 3건을 한 매체 사진이 다 차지하지 않게 매체당 2건까지(r19)
 # 필독·1면에 싣는 기사는 장문(4문단)이어야 한다 — 단신·영상 소개·짧은 요약은 제외.
 MIN_DESCRIPTION = 80   # 후보 단계: 이보다 짧은 피드 요약은 필독 후보로 쓰지 않는다
@@ -899,6 +900,7 @@ GEMINI_MODEL_PREFERENCE = ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-
                            "gemini-flash-lite-latest", "gemini-flash-latest",
                            "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash")
 GEMINI_MODEL_CACHE = {}
+GEMINI_MODEL_LIST_CACHE = {}
 # 무료 한도(분당 요청)에 걸리지 않게 요청 사이를 띄우고, 429·503 이면 쉬었다 다시 보낸다.
 # (2026-12-10: 429 83건·503 29건으로 스포츠 기사가 통째로 빠진 날이 있었다)
 GEMINI_MIN_INTERVAL = 4.5
@@ -906,16 +908,21 @@ GEMINI_RETRY_WAITS = (15, 30, 60)
 GEMINI_LAST_CALL = [0.0]
 GEMINI_MAX_FAILS = 10          # 연속 실패가 이만큼 쌓이면 오늘은 Gemini 없이 마무리한다
 GEMINI_FAILS = [0]
+# 503(몰림)·429(한도)로 한 모델이 막혔을 때 다른 모델로 옮겨 가는 최대 횟수 —
+# 모델마다 무료 한도가 따로라, 한 모델만 붙들다 밀린 날(2026-12-11 503 41회)엔 기사가 통째로 빠졌다.
+GEMINI_MAX_SWITCHES = 2
 
-def gemini_model(key):
-    """이 키로 실제 쓸 수 있는 generateContent 모델 이름을 찾는다. 없으면 None.
+
+def gemini_model_list(key):
+    """이 키로 generateContent 가 되는 모델 이름을 쓸 순서대로 돌려준다(r22).
 
     모델 이름이 맞지 않으면 generateContent 가 404 Not Found 로 떨어지므로,
     고정 이름 하나를 밀어붙이지 않고 /models 목록에서 고른다(생성 토큰은 쓰지 않는다).
+    목록 확인이 실패하면 미리 정한 순서를 그대로 믿고 돌려준다 — 모델 우회는 그때도 돈다.
     """
-    if key in GEMINI_MODEL_CACHE:
-        return GEMINI_MODEL_CACHE[key]
-    model = None
+    if key in GEMINI_MODEL_LIST_CACHE:
+        return GEMINI_MODEL_LIST_CACHE[key]
+    models = []
     try:
         response = requests.get(f"{GEMINI_API}/models", params={"key": key, "pageSize": 200},
                                 headers=UA, timeout=30)
@@ -925,27 +932,48 @@ def gemini_model(key):
             methods = item.get("supportedGenerationMethods") or []
             if "generateContent" in methods:
                 available.add((item.get("name") or "").split("/")[-1])
-        model = next((m for m in GEMINI_MODEL_PREFERENCE if m in available), None)
-        if model is None:
-            loose = sorted(m for m in available if m.startswith("gemini")
-                           and "tts" not in m and "image" not in m and "embedding" not in m)
-            model = loose[0] if loose else None
-        print(f"  · Gemini 모델: {model or '없음'} (generateContent 가능 {len(available)}개)", file=sys.stderr)
+        models = [m for m in GEMINI_MODEL_PREFERENCE if m in available]
+        loose = sorted(m for m in available if m.startswith("gemini")
+                       and "tts" not in m and "image" not in m and "embedding" not in m)
+        models += [m for m in loose if m not in models]
+        print(f"  · Gemini 모델: {models[0] if models else '없음'} "
+              f"(generateContent 가능 {len(available)}개 · 우회 후보 {len(models)}개)", file=sys.stderr)
     except Exception as exc:  # noqa: BLE001
         body = ""
         if getattr(exc, "response", None) is not None:
             body = exc.response.text[:200].replace("\n", " ")
         print(f"  ! Gemini 모델 목록 확인 실패: {type(exc).__name__}: {exc} {body}", file=sys.stderr)
-        model = GEMINI_MODEL_PREFERENCE[0]
+    if not models:
+        models = list(GEMINI_MODEL_PREFERENCE)
+    GEMINI_MODEL_LIST_CACHE[key] = models
+    return models
+
+
+def gemini_model(key):
+    """이 키로 지금 쓸 generateContent 모델 이름. 없으면 None."""
+    if key in GEMINI_MODEL_CACHE:
+        return GEMINI_MODEL_CACHE[key]
+    models = gemini_model_list(key)
+    model = models[0] if models else None
     GEMINI_MODEL_CACHE[key] = model
     return model
 
 
-def gemini_send(key, model, payload):
+def gemini_next_model(key, tried):
+    """아직 안 써 본 다음 모델 — 503·429 로 막혔을 때 옮겨 갈 곳(r22)."""
+    tried = set(tried or ())
+    return next((m for m in gemini_model_list(key) if m not in tried), None)
+
+
+def gemini_send(key, model, payload, switches=GEMINI_MAX_SWITCHES, tried=None):
     """generateContent 요청 — 429(분당 한도)·503(몰림)이면 쉬었다 다시 보낸다.
 
-    마지막 응답을 그대로 돌려주므로, 계속 막히면 부르는 쪽이 실패로 처리한다.
+    그래도 계속 막히면(특히 503 과부하) 같은 모델만 붙들지 않고 다른 모델로 옮겨 다시 부탁한다(r22).
+    마지막 응답을 그대로 돌려주므로, 모든 모델이 막히면 부르는 쪽이 실패로 처리한다.
     """
+    tried = list(tried or [])
+    if model not in tried:
+        tried.append(model)
     response = None
     for attempt, wait in enumerate((0,) + GEMINI_RETRY_WAITS):
         if wait:
@@ -958,9 +986,25 @@ def gemini_send(key, model, payload):
         response = requests.post(f"{GEMINI_API}/models/{model}:generateContent",
                                  params={"key": key}, json=payload, timeout=90)
         if response.status_code not in (429, 503):
+            GEMINI_MODEL_CACHE[key] = model      # 이 모델로 계속 간다
             return response
+        if response.status_code == 503 and switches > 0:
+            # 503 은 이 모델이 지금 몰린 것 — 기다리지 말고 다른 모델로 바로 옮긴다.
+            nxt = gemini_next_model(key, tried)
+            if nxt:
+                print(f"  · Gemini 503 — 모델을 바꿔 다시 시도합니다: {model} → {nxt}", file=sys.stderr)
+                GEMINI_MODEL_CACHE[key] = nxt
+                return gemini_send(key, nxt, payload, switches - 1, tried)
         print(f"  · Gemini {response.status_code} — 잠시 기다립니다({attempt + 1}"
               f"/{len(GEMINI_RETRY_WAITS) + 1})", file=sys.stderr)
+    # 이 모델이 끝까지 막혔다 — 다른 모델로 한 번 더 부탁한다(문체·오타 다듬기 없이 그대로 싣는 일을 줄인다).
+    if switches > 0:
+        nxt = gemini_next_model(key, tried)
+        if nxt:
+            print(f"  · Gemini {response.status_code} — 모델을 바꿔 다시 시도합니다: "
+                  f"{model} → {nxt}", file=sys.stderr)
+            GEMINI_MODEL_CACHE[key] = nxt
+            return gemini_send(key, nxt, payload, switches - 1, tried)
     return response
 
 
@@ -1861,6 +1905,34 @@ def load_recent_shorts(out_path, today=None, days=SHORT_REPEAT_DAYS):
     return {"links": links, "titles": titles}
 
 
+def load_older_shorts(out_path, today=None, days=SHORT_REPEAT_DAYS, lookback=SHORT_ARCHIVE_DAYS):
+    """최근 days일 밖 ~ lookback일 안의 지난 지면 사진·단신 — [(날짜, short)] 최신순(r22).
+
+    오늘 사진이 모자라 3건을 못 채웠을 때, 어제·그제 사진을 또 싣는 대신
+    더 오래전 지면에서 아직 안 쓴 사진을 먼저 찾아 쓰기 위한 목록이다.
+    """
+    today = today or datetime.now(KST)
+    folder = archive_dir(out_path)
+    if not os.path.isdir(folder):
+        return []
+    newest = (today - timedelta(days=days)).strftime("%Y-%m-%d")
+    oldest = (today - timedelta(days=lookback)).strftime("%Y-%m-%d")
+    today_key = today.strftime("%Y-%m-%d")
+    rows = []
+    for name in sorted(os.listdir(folder), reverse=True):
+        if not name.endswith(".json") or name == "index.json":
+            continue
+        date = name[:-5]
+        # 최근 days일 지면은 '중복'이라 여기 넣지 않는다 — 오늘 지면도 지난 지면이 아니다.
+        if not ARCHIVE_DATE_RE.match(date) or date >= newest or date <= oldest or date == today_key:
+            continue
+        data = _read_json(os.path.join(folder, name)) or {}
+        for short in data.get("shorts") or []:
+            if isinstance(short, dict):
+                rows.append((date, short))
+    return rows
+
+
 def short_repeat_reason(short, recent_shorts):
     """최근 지면에 이미 실린 사진·단신인지 — 실렸으면 그 날짜를, 아니면 빈 글자를 돌려준다."""
     if not recent_shorts:
@@ -2275,7 +2347,8 @@ def _sanitize_short(short):
 
 
 def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
-                 main_articles=None, photo_detail=None, source_cap=SHORT_SOURCE_MAX):
+                 main_articles=None, photo_detail=None, source_cap=SHORT_SOURCE_MAX,
+                 older_shorts=None):
     """NASA 오늘의 사진·APOD, 어린이동아 사진 같은 단신을 '사진·짧은 뉴스' 카드로 만든다.
 
     단신도 기사와 같은 담백한 '~해요'체로 쓴다 — Gemini 가 있으면 SHORTS_PROMPT 로 두 줄을
@@ -2284,8 +2357,9 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
     중복(r18) — 348호 s2·s3 가 347호 s1·s2 와 똑같았다. NASA 사진은 하루 한 장이라
     풀 앞 3건만 보면 거의 매일 같은 사진이 남는다. 그래서
       · 풀 전체를 최신순으로 훑되, 최근 7일 지면에 실린 사진은 건너뛰고
-      · 그래도 3건이 안 차면 오늘 지면의 다른 단신 → 가장 오래전에 쓴 사진 순으로 채우며
-      · 어제·그제 사진을 다시 실을 때만 stderr 에 그 사실을 남긴다.
+      · 그래도 3건이 안 차면 오늘 지면의 다른 단신 → 최근 7일 밖(더 오래전) 지면 사진 순으로 채우며
+      · 최근 7일 지면(어제 지면 포함) 사진은 어느 경로에서도 다시 쓰지 않는다(r22).
+        채울 사진이 없으면 3건을 억지로 채우지 않고 그만큼만 싣는다.
 
     어린이동아 사진 단신(r19) — NASA 사진이 하루 한 장뿐이라 3건을 채우기 어려워
     2026-12-14 사용자 승인("열어둬")으로 어린이동아 '사진' 지면도 후보로 쓴다. 단
@@ -2440,25 +2514,35 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
                 continue
             out.append(clean)
             have.add(key)
-    # 그래도 모자라면 가장 오래전에 쓴 사진부터 채운다 — 어제 사진을 또 쓰지는 않는다.
-    if len(out) < 3 and existing_shorts:
+    # 그래도 모자라면 최근 7일 밖(더 오래전) 지면의 사진으로 채운다(r22).
+    #   최근 7일에 실린 사진·단신(특히 어제 지면)은 폴백에서도 절대 다시 쓰지 않는다.
+    #   지난 지면의 사진이 없으면 3건을 억지로 채우지 않고 그만큼만 싣는다 — 어제 사진을 또 싣는 것보다 낫다.
+    if len(out) < 3:
         have = {normalize_link(s.get("link", "")) for s in out}
-        rest = [s for s in existing_shorts if normalize_link(s.get("link", "")) not in have]
-        rest.sort(key=lambda s: short_repeat_reason(s, recent_shorts) or "9999-99-99")
-        for short in rest:
+        for date, short in (older_shorts or []):
             if len(out) >= 3:
                 break
-            clean = _sanitize_short(short)
-            if clean is None:
+            key = normalize_link((short or {}).get("link") or "")
+            if key and key in have:
                 continue
-            date = short_repeat_reason(clean, recent_shorts)
-            if date:
-                print(f"  ! 사진·단신이 모자라 {date} 지면 사진을 다시 실었습니다: "
-                      f"{str(clean.get('title') or '')[:24]}", file=sys.stderr)
+            clean = _sanitize_short(short)
+            if clean is None or not fresh(clean) or clashes_main(clean):
+                continue
+            print(f"  · 사진·단신이 모자라 {date} 지면 사진을 다시 실었습니다(최근 {SHORT_REPEAT_DAYS}일 밖): "
+                  f"{str(clean.get('title') or '')[:24]}", file=sys.stderr)
             out.append(clean)
-            have.add(normalize_link(clean.get("link") or ""))
-    if not out and existing_shorts:
-        out = [s for s in (_sanitize_short(x) for x in existing_shorts[:3]) if s]
+            have.add(key)
+    # 마지막 확인 — 어떤 경로로 들어왔든 최근 7일 지면에 실린 사진·단신은 싣지 않는다(r22).
+    if recent_shorts:
+        kept = []
+        for short in out:
+            date = short_repeat_reason(short, recent_shorts)
+            if date:
+                print(f"  ! 최근 지면({date})에 실린 사진·단신이라 싣지 않습니다: "
+                      f"{str(short.get('title') or '')[:24]}", file=sys.stderr)
+                continue
+            kept.append(short)
+        out = kept
     if skipped:
         print(f"  · 사진·단신 중복 제외 {len(skipped)}건: {', '.join(skipped[:4])}", file=sys.stderr)
     for i, short in enumerate(out, start=1):
@@ -2755,7 +2839,8 @@ def _take_articles(articles, counts, tried, candidates, existing, use_gemini, ca
 
 
 def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shorts=None,
-               prev=None, edited_links=None, must_knowledge=False, recent_shorts=None):
+               prev=None, edited_links=None, must_knowledge=False, recent_shorts=None,
+               older_shorts=None):
     """장문 조건을 통과한 기사만 모으고, 그중에서 1면 미션 기사를 고른다.
 
     편집이 모자라 탈락한 후보는 다음 후보로 계속 매꿔 최대 7편을 노린다.
@@ -2810,7 +2895,8 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
         "leadId": lead_id,
         "articles": articles,
         "shorts": build_shorts(shorts_pool or [], (existing_shorts or []), use_gemini=use_gemini,
-                               recent_shorts=recent_shorts, main_articles=articles),
+                               recent_shorts=recent_shorts, main_articles=articles,
+                               older_shorts=older_shorts),
     }
 
 
@@ -3734,6 +3820,9 @@ def main():
     recent_shorts = load_recent_shorts(args.out)
     if recent_shorts["titles"]:
         print(f"최근 {SHORT_REPEAT_DAYS}일 사진·단신 {len(recent_shorts['titles'])}건을 중복 검사에 씁니다")
+    older_shorts = load_older_shorts(args.out)
+    if older_shorts:
+        print(f"최근 {SHORT_REPEAT_DAYS}일 밖 지난 사진·단신 {len(older_shorts)}건을 대체 후보로 둡니다")
 
     print("\n소스별 상태")
     for source, url, state, total, note in status:
@@ -3743,7 +3832,7 @@ def main():
     print(f"\n편집 모드: {'Gemini ' + gemini_now if use_gemini else '기존 편집본 유지 + 요약문 폴백'}")
     feed = build_feed(candidates, existing, use_gemini, shorts_pool, load_existing_shorts(args.out),
                       prev=prev, edited_links=set(existing.keys()), must_knowledge=need_knowledge,
-                      recent_shorts=recent_shorts)
+                      recent_shorts=recent_shorts, older_shorts=older_shorts)
     print(f"선별: 필독 {len(feed['articles'])}건 · 사진·단신 {len(feed['shorts'])}건 · 1면 {feed['leadId']}")
 
     if not feed["articles"]:

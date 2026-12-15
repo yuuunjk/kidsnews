@@ -14,8 +14,9 @@
   r16 — 주간 힌트 적립 + 가로세로 퍼즐 직접 타이핑·정답 확인·힌트(절반 한도), 별책부록·힌트 다기기 동기화,
         manifest 회전 고정 해제 (index.html·manifest.webmanifest 캐시 갱신)
   r17 — 퀴즈 문제 문장이 q 가 아닌 d 키로 와도 화면·인쇄에 그대로 나오게 방어(`q.q || q.d || ''`) (index.html 캐시 갱신)
+  r22 — 350호 s3 사진·단신 교체(인도양 폭풍 → 케냐 마가디 호수). 화면 캐시만 갱신 — 지면(data/feed.json)은 네트워크 우선
 */
-const VERSION = 'kidsnews-v1.3.0-r17';
+const VERSION = 'kidsnews-v1.3.0-r22';
 const CORE = [
   './',
   'index.html',
