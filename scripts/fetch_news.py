@@ -371,9 +371,12 @@ FIELD_CAP_LAST = {f: 7 for f in FIELD_CAP}   # 7 = 하루 최대 편수(사실�
 KNOWLEDGE_PICK_BONUS = 45
 MAX_TOTAL = 7
 WINDOW_HOURS = 96
-SHORT_WINDOW_HOURS = 7 * 24   # 사진·단신(APOD)은 하루 한 장뿐이라 96시간 창을 넘겨도 후보로 남긴다(r18)
+SHORT_WINDOW_HOURS = 10 * 24  # 사진·단신(APOD)은 하루 한 장뿐이라 96시간 창을 넘겨도 후보로 남긴다(r18)
+                              # r24 — 지난 지면에 안 쓴 '새' 단신 소스를 찾는 창을 7일에서 10일로 넓혔다
 SHORT_REPEAT_DAYS = 7         # 최근 7일 지면(archive 7개)에 실린 사진·단신은 다시 싣지 않는다(r20)
+SHORT_AVOID_DAYS = 30         # 7일이 지난 사진·단신도 30일 안에는 같은 사진·같은 소스로 다시 쓰지 않는다(r24)
 SHORT_ARCHIVE_DAYS = 30       # 최근 7일 밖에서 다시 쓸 수 있는 지난 사진을 찾는 범위(r22)
+SHORT_FALLBACK_MIN_DAYS = 10  # 폴백 사진도 이만큼은 지난 것만 — 8일 만에 돌아온 '딥 안드로메다'를 막는다(r24)
 SHORT_SOURCE_MAX = 2          # 사진·단신 3건을 한 매체 사진이 다 차지하지 않게 매체당 2건까지(r19)
 # 필독·1면에 싣는 기사는 장문(4문단)이어야 한다 — 단신·영상 소개·짧은 요약은 제외.
 MIN_DESCRIPTION = 80   # 후보 단계: 이보다 짧은 피드 요약은 필독 후보로 쓰지 않는다
@@ -1872,37 +1875,76 @@ def load_recent_articles(out_path, today=None, days=RECENT_ARCHIVE_DAYS):
     return [row for row in rows if str(row.get("date") or "") != today_key]
 
 
-def load_recent_shorts(out_path, today=None, days=SHORT_REPEAT_DAYS):
+def normalize_image(link: str) -> str:
+    """사진 주소 비교 키 — 크기·자르기 파라미터(?w=2048&h=667&fit=clip)는 떼고 본다."""
+    url = (link or "").strip().split("#", 1)[0]
+    base, sep, query = url.partition("?")
+    if sep and query:
+        keep = [part for part in query.split("&")
+                if part and not TRACKING_PARAM.match(part.split("=", 1)[0])
+                and part.split("=", 1)[0].lower() not in ("w", "h", "fit", "quality", "q", "width", "height")]
+        if keep:
+            return base.rstrip("/") + "?" + "&".join(keep)
+    return base.rstrip("/")
+
+
+def load_recent_shorts(out_path, today=None, days=SHORT_REPEAT_DAYS, avoid_days=SHORT_AVOID_DAYS):
     """최근 지면(days일)에 실린 사진·단신 — 단신 중복 검사용.
 
     348호(2026-12-14) s2·s3 가 347호(12-13) s1·s2 와 제목·문장·사진이 똑같았다.
     NASA 사진 단신은 아이가 읽지 않았어도 이틀 연속 같은 사진이 나가면 안 되므로,
     기사용(RecentFilter)과 달리 단신은 '읽었는지'와 상관없이 최근 지면에 실린 것을 뺀다.
     오늘 지면은 '지난 지면'이 아니다 — 같은 날 다시 손볼 때 오늘 단신이 빠지지 않게 한다.
+
+    r24 — 7일 창은 8일 만에 같은 단신이 돌아오는 것을 막지 못했다.
+    12-09 s2「딥 안드로메다」가 12-17 s3 으로 같은 사진·같은 문구로 다시 나왔다.
+    그래서 최근 7일은 '절대 다시 쓰지 않는' 목록(links · titles · imgs)으로,
+    7~30일 지면은 '되도록 다시 쓰지 않는' 목록(old_links · old_titles · old_imgs)으로 같이 읽는다.
     """
     today = today or datetime.now(KST)
     folder = archive_dir(out_path)
-    cutoff = (today - timedelta(days=days)).strftime("%Y-%m-%d")
     today_key = today.strftime("%Y-%m-%d")
-    links, titles = {}, []
+    hard_cutoff = (today - timedelta(days=days)).strftime("%Y-%m-%d")
+    avoid_cutoff = (today - timedelta(days=avoid_days)).strftime("%Y-%m-%d")
+    links, titles, imgs = {}, [], {}
+    old_links, old_titles, old_imgs = {}, [], {}
+    img_counts, link_counts = {}, {}      # 30일 안에 몇 번 나왔는지 — 두 번 넘게 쓴 사진은 폴백에서도 안 쓴다
     names = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
     for name in names:
         if not name.endswith(".json") or name == "index.json":
             continue
         date = name[:-5]
-        if not ARCHIVE_DATE_RE.match(date) or date < cutoff or date >= today_key:
+        if not ARCHIVE_DATE_RE.match(date) or date < avoid_cutoff or date >= today_key:
             continue
+        hard = date >= hard_cutoff
         data = _read_json(os.path.join(folder, name)) or {}
         for short in data.get("shorts") or []:
             if not isinstance(short, dict):
                 continue
             key = normalize_link(short.get("link") or "")
-            if key:
-                links[key] = date
             title = str(short.get("title") or "").strip()
-            if title:
-                titles.append((title, date))
-    return {"links": links, "titles": titles}
+            image = normalize_image(short.get("img") or "")
+            if key:
+                link_counts[key] = link_counts.get(key, 0) + 1
+            if image:
+                img_counts[image] = img_counts.get(image, 0) + 1
+            if hard:
+                if key:
+                    links[key] = date
+                if title:
+                    titles.append((title, date))
+                if image:
+                    imgs[image] = date
+            else:
+                if key:
+                    old_links[key] = date
+                if title:
+                    old_titles.append((title, date))
+                if image:
+                    old_imgs[image] = date
+    return {"links": links, "titles": titles, "imgs": imgs,
+            "old_links": old_links, "old_titles": old_titles, "old_imgs": old_imgs,
+            "img_counts": img_counts, "link_counts": link_counts}
 
 
 def load_older_shorts(out_path, today=None, days=SHORT_REPEAT_DAYS, lookback=SHORT_ARCHIVE_DAYS):
@@ -1910,11 +1952,15 @@ def load_older_shorts(out_path, today=None, days=SHORT_REPEAT_DAYS, lookback=SHO
 
     오늘 사진이 모자라 3건을 못 채웠을 때, 어제·그제 사진을 또 싣는 대신
     더 오래전 지면에서 아직 안 쓴 사진을 먼저 찾아 쓰기 위한 목록이다.
+
+    r24 — 8일 만에 돌아온 12-09 s2「딥 안드로메다」 같은 일이 있었다.
+    폴백 사진도 SHORT_FALLBACK_MIN_DAYS(10일)보다 최근 것이면 아예 후보로 두지 않는다.
     """
     today = today or datetime.now(KST)
     folder = archive_dir(out_path)
     if not os.path.isdir(folder):
         return []
+    days = max(days, SHORT_FALLBACK_MIN_DAYS)
     newest = (today - timedelta(days=days)).strftime("%Y-%m-%d")
     oldest = (today - timedelta(days=lookback)).strftime("%Y-%m-%d")
     today_key = today.strftime("%Y-%m-%d")
@@ -1940,12 +1986,54 @@ def short_repeat_reason(short, recent_shorts):
     key = normalize_link((short or {}).get("link") or "")
     if key and key in (recent_shorts.get("links") or {}):
         return recent_shorts["links"][key]
+    image = normalize_image((short or {}).get("img") or "")
+    if image and image in (recent_shorts.get("imgs") or {}):
+        return recent_shorts["imgs"][image]
     title = str((short or {}).get("title") or "").strip()
     if not title:
         return ""
     for old_title, date in recent_shorts.get("titles") or []:
         if same_title(title, old_title):
             return date
+    return ""
+
+
+def short_reuse_reason(short, recent_shorts):
+    """7일은 지났지만 30일 안에 이미 쓴 사진·단신 소스인지 — 썼으면 그 날짜(r24).
+
+    12-09 s2「딥 안드로메다」가 8일 뒤 12-17 s3 으로 같은 사진·같은 문구로 돌아왔다.
+    같은 소스 기사(링크)·같은 사진(주소)·같은 제목은 아이에게 '또 그 사진'이므로 30일 안에는 쓰지 않는다.
+    (그래도 사진이 모자란 날에는 최근 7일 밖 지난 사진을 '사진만' 빌려 쓰고 문구는 새로 쓴다 — build_shorts)
+    """
+    if not recent_shorts:
+        return ""
+    key = normalize_link((short or {}).get("link") or "")
+    if key and key in (recent_shorts.get("old_links") or {}):
+        return recent_shorts["old_links"][key]
+    image = normalize_image((short or {}).get("img") or "")
+    if image and image in (recent_shorts.get("old_imgs") or {}):
+        return recent_shorts["old_imgs"][image]
+    title = str((short or {}).get("title") or "").strip()
+    if not title:
+        return ""
+    for old_title, date in recent_shorts.get("old_titles") or []:
+        if same_title(title, old_title):
+            return date
+    return ""
+
+
+def short_used_twice(short, recent_shorts):
+    """30일 안에 두 번 넘게 쓴 사진·소스인지 — 폴백에서도 같은 사진을 되풀이하지 않게(r24).
+
+    12-06~12-08 사흘 내리 실렸던 오리온 사진처럼 이미 여러 번 나온 사진은,
+    사진이 모자란 날에도 다시 빌려 오지 않는다(한 번만 나온 지난 사진을 쓴다).
+    """
+    if not recent_shorts:
+        return ""
+    for table, value in (("link_counts", normalize_link((short or {}).get("link") or "")),
+                         ("img_counts", normalize_image((short or {}).get("img") or ""))):
+        if value and (recent_shorts.get(table) or {}).get(value, 0) >= 2:
+            return "이미 두 번 넘게 쓴 사진"
     return ""
 
 
@@ -1990,35 +2078,57 @@ class RecentFilter:
 
     read_titles 가 None 이면 시트를 못 읽은 것 — 지난 7일 지면 기사를 모두 뺀다.
     리스트면 그 제목과 겹치는(읽은) 기사만 빼고, 안 읽은 지난 기사는 다시 후보로 올린다.
+
+    r24 — 링크·제목이 달라도 같은 사건이면(다른 매체가 같은 일을 쓴 기사) 빼는 검사를 더했다.
+    단, 같은 링크·제목이라 '다시 실어도 되는' 줄(아이가 안 읽은 지난 기사)은 그 검사에서 뺀다.
     """
 
     def __init__(self, recent=None, read_titles=None):
         self.recent = list(recent or [])
         self.read_titles = read_titles
+        self._events = None
 
     def _was_read(self, titles):
         if self.read_titles is None:
             return False
         return any(same_title(t, read) for t in titles if t for read in self.read_titles)
 
-    def reason(self, title, link):
+    def _event_rows(self):
+        """같은 사건 검사용 표 — 처음 물을 때 한 번만 만든다."""
+        if self._events is None:
+            self._events = same_event_rows([(index, row.get("date") or "지난 호", row)
+                                            for index, row in enumerate(self.recent)
+                                            if isinstance(row, dict)])
+        return self._events
+
+    def reason(self, title, link, description=""):
         """빼야 하면 까닭을, 그냥 새 기사면 빈 글자를 돌려준다."""
         if self.read_titles is not None and self._was_read([title]):
             return "읽은 기사"
         key = normalize_link(link or "")
-        for row in self.recent:
+        again = set()          # 같은 기사인데 아이가 안 읽은 줄 — 다시 실어도 되는 줄
+        for index, row in enumerate(self.recent):
+            if not isinstance(row, dict):
+                continue
             row_link = normalize_link(row.get("link") or "")
-            matched = bool(key and row_link and key == row_link)
-            if not matched:
-                titles = [row.get("title") or ""] + list(row.get("titles") or [])
-                matched = any(same_title(title, t) for t in titles if t)
+            titles = [row.get("title") or ""] + list(row.get("titles") or [])
+            same_link = bool(key and row_link and key == row_link)
+            matched = same_link or any(same_title(title, t) for t in titles if t)
             if not matched:
                 continue
             if self.read_titles is None:
                 return f"최근 지면({row.get('date') or '지난 호'})"
-            if self._was_read([title] + [row.get("title") or ""] + list(row.get("titles") or [])):
+            if self._was_read([title] + [t for t in titles if t]):
                 return f"읽은 기사({row.get('date') or '지난 호'})"
-            return ""          # 지난 날 나왔지만 아이가 안 읽은 기사 — 다시 쓴다
+            # 링크가 같은 줄(또는 지난 보관본에 링크가 없어 모르는 줄)만 '같은 기사'로 되짚어 실을 수 있다.
+            # 링크가 다른데 제목만 비슷하면 다른 매체·다른 기사이므로 아래 '같은 사건' 검사로 넘긴다.
+            if same_link or not row_link:
+                again.add(index)
+        # 링크·제목은 달라도 같은 사건(같은 기관·인물·금액)이면 싣지 않는다 — 같은 지면이 아니라 지난 지면과도(r24).
+        text = f"{title} {str(description or '')[:240]}".strip() if description else (title or "")
+        why = same_event_reason(text, self._event_rows(), skip_ids=again)
+        if why:
+            return why
         return ""
 
 
@@ -2118,7 +2228,7 @@ def collect(edited_links=None, prefer_fresh=False, prev=None, need_knowledge=Fal
                 continue
             # 지난 지면에 실린 기사(또는 아이가 읽은 기사)는 다시 뽑지 않는다.
             if recent is not None:
-                why = recent.reason(title, link)
+                why = recent.reason(title, link, description)
                 if why:
                     repeated += 1
                     repeated_note = why
@@ -2340,10 +2450,44 @@ def _sanitize_short(short):
     short["title"] = fix_short_text(short.get("title", "")) or short.get("title", "")
     lines = [fix_short_text(line) for line in lines]
     lines = [line for line in lines if line]
+    # 예전 판에 남은 도입 질문('안드로메다 은하를 둘러싼 구름은 무엇입니까?')은 다른 줄이 있으면 뺀다(r24).
+    if len(lines) > 1:
+        kept = [line for line in lines
+                if not (line.rstrip().endswith("?") and len(line) <= 40)]
+        lines = kept or lines
     if not lines:
         return None
     short["lines"] = lines
     return short
+
+
+def refresh_old_short(short, use_gemini=True):
+    """7일 밖 지난 지면의 사진을 다시 쓸 때 문구는 예전 판을 옮기지 않고 새로 쓴다(r24).
+
+    사진은 지난 지면에서 안 쓴 것을 '사진만' 빌려 오고, 두 줄은 오늘 Gemini 에게 다시 부탁한다.
+    Gemini 가 없으면(키 없음·과부하) 다듬기만 한 예전 글을 쓴다 — 그런 날의 부득이한 폴백이다.
+    """
+    clean = _sanitize_short(short)
+    if clean is None:
+        return None
+    if not use_gemini:
+        return clean
+    item = {"title": clean.get("title", ""),
+            "description": " ".join(clean.get("lines") or []),
+            "source": clean.get("source", ""),
+            "link": clean.get("link", ""),
+            "english": False}
+    edited = gemini_short(item)
+    if not edited:
+        return clean
+    title = fix_short_text(edited.get("title", ""))[:70]
+    lines = [fix_short_text(line)[:180] for line in edited.get("lines") or []]
+    lines = [line for line in lines if line]
+    if title:
+        clean["title"] = title
+    if lines:
+        clean["lines"] = lines[:2]
+    return clean
 
 
 def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
@@ -2361,6 +2505,13 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
       · 최근 7일 지면(어제 지면 포함) 사진은 어느 경로에서도 다시 쓰지 않는다(r22).
         채울 사진이 없으면 3건을 억지로 채우지 않고 그만큼만 싣는다.
 
+    재사용 줄이기(r24) — 12-09 s2「딥 안드로메다」가 8일 뒤 12-17 s3 으로 같은 사진·같은 문구로
+    다시 나왔다. 7일 창만 보던 검사로는 8일 된 지면을 그대로 지나쳤기 때문이다. 그래서
+      · 최근 7일 지면 사진은 어느 경로에서도 다시 쓰지 않고(링크·제목·사진 주소),
+      · 7~30일 지면에 쓴 소스(링크) · 사진(주소) · 제목은 후보에서 빼며,
+      · 그래도 모자라 지난 사진을 빌려 올 때는 10일 넘게 지난 사진만 '사진만' 빌리고
+        두 줄은 오늘 새로 쓴다(refresh_old_short). Gemini 가 없으면 다듬기만 한 글을 쓴다.
+
     어린이동아 사진 단신(r19) — NASA 사진이 하루 한 장뿐이라 3건을 채우기 어려워
     2026-12-14 사용자 승인("열어둬")으로 어린이동아 '사진' 지면도 후보로 쓴다. 단
       · 사진이 실제로 있는 것만(사진이 없으면 단신으로 싣지 않는다),
@@ -2369,12 +2520,15 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
     """
     by_link = {normalize_link(s.get("link", "")): s for s in (existing_shorts or []) if s.get("link")}
     reader = photo_detail or donga_photo_detail
-    out, skipped = [], []
+    out, skipped, repeated, twice = [], [], [], []
     main_rows = [(a.get("title") or "", a.get("link") or "") for a in (main_articles or [])
                  if isinstance(a, dict)]
 
-    def fresh(candidate):
-        """최근 지면에 실린 사진·단신이면 건너뛴다(같은 지면 안 중복도 막는다)."""
+    def fresh(candidate, allow_reuse=False):
+        """최근 지면에 실린 사진·단신이면 건너뛴다(같은 지면 안 중복도 막는다).
+
+        allow_reuse 는 사진이 모자라 '지난 지면 사진을 사진만 빌려 오는' 폴백에서만 참이다(r24).
+        """
         link = normalize_link(candidate.get("link") or "")
         if link and any(normalize_link(s.get("link") or "") == link for s in out):
             return False
@@ -2382,6 +2536,11 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
         if date:
             skipped.append(f"{str(candidate.get('title') or '')[:20]}({date})")
             return False
+        if not allow_reuse:
+            date = short_reuse_reason(candidate, recent_shorts)
+            if date:
+                repeated.append(f"{str(candidate.get('title') or '')[:20]}({date})")
+                return False
         return True
 
     def clashes_main(candidate):
@@ -2517,18 +2676,24 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
     # 그래도 모자라면 최근 7일 밖(더 오래전) 지면의 사진으로 채운다(r22).
     #   최근 7일에 실린 사진·단신(특히 어제 지면)은 폴백에서도 절대 다시 쓰지 않는다.
     #   지난 지면의 사진이 없으면 3건을 억지로 채우지 않고 그만큼만 싣는다 — 어제 사진을 또 싣는 것보다 낫다.
+    #   r24 — 사진만 빌려 오고, 두 줄은 예전 판을 그대로 옮기지 않고 새로 쓴다(refresh_old_short).
     if len(out) < 3:
         have = {normalize_link(s.get("link", "")) for s in out}
-        for date, short in (older_shorts or []):
+        # 가장 오래전 사진부터 본다 — 10~30일 지난 사진 중에서도 아이가 가장 잊었을 것을 쓴다(r24).
+        for date, short in sorted(older_shorts or [], key=lambda row: str(row[0])):
             if len(out) >= 3:
                 break
             key = normalize_link((short or {}).get("link") or "")
             if key and key in have:
                 continue
-            clean = _sanitize_short(short)
-            if clean is None or not fresh(clean) or clashes_main(clean):
+            clean = refresh_old_short(short, use_gemini=use_gemini)
+            if clean is None or not fresh(clean, allow_reuse=True) or clashes_main(clean):
                 continue
-            print(f"  · 사진·단신이 모자라 {date} 지면 사진을 다시 실었습니다(최근 {SHORT_REPEAT_DAYS}일 밖): "
+            if short_used_twice(clean, recent_shorts):
+                twice.append(f"{str(clean.get('title') or '')[:20]}({date})")
+                continue
+            print(f"  · 사진·단신이 모자라 {date} 지면 사진을 다시 실었습니다({SHORT_FALLBACK_MIN_DAYS}일 밖 · "
+                  f"문구는 {'새로 씀' if use_gemini else '오늘 규칙으로 다듬음'}): "
                   f"{str(clean.get('title') or '')[:24]}", file=sys.stderr)
             out.append(clean)
             have.add(key)
@@ -2545,6 +2710,12 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
         out = kept
     if skipped:
         print(f"  · 사진·단신 중복 제외 {len(skipped)}건: {', '.join(skipped[:4])}", file=sys.stderr)
+    if repeated:
+        print(f"  · {SHORT_AVOID_DAYS}일 안에 쓴 사진·단신이라 다시 쓰지 않은 후보 {len(repeated)}건: "
+              f"{', '.join(repeated[:4])}", file=sys.stderr)
+    if twice:
+        print(f"  · 이미 두 번 넘게 쓴 사진이라 폴백에서도 빼낸 후보 {len(twice)}건: "
+              f"{', '.join(twice[:4])}", file=sys.stderr)
     for i, short in enumerate(out, start=1):
         short["id"] = f"s{i}"
     return out
@@ -2619,9 +2790,8 @@ def _same_entity(left, right):
     return difflib.SequenceMatcher(None, left, right).ratio() >= ISSUE_ENTITY_MATCH
 
 
-def shared_topic_tokens(left_text, right_text):
-    """두 글에 함께 나오는 핵심 낱말 — 이름·기관은 표기가 달라도 하나로 센다."""
-    left, right = topic_tokens(left_text), topic_tokens(right_text)
+def shared_topic_sets(left, right):
+    """두 핵심 낱말 묶음에 함께 들어 있는 낱말 — 이름·기관은 표기가 달라도 하나로 센다."""
     shared = left & right
     for token in left - right:
         if len(token) < ISSUE_ENTITY_MIN_CHARS:
@@ -2631,6 +2801,11 @@ def shared_topic_tokens(left_text, right_text):
                 shared.add(token)
                 break
     return shared
+
+
+def shared_topic_tokens(left_text, right_text):
+    """두 글에 함께 나오는 핵심 낱말 — 이름·기관은 표기가 달라도 하나로 센다."""
+    return shared_topic_sets(topic_tokens(left_text), topic_tokens(right_text))
 
 
 def topic_overlap(left_text, right_text):
@@ -2669,6 +2844,94 @@ def article_topic_text(article):
     if not isinstance(article, dict):
         return ""
     return " ".join([str(article.get("title") or ""), str(article.get("deck") or "")])
+
+
+# ---------------------------------------------------------------------------
+# 🔁 같은 사건은 링크가 달라도 한 번만 (r24)
+#   12-15 a6「고교 마라톤 꿈나무 15명에게 장학금을 주었어요」와
+#   12-17 a7「달리기 꿈나무 15명에게 장학금을 주었어요」는 같은 재단의 같은 행사였다.
+#   링크·제목이 달라 기존 검사(링크 일치·same_title)를 그대로 지나갔다.
+#   · 지난 지면(최근 7일 보관본 + 14일 발행 기록)의 발행 제목·원문 제목과 핵심 낱말을 견준다.
+#   · 낱말이 둘 이상 겹치고, 그중에 이름·기관(4자 이상)이나 수·금액(15명·3억 원…)이 있어야 '같은 사건'으로 본다.
+#     (안세영 선수의 서로 다른 두 경기, 김민선·이상호처럼 사람만 겹치는 기사는 다른 뉴스다)
+# ---------------------------------------------------------------------------
+SAME_EVENT_RATIO = 0.45        # 수·금액(15명·3억 원)까지 겹칠 때의 기준
+SAME_EVENT_ENTITY_RATIO = 0.65 # 수는 없고 이름·기관만 겹칠 때의 기준 — 제목이 거의 같아야 한다
+SAME_EVENT_MIN_SHARED = 2      # 겹친 낱말이 최소 이만큼은 되어야 한다
+SAME_EVENT_NUMBER_RE = re.compile(
+    r"^\d+(?:[.,]\d+)?(?:억|만|천|백|십)?"
+    r"(?:명|원|개|곳|년|월|일|시간|분|초|km|m|cm|t|%|위|회|차|대|마리|권|국|가지|배|점|세|살|층)?$")
+SAME_EVENT_YEAR_RE = re.compile(r"^(?:19|20)\d\d(?:년)?$")     # '2026'·'2026년' 같은 연도
+SAME_EVENT_WEAK_NUMBER_RE = re.compile(r"^(?:\d{1,2}(?:월|일|시|분)|\d+년)$")   # 날짜는 근거로 보지 않는다
+SAME_EVENT_DIGIT_RE = re.compile(r"^\d")
+
+
+def _amount_topic_token(token):
+    """수·금액으로 볼 낱말인지 — 15명·3억원·42.195km. 연도·날짜는 근거로 보지 않는다."""
+    if len(token) < 2 or SAME_EVENT_YEAR_RE.match(token) or SAME_EVENT_WEAK_NUMBER_RE.match(token):
+        return False
+    return bool(SAME_EVENT_NUMBER_RE.match(token))
+
+
+def _entity_topic_token(token):
+    """이름·기관으로 볼 낱말인지 — 4자 이상이고 수·연도가 아닌 말(앤스로픽·동아마라톤꿈나무재단)."""
+    if SAME_EVENT_DIGIT_RE.match(token):
+        return False
+    return len(token) >= ISSUE_ENTITY_MIN_CHARS
+
+
+def _strong_topic_token(token):
+    """낱말 하나만으로 '같은 사건'이라고 볼 만한 근거인지 — 이름·기관 또는 수·금액."""
+    return _amount_topic_token(token) or _entity_topic_token(token)
+
+
+def same_event_rows(recent):
+    """[(행 번호, 날짜, 기사 줄)] → [(행 번호, 날짜, 글, 핵심 낱말)] — 같은 사건 검사용 표(r24)."""
+    rows = []
+    for index, date, row in recent or []:
+        if not isinstance(row, dict):
+            continue
+        seen = set()
+        for text in [row.get("title") or ""] + list(row.get("titles") or []):
+            text = str(text or "").strip()
+            if not text or text in seen:
+                continue
+            seen.add(text)
+            rows.append((index, date, text, topic_tokens(text)))
+    return rows
+
+
+def same_event_reason(text, rows, skip_ids=None):
+    """지난 지면에 다른 매체 기사로 실린 '같은 사건'인지 — 같으면 까닭, 아니면 빈 글자.
+
+    rows 는 same_event_rows() 가 만든 표, skip_ids 는 보지 않을 행 번호(같은 링크·제목이라
+    이미 처리한 줄 — 아이가 안 읽은 지난 기사는 다시 실을 수 있으므로 여기서 또 막지 않는다).
+    """
+    tokens = topic_tokens(text)
+    if not tokens or not rows:
+        return ""
+    skip = skip_ids or set()
+    best = (0.0, set(), "", "")
+    for index, date, other_text, other in rows:
+        if index in skip or not other:
+            continue
+        shared = shared_topic_sets(tokens, other)
+        if len(shared) < SAME_EVENT_MIN_SHARED:
+            continue
+        ratio = len(shared) / min(len(tokens), len(other))
+        if any(_amount_topic_token(token) for token in shared):
+            bar = SAME_EVENT_RATIO
+        elif any(_entity_topic_token(token) for token in shared):
+            bar = SAME_EVENT_ENTITY_RATIO
+        else:
+            continue
+        if ratio < bar or ratio <= best[0]:
+            continue
+        best = (ratio, shared, other_text, date)
+    if not best[1]:
+        return ""
+    words = "·".join(sorted(best[1])[:3])
+    return f"같은 사건({best[3] or '지난 호'}) — {words} 겹침" + (f" · {best[2][:18]}" if best[2] else "")
 
 
 def candidate_topic_text(item):
@@ -3820,6 +4083,9 @@ def main():
     recent_shorts = load_recent_shorts(args.out)
     if recent_shorts["titles"]:
         print(f"최근 {SHORT_REPEAT_DAYS}일 사진·단신 {len(recent_shorts['titles'])}건을 중복 검사에 씁니다")
+    if recent_shorts.get("old_titles") or recent_shorts.get("old_links"):
+        print(f"최근 {SHORT_AVOID_DAYS}일 안에 쓴 사진·단신 {len(recent_shorts.get('old_titles') or [])}건은 "
+              f"같은 사진·소스로 다시 쓰지 않습니다")
     older_shorts = load_older_shorts(args.out)
     if older_shorts:
         print(f"최근 {SHORT_REPEAT_DAYS}일 밖 지난 사진·단신 {len(older_shorts)}건을 대체 후보로 둡니다")
