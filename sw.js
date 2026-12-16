@@ -15,8 +15,9 @@
         manifest 회전 고정 해제 (index.html·manifest.webmanifest 캐시 갱신)
   r17 — 퀴즈 문제 문장이 q 가 아닌 d 키로 와도 화면·인쇄에 그대로 나오게 방어(`q.q || q.d || ''`) (index.html 캐시 갱신)
   r22 — 350호 s3 사진·단신 교체(인도양 폭풍 → 케냐 마가디 호수). 화면 캐시만 갱신 — 지면(data/feed.json)은 네트워크 우선
+  r23 — 사진 주소에 referrerpolicy="no-referrer" — News for Kids 처럼 다른 사이트에서 온 사진을 Referer 로 막아(403) 1면 사진이 깨지던 것 (index.html 캐시 갱신)
 */
-const VERSION = 'kidsnews-v1.3.0-r22';
+const VERSION = 'kidsnews-v1.3.0-r23';
 const CORE = [
   './',
   'index.html',

@@ -1494,7 +1494,7 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
 <div class="veil" id="shortVeil">
   <div class="shortsheet" role="dialog" aria-modal="true" aria-labelledby="s-title">
     <div class="bar"><span class="kicker" style="font-size:10.5px;letter-spacing:.16em;color:var(--muted)">한눈에 보는 사진·짧은 뉴스</span><button class="x" id="shortClose" type="button" aria-label="닫기">✕</button></div>
-    <img id="s-img" alt="">
+    <img id="s-img" alt="" referrerpolicy="no-referrer">
     <div class="sbody">
       <span class="snlabel" id="s-kind">사진</span>
       <h2 id="s-title"></h2>
@@ -1964,7 +1964,7 @@ function minutesOf(a){
 function leadHTML(a){
   const words = (a.words || []).slice(0,3).map(w => `<span class="lw">${esc(w.w)}</span>`).join('');
   const photo = a.image
-    ? `<figure data-open="${esc(a.id)}"><img class="photo" src="${esc(a.image)}" alt="${esc(a.imageCredit || a.title)}"><figcaption>${esc(a.imageCredit || '')}</figcaption></figure>`
+    ? `<figure data-open="${esc(a.id)}"><img class="photo" referrerpolicy="no-referrer" src="${esc(a.image)}" alt="${esc(a.imageCredit || a.title)}"><figcaption>${esc(a.imageCredit || '')}</figcaption></figure>`
     : `<figure data-open="${esc(a.id)}"><div class="photo" style="display:flex;align-items:center;justify-content:center;font-size:34px">🗞️</div><figcaption>활자로 읽는 1면 기사</figcaption></figure>`;
   const n = (a.body||[]).join('').length;
   /* 지난 호에서는 '오늘의 미션' 띠를 쓰지 않는다 — 그날의 머리기사로만 보여 준다 */
@@ -2011,7 +2011,7 @@ function cardHTML(a, idx, total){
 function shortHTML(s){
   const kind = s.kind || '사진';
   const thumb = s.img
-    ? `<img class="thumb" src="${esc(s.img)}" alt="${esc(s.imageCredit || s.title)}">`
+    ? `<img class="thumb" referrerpolicy="no-referrer" src="${esc(s.img)}" alt="${esc(s.imageCredit || s.title)}">`
     : `<span class="thumb" style="display:grid;place-items:center;font-size:22px">📰</span>`;
   const line = (s.lines || [])[0] || '';
   return `<button class="sncard" type="button" data-short="${esc(s.id)}">
@@ -4373,7 +4373,7 @@ function renderBest(){
     const on = (sel === i);
     const picked = REACTS.filter(x => x.t === react)[0];
     const photo = b.img
-      ? `<div class="bphoto"><img src="${esc(b.img)}" alt=""><span class="bcred">${esc(b.imageCredit || ('사진 · ' + b.source))}</span>`
+      ? `<div class="bphoto"><img src="${esc(b.img)}" referrerpolicy="no-referrer" alt=""><span class="bcred">${esc(b.imageCredit || ('사진 · ' + b.source))}</span>`
       : `<div class="bphoto typo f-${esc(b.field || 'sci')}"><span class="fe">${fieldEmoji(b.field)}</span><span class="kw">${esc(b.kw || '')}</span><span class="kt">이 기사의 낱말</span><span class="bcred">사진 없이 활자로 실은 기사</span>`;
     h += `<article class="bcard${on ? ' sel' : ''}" data-b="${i}" tabindex="0">` + photo +
          `<span class="brib">👑 이번 주 1등</span>` +
