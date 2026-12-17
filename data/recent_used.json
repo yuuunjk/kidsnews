@@ -1,7 +1,39 @@
 {
  "version": 1,
- "updatedAt": "2026-12-17T04:02:13+09:00",
+ "updatedAt": "2026-12-18T00:58:09+09:00",
  "days": [
+  {
+   "date": "2026-12-18",
+   "articles": [
+    {
+     "title": "먼 우주 커다란 행성에서 지구처럼 환한 빛이 날 수 있어요",
+     "link": "https://www.snexplores.org/article/radio-waves-exoplanet-aurora-glow",
+     "source": "Science News Explores",
+     "titles": [
+      "먼 우주 커다란 행성에서 지구처럼 환한 빛이 날 수 있어요",
+      "A planet beyond our solar system may glow like Earth’s northern lights"
+     ]
+    },
+    {
+     "title": "야구선수 최초로 '대한민국 스포츠영웅'이 된 최동원",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170585",
+     "source": "어린이동아",
+     "titles": [
+      "야구선수 최초로 '대한민국 스포츠영웅'이 된 최동원",
+      "‘무쇠팔’ 최동원, 야구선수 최초 대한민국 스포츠영웅에"
+     ]
+    },
+    {
+     "title": "풍선 609개 달고 둥실! 영화 '업' 속 집이 8시간 날았어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170556",
+     "source": "어린이동아",
+     "titles": [
+      "풍선 609개 달고 둥실! 영화 '업' 속 집이 8시간 날았어요",
+      "영화 ‘업’이 현실로? 풍선 609개 매단 집, 8시간 날았다!"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-17",
    "articles": [
