@@ -11,8 +11,8 @@
   · 기업 홍보성 기사는 후보에서 뺀다 — 제품·컬렉션 출시, 브랜드 협업 테마공간·전시,
     단순 성금·기부, 할인·경품 판촉. (박물관·과학관·국립기관의 전시처럼 아이가 배울 것이
     있는 기사는 남긴다.)
-  · 분야 균형 (과학·우주 2 · 세상·문화 2 · 스포츠 2 · 생활·경제와 생각거리 합쳐 1, 하루 최대 7건 —
-    어느 분야도 3편으로 쏠리지 않게)
+  · 지면 구성 (2026-12-18 사용자 확정) — 1면 미션 기사 1편 + 아래 기사 2편 = 하루 3편,
+    사진·단신 2건. 세 편이 같은 분야로 몰리지 않게 한 분야에 한 편씩 고른다.
   · 최근 96시간 안의 기사만
 으로 골라 data/feed.json 을 만든다.
 같은 지면을 data/archive/{YYYY-MM-DD}.json 에도 남기고, data/archive/index.json 에
@@ -356,20 +356,21 @@ def guess_field(title: str, description: str = "") -> str:
     return "world"
 
 
-# 하루 7편을 네 분야가 고르게 나눠 갖는다 (2026-12-09 사용자 확정):
-#   과학·우주 2 · 세상·문화 2 · 스포츠 2 · (생활·경제 + 생각거리) 1
-# eco·think 는 한 칸을 함께 쓰고, 그 칸이 비면 둘을 합쳐 2편까지 늘려 7편을 채운다.
-# 어느 분야도 3편으로 쏠리지 않게 2편 상한을 지킨다.
-FIELD_CAP = {"sci": 2, "world": 2, "sport": 2, "eco": 1, "think": 1}
-FIELD_CAP_RELAXED = {"sci": 2, "world": 2, "sport": 2, "eco": 2, "think": 2}
-# 함께 쓰는 칸 — ((분야 묶음), 그 묶음이 가질 수 있는 편수)
-FIELD_SHARED_CAP = ((("eco", "think"), 1),)
-FIELD_SHARED_CAP_RELAXED = ((("eco", "think"), 2),)
-# 장문 기사가 정말 모자란 날에만 쓰는 마지막 상한(이때는 분야가 겹쳐도 7편을 채운다)
-FIELD_CAP_LAST = {f: 7 for f in FIELD_CAP}   # 7 = 하루 최대 편수(사실상 상한 없음)
+# 지면 구성 (2026-12-18 사용자 확정): 1면 미션 기사 1편 + 아래 기사 2편 = 하루 3편.
+#   · 세 편이 같은 분야로 몰리지 않게 먼저 한 분야에 한 편씩 고른다
+#     (1면은 sci·eco·world·think 를 돌아가며, 스포츠는 아래 기사로만 들어간다).
+#   · 정말 모자란 날에만 한 분야 2편까지 열고, 그래도 안 되면 상한을 푼다.
+FIELD_CAP = {"sci": 1, "world": 1, "sport": 1, "eco": 1, "think": 1}
+FIELD_CAP_RELAXED = {f: 2 for f in FIELD_CAP}
+# 함께 쓰는 칸 — 지금은 없다(분야마다 따로 센다). 예전 규칙과 같은 자리를 비워 둔다.
+FIELD_SHARED_CAP = ()
+FIELD_SHARED_CAP_RELAXED = ()
+MAX_TOTAL = 3                 # 1면 1편 + 아래 기사 2편
+# 장문 기사가 정말 모자란 날에만 쓰는 마지막 상한(이때는 분야가 겹쳐도 3편을 채운다)
+FIELD_CAP_LAST = {f: MAX_TOTAL for f in FIELD_CAP}
 # 이번 주에 지식·원리형 기사가 아직 없을 때 과학·기술·상식 후보에 더하는 점수
 KNOWLEDGE_PICK_BONUS = 45
-MAX_TOTAL = 7
+MAX_SHORTS = 2                # 사진·단신 2건(2026-12-18 사용자 확정)
 WINDOW_HOURS = 96
 SHORT_WINDOW_HOURS = 10 * 24  # 사진·단신(APOD)은 하루 한 장뿐이라 96시간 창을 넘겨도 후보로 남긴다(r18)
                               # r24 — 지난 지면에 안 쓴 '새' 단신 소스를 찾는 창을 7일에서 10일로 넓혔다
@@ -377,7 +378,8 @@ SHORT_REPEAT_DAYS = 7         # 최근 7일 지면(archive 7개)에 실린 사�
 SHORT_AVOID_DAYS = 30         # 7일이 지난 사진·단신도 30일 안에는 같은 사진·같은 소스로 다시 쓰지 않는다(r24)
 SHORT_ARCHIVE_DAYS = 30       # 최근 7일 밖에서 다시 쓸 수 있는 지난 사진을 찾는 범위(r22)
 SHORT_FALLBACK_MIN_DAYS = 10  # 폴백 사진도 이만큼은 지난 것만 — 8일 만에 돌아온 '딥 안드로메다'를 막는다(r24)
-SHORT_SOURCE_MAX = 2          # 사진·단신 3건을 한 매체 사진이 다 차지하지 않게 매체당 2건까지(r19)
+SHORT_SOURCE_MAX = 1          # 사진·단신 2건이 한 매체 사진으로만 채워지지 않게 매체당 1건까지
+                              # (그 매체 사진뿐인 날은 아래에서 상한을 풀고 채운다 — r19 규칙을 2건에 맞춤)
 # 필독·1면에 싣는 기사는 장문(4문단)이어야 한다 — 단신·영상 소개·짧은 요약은 제외.
 MIN_DESCRIPTION = 80   # 후보 단계: 이보다 짧은 피드 요약은 필독 후보로 쓰지 않는다
 MIN_BODY_PARAS = 4     # 결과물 단계: 본문이 4문단 미만이면 1면·필독에서 배제
@@ -2499,11 +2501,11 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
     새로 쓰고(gemini_short), 키가 없거나 번역문뿐이면 fix_short_text 로 표기·말투를 다듬는다.
 
     중복(r18) — 348호 s2·s3 가 347호 s1·s2 와 똑같았다. NASA 사진은 하루 한 장이라
-    풀 앞 3건만 보면 거의 매일 같은 사진이 남는다. 그래서
+    풀 앞쪽 2건만 보면 거의 매일 같은 사진이 남는다. 그래서
       · 풀 전체를 최신순으로 훑되, 최근 7일 지면에 실린 사진은 건너뛰고
-      · 그래도 3건이 안 차면 오늘 지면의 다른 단신 → 최근 7일 밖(더 오래전) 지면 사진 순으로 채우며
+      · 그래도 MAX_SHORTS(2건)가 안 차면 오늘 지면의 다른 단신 → 최근 7일 밖(더 오래전) 지면 사진 순으로 채우며
       · 최근 7일 지면(어제 지면 포함) 사진은 어느 경로에서도 다시 쓰지 않는다(r22).
-        채울 사진이 없으면 3건을 억지로 채우지 않고 그만큼만 싣는다.
+        채울 사진이 없으면 2건을 억지로 채우지 않고 그만큼만 싣는다.
 
     재사용 줄이기(r24) — 12-09 s2「딥 안드로메다」가 8일 뒤 12-17 s3 으로 같은 사진·같은 문구로
     다시 나왔다. 7일 창만 보던 검사로는 8일 된 지면을 그대로 지나쳤기 때문이다. 그래서
@@ -2512,11 +2514,11 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
       · 그래도 모자라 지난 사진을 빌려 올 때는 10일 넘게 지난 사진만 '사진만' 빌리고
         두 줄은 오늘 새로 쓴다(refresh_old_short). Gemini 가 없으면 다듬기만 한 글을 쓴다.
 
-    어린이동아 사진 단신(r19) — NASA 사진이 하루 한 장뿐이라 3건을 채우기 어려워
+    어린이동아 사진 단신(r19) — NASA 사진이 하루 한 장뿐이라 단신을 채우기 어려워
     2026-12-14 사용자 승인("열어둬")으로 어린이동아 '사진' 지면도 후보로 쓴다. 단
       · 사진이 실제로 있는 것만(사진이 없으면 단신으로 싣지 않는다),
       · 오늘 필독 기사와 같은 사진·내용이면 빼고(main_articles),
-      · 같은 매체 사진이 3건을 다 차지하지 않게 매체당 2건까지만 먼저 고른다.
+      · 한 매체 사진이 두 건을 다 차지하지 않게 매체당 1건까지만 먼저 고른다(2026-12-18).
     """
     by_link = {normalize_link(s.get("link", "")): s for s in (existing_shorts or []) if s.get("link")}
     reader = photo_detail or donga_photo_detail
@@ -2555,7 +2557,7 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
         return False
 
     def source_left(item):
-        """이 후보를 실어도 매체 상한에 걸리지 않는지(같은 매체 사진이 3건을 다 차지하지 않게)."""
+        """이 후보를 실어도 매체 상한에 걸리지 않는지(한 매체 사진이 단신을 다 차지하지 않게)."""
         if not source_cap:
             return True
         source = ((by_link.get(normalize_link(item.get("link") or "")) or {}).get("source")
@@ -2640,10 +2642,10 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
         }
         return short
 
-    # 3건에서 자르지 않고 풀 전체를 본다 — 같은 매체 사진이 3건을 다 차지하지 않게 먼저 2건까지만.
+    # MAX_SHORTS에서 자르지 않고 풀 전체를 본다 — 한 매체 사진이 단신을 다 차지하지 않게 먼저 1건씩.
     blocked = []
     for item in pool:
-        if len(out) >= 3:
+        if len(out) >= MAX_SHORTS:
             break
         if not source_left(item):
             blocked.append(item)
@@ -2651,19 +2653,19 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
         short = make_short(item)
         if short is not None and fresh(short) and not clashes_main(short):
             out.append(short)
-    # 사진이 한 매체에만 몰려 3건을 못 채운 날 — 상한을 풀고 남은 후보로 채운다.
+    # 사진이 한 매체에만 몰려 단신이 모자란 날 — 상한을 풀고 남은 후보로 채운다.
     for item in blocked:
-        if len(out) >= 3:
+        if len(out) >= MAX_SHORTS:
             break
         short = make_short(item)
         if short is not None and fresh(short) and not clashes_main(short):
             out.append(short)
 
-    # 3건이 안 차면 오늘 지면의 다른 단신으로 채운다(어제·그제 사진은 건너뛴다).
-    if len(out) < 3 and existing_shorts:
+    # 단신이 안 차면 오늘 지면의 다른 단신으로 채운다(어제·그제 사진은 건너뛴다).
+    if len(out) < MAX_SHORTS and existing_shorts:
         have = {normalize_link(s.get("link", "")) for s in out}
         for short in existing_shorts:
-            if len(out) >= 3:
+            if len(out) >= MAX_SHORTS:
                 break
             key = normalize_link(short.get("link", ""))
             if key in have:
@@ -2675,13 +2677,13 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
             have.add(key)
     # 그래도 모자라면 최근 7일 밖(더 오래전) 지면의 사진으로 채운다(r22).
     #   최근 7일에 실린 사진·단신(특히 어제 지면)은 폴백에서도 절대 다시 쓰지 않는다.
-    #   지난 지면의 사진이 없으면 3건을 억지로 채우지 않고 그만큼만 싣는다 — 어제 사진을 또 싣는 것보다 낫다.
+    #   지난 지면의 사진이 없으면 2건을 억지로 채우지 않고 그만큼만 싣는다 — 어제 사진을 또 싣는 것보다 낫다.
     #   r24 — 사진만 빌려 오고, 두 줄은 예전 판을 그대로 옮기지 않고 새로 쓴다(refresh_old_short).
-    if len(out) < 3:
+    if len(out) < MAX_SHORTS:
         have = {normalize_link(s.get("link", "")) for s in out}
         # 가장 오래전 사진부터 본다 — 10~30일 지난 사진 중에서도 아이가 가장 잊었을 것을 쓴다(r24).
         for date, short in sorted(older_shorts or [], key=lambda row: str(row[0])):
-            if len(out) >= 3:
+            if len(out) >= MAX_SHORTS:
                 break
             key = normalize_link((short or {}).get("link") or "")
             if key and key in have:
@@ -2727,7 +2729,7 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
 #   '인공지능이 인류를 멸종시킬 확률은 낮다'고 반박한, 같은 날 두 매체의 기사였다.
 #   분야 상한만 보던 build_feed 는 둘을 모두 실었고, 낱말 풀이 '통제'도 두 기사에 똑같이 들어갔다.
 #   · 후보 단계에서 이미 실은 기사와 제목·요약의 핵심 낱말이 겹치면 그 후보를 건너뛴다.
-#     (건너뛴 자리는 다음 후보로 채우므로 7편은 그대로 찬다)
+#     (건너뛴 자리는 다음 후보로 채우므로 3편은 그대로 찬다)
 #   · 이름·기관은 한두 글자 표기가 달라도 같은 곳으로 본다 — 앤트로픽/앤스로픽.
 #   · 낱말 풀이는 지면 전체에서 낱말도, 뜻도 겹치지 않게 한다.
 # ---------------------------------------------------------------------------
@@ -3106,9 +3108,9 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
                older_shorts=None):
     """장문 조건을 통과한 기사만 모으고, 그중에서 1면 미션 기사를 고른다.
 
-    편집이 모자라 탈락한 후보는 다음 후보로 계속 매꿔 최대 7편을 노린다.
-    분야는 과학·우주 2 · 세상·문화 2 · 스포츠 2 · (생활·경제 + 생각거리) 1 로 먼저 고르고,
-    7편이 안 차면 생활·경제·생각거리 칸만 하나 더 연다. 그래도 모자란 날에만 분야 상한을 풀어
+    편집이 모자라 탈락한 후보는 다음 후보로 계속 매꿔 최대 3편(1면 1 + 아래 2)을 노린다.
+    세 편이 같은 분야로 몰리지 않게 먼저 한 분야에 한 편씩 고르고(MAX_TOTAL),
+    그래도 모자란 날에만 한 분야 2편까지 열고, 마지막에는 분야 상한을 풀어
     후보 순서대로 채운다(그때는 stderr 로 알린다).
     (어른 주제는 collect() 에서 이미 빠졌으므로 이 폴백도 안전하다.)
     must_knowledge 가 True 면 지식·원리형 후보를 맨 앞에 두어, 주 1회 지식형 기사를 보장한다.
@@ -3120,14 +3122,14 @@ def build_feed(candidates, existing, use_gemini, shorts_pool=None, existing_shor
             candidates = knowledge + [c for c in candidates if not c.get("knowledge")]
     articles, counts, tried = [], {f: 0 for f in FIELD_CAP}, set()
     picked = []          # 이미 실은 기사 글 — 같은 사안(같은 회사·인물) 후보를 거르는 기준(r20)
-    # 1) 네 분야 고르게 — 과학·우주 2 · 세상·문화 2 · 스포츠 2 · (생활·경제 + 생각거리) 1
+    # 1) 세 편이 같은 분야로 몰리지 않게 한 분야에 한 편씩 — 과학·우주·세상·문화·스포츠·생활·경제·생각거리
     _take_articles(articles, counts, tried, candidates, existing, use_gemini,
                    FIELD_CAP, FIELD_SHARED_CAP, picked=picked)
-    # 2) 7편이 모자라면 생활·경제와 생각거리 칸만 하나 더 연다(다른 분야는 2편 그대로)
+    # 2) 3편이 모자라면 한 분야 2편까지 열어 본다
     if len(articles) < MAX_TOTAL:
         _take_articles(articles, counts, tried, candidates, existing, use_gemini,
                        FIELD_CAP_RELAXED, FIELD_SHARED_CAP_RELAXED, picked=picked)
-    # 3) 그래도 모자란 날(정말 장문 기사가 없는 날)에만 분야 상한을 풀어 7편을 채운다
+    # 3) 그래도 모자란 날(정말 장문 기사가 없는 날)에만 분야 상한을 풀어 3편을 채운다
     if len(articles) < MAX_TOTAL:
         print("  ! 장문 기사가 모자라 분야 상한을 풀고 남은 후보로 채웁니다.", file=sys.stderr)
         _take_articles(articles, counts, tried, candidates, existing, use_gemini, FIELD_CAP_LAST,

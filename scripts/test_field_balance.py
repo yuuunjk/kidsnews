@@ -4,9 +4,11 @@
 
   python3 scripts/test_field_balance.py
 
-사용자 요구(2026-12-09):
- · 하루 7편을 네 분야가 고르게 — 과학·우주 2 · 세상·문화 2 · 스포츠 2 · (생활·경제 + 생각거리) 1.
-   생활·경제와 생각거리는 한 칸을 함께 쓰고, 그 칸이 비면 둘을 합쳐 2편까지. 어느 분야도 3편으로 쏠리지 않게.
+사용자 요구(2026-12-09 → 2026-12-18 개편):
+ · 지면은 1면 미션 기사 1편 + 아래 기사 2편 = 하루 3편(사진·단신 2건).
+   세 편이 같은 분야로 몰리지 않게 먼저 한 분야에 한 편씩 고르고,
+   모자란 날에만 한 분야 2편, 그래도 안 되면 상한을 푼다.
+   (1면은 sci·eco·world·think 순환, 스포츠는 아래 기사로만.)
  · "우정 이야기" 같은 기사가 요약의 '뇌과학' 한 마디로 과학·우주가 되지 않게.
  · Gemini 응답의 field 가 피드가 정한 분야를 덮어쓰지 못하게.
  · 정식 기사도 원문 대표 사진(og:image)을 싣는다(로고·자리표시 그림은 빼고).
@@ -57,7 +59,7 @@ fn.gemini_editorial = fake_editorial
 fn.og_image = lambda url: ""          # 기본은 사진 없음 — 사진 시험에서만 값을 준다
 
 # --- 1. 분야 균형 -----------------------------------------------------------
-print("== 하루 7편 분야 균형 ==")
+print("== 하루 3편(1면 1 + 아래 2) 분야 균형 ==")
 cands = []
 for i in range(6):
     cands.append(item("sci", f"https://x/sci{i}", f"과학 기사 {i}", age=i + 1))
@@ -73,54 +75,29 @@ feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
 counts = {}
 for a in feed["articles"]:
     counts[a["field"]] = counts.get(a["field"], 0) + 1
-check("모두 모였을 때 7편", len(feed["articles"]) == 7, str(len(feed["articles"])))
-check("과학·우주 2편", counts.get("sci") == 2, str(counts))
-check("세상·문화 2편", counts.get("world") == 2, str(counts))
-check("스포츠 2편", counts.get("sport") == 2, str(counts))
-check("생활·경제 + 생각거리 합쳐 1편", counts.get("eco", 0) + counts.get("think", 0) == 1, str(counts))
-check("3편으로 쏠린 분야 없음", max(counts.values()) <= 2, str(counts))
+check("모두 모였을 때 3편", len(feed["articles"]) == 3, str(len(feed["articles"])))
+check("세 편이 서로 다른 분야", len(counts) == 3 and max(counts.values()) == 1, str(counts))
+check("기사 번호가 a1·a2·a3", [a["id"] for a in feed["articles"]] == ["a1", "a2", "a3"],
+      str([a["id"] for a in feed["articles"]]))
+check("1면은 a1 이고 스포츠가 아님", feed["leadId"] == "a1" and feed["articles"][0]["field"] != "sport",
+      str([(a["id"], a["field"]) for a in feed["articles"]]))
 check("분야 태그가 분야 이름과 맞음", all(a["tag"] == fn.FIELD_NAME[a["field"]] for a in feed["articles"]))
 
-print("== 생활·경제가 없으면 생각거리, 칸이 모자랄 때만 2편까지 ==")
+print("== 모자란 날에만 한 분야 2편까지 ==")
 cands = [item("sci", f"https://x/s{i}", f"과학 {i}", age=i + 1) for i in range(3)]
 cands += [item("world", f"https://x/w{i}", f"세상 {i}", age=i + 1) for i in range(3)]
-cands += [item("sport", f"https://x/p{i}", f"스포츠 {i}", age=i + 1) for i in range(3)]
-cands += [item("think", f"https://x/t{i}", f"생각 {i}", age=i + 1) for i in range(3)]
 feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
 counts = {}
 for a in feed["articles"]:
     counts[a["field"]] = counts.get(a["field"], 0) + 1
-check("생각거리 1편이 그 칸을 차지", counts.get("think") == 1 and not counts.get("eco"), str(counts))
-
-cands = [item("sci", f"https://x/s{i}", f"과학 {i}", age=i + 1) for i in range(3)]
-cands += [item("world", f"https://x/w{i}", f"세상 {i}", age=i + 1) for i in range(3)]
-cands += [item("sport", f"https://x/p{i}", f"스포츠 {i}", age=i + 1) for i in range(1)]
-cands += [item("eco", f"https://x/e{i}", f"경제 {i}", age=i + 1) for i in range(3)]
-cands += [item("think", f"https://x/t{i}", f"생각 {i}", age=i + 1) for i in range(3)]
-feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
-counts = {}
-for a in feed["articles"]:
-    counts[a["field"]] = counts.get(a["field"], 0) + 1
-check("스포츠가 모자라면 두 칸을 합쳐 2편", counts.get("eco", 0) + counts.get("think", 0) == 2, str(counts))
-check("그래도 7편", len(feed["articles"]) == 7, str(len(feed["articles"])))
-check("그래도 3편 쏠림 없음", max(counts.values()) <= 2, str(counts))
+check("두 분야뿐이면 한 분야 2편까지 열어 3편", len(feed["articles"]) == 3, str(len(feed["articles"])))
+check("그때도 2편 상한은 지킴", max(counts.values()) <= 2, str(counts))
 
 print("== 정말 모자란 날에만 상한을 푼다 ==")
-cands = [item("sci", f"https://x/s{i}", f"과학 {i}", age=i + 1) for i in range(2)]
-cands += [item("world", f"https://x/w{i}", f"세상 {i}", age=i + 1) for i in range(2)]
-cands += [item("sport", f"https://x/p{i}", f"스포츠 {i}", age=i + 1) for i in range(2)]
-cands += [item("eco", f"https://x/e{i}", f"경제 {i}", age=i + 1) for i in range(2)]
-cands += [item("think", f"https://x/t{i}", f"생각 {i}", age=i + 1) for i in range(2)]
-feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
-counts = {}
-for a in feed["articles"]:
-    counts[a["field"]] = counts.get(a["field"], 0) + 1
-check("갈 만한 후보를 다 써도 3편 쏠림은 없음", max(counts.values()) <= 2, str(counts))
-
 cands = [item("sci", f"https://x/only{i}", f"과학만 {i}", age=i + 1) for i in range(9)]
 feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
-check("장문 기사가 한 분야뿐이면 상한을 풀어 7편을 채운다(극단적 경우)",
-      len(feed["articles"]) == 7, str(len(feed["articles"])))
+check("장문 기사가 한 분야뿐이면 상한을 풀어 3편을 채운다(극단적 경우)",
+      len(feed["articles"]) == 3, str(len(feed["articles"])))
 
 # --- 2. 분야 분류 -----------------------------------------------------------
 print("== 분야 분류 (auto 피드) ==")
@@ -136,9 +113,10 @@ check("축구 기사는 스포츠",
 check("용돈 기사는 생활·경제",
       fn.guess_field("용돈으로 저축하는 법 배웠어요", "은행에 가서 통장을 만들었다.") == "eco")
 
-cands = [item("world", f"https://x/{i}", f"세상 {i}", age=i + 1, field_source="guess") for i in range(6)]
-cands.append(item(fn.guess_field(WOOJUNG_TITLE, WOOJUNG_DESC), "https://x/woojung", WOOJUNG_TITLE,
-                  WOOJUNG_DESC, age=0.5, field_source="guess"))
+cands = [item(fn.guess_field(WOOJUNG_TITLE, WOOJUNG_DESC), "https://x/woojung", WOOJUNG_TITLE,
+              WOOJUNG_DESC, age=0.5, field_source="guess")]
+cands += [item("sci", f"https://x/w{i}", f"과학 {i}", age=i + 1, field_source="guess") for i in range(3)]
+cands += [item("sport", f"https://x/p{i}", f"스포츠 {i}", age=i + 1, field_source="guess") for i in range(3)]
 feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
 woo = next((a for a in feed["articles"] if a["link"] == "https://x/woojung"), None)
 check("우정 기사가 지면에 실릴 때 과학·우주가 아님", woo is not None and woo["field"] != "sci",

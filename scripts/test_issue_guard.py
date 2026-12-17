@@ -129,7 +129,7 @@ feed = fn.build_feed(cands, {}, True, [], [], prev={}, edited_links=set())
 links = [a["link"] for a in feed["articles"]]
 check("같은 사안 두 편이 한 지면에 함께 실리지 않음",
       not ({"https://x/ai-mk", "https://x/ai-donga"} <= set(links)), str(links))
-check("그 자리는 다음 후보로 채워 7편이 됨", len(links) == 7, str(links))
+check("그 자리는 다음 후보로 채워 3편이 됨", len(links) == 3, str(links))
 check("먼저 온 기사(a1 자리)는 남음", "https://x/ai-mk" in links, str(links))
 
 # --- 낱말 풀이 중복 ---------------------------------------------------------

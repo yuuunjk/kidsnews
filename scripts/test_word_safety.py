@@ -150,12 +150,12 @@ POOL = [apod_item("apod-2026-december-13-geminid", "Geminid Meteors", "밤하늘
         apod_item("apod-2026-december-10-toward-the-galactic-center-with-roman", "Roman Galactic Center", "은하 중심을 찍었어요. 별이 3억 개예요."),
         apod_item("apod-2026-december-09-gaia-exoplanets", "Gaia Exoplanets", "가이아가 외계 행성 후보를 찾았어요. 별빛이 잠깐 어두워졌어요.")]
 shorts = fn.build_shorts(POOL, [], use_gemini=False, recent_shorts=recent)
-check("어제 사진은 빼고 새 사진 3건으로 채움", len(shorts) == 3, str([s["title"] for s in shorts]))
+check("어제 사진은 빼고 새 사진 2건으로 채움", len(shorts) == 2, str([s["title"] for s in shorts]))
 check("어제 실린 파에톤이 없음", all("Phaethon" not in (s["link"] or "") for s in shorts),
       str([s["link"] for s in shorts]))
 check("어제 실린 로먼 은하도 없음", all("toward-the-galactic-center" not in (s["link"] or "") for s in shorts))
 check("먼저 온 새 사진이 앞", "december-13-geminid" in shorts[0]["link"], shorts[0]["link"])
-check("id 는 s1·s2·s3", [s["id"] for s in shorts] == ["s1", "s2", "s3"], str([s["id"] for s in shorts]))
+check("id 는 s1·s2", [s["id"] for s in shorts] == ["s1", "s2"], str([s["id"] for s in shorts]))
 check("2줄씩 담김", all(1 <= len(s["lines"]) <= 2 for s in shorts), str([len(s["lines"]) for s in shorts]))
 
 # 풀이 모자라도 어제 사진을 다시 싣지 않는다 — 채울 사진이 없으면 그만큼만 싣는다(r22)
@@ -303,12 +303,12 @@ with tempfile.TemporaryDirectory() as tmp:
                             photo_detail=lambda link: {"image": "", "description": ""})
     check("필독 기사와 겹치는 단신은 빠짐", clash == [], str([s.get("title") for s in clash]))
 
-    # 같은 매체 사진이 3건을 다 차지하지 않는다 — NASA 사진과 섞어 싣는다
+    # 한 매체 사진이 단신 두 건을 다 차지하지 않는다 — NASA 사진과 섞어 싣는다
     mixed = fn.build_shorts([DONGA_POOL[0], DONGA_POOL[2], POOL[0]], [], use_gemini=False,
                             recent_shorts=donga_recent,
                             photo_detail=lambda link: {"image": "", "description": ""})
-    check("매체당 2건까지만(어린이동아 2 + NASA 1)",
-          [s["source"] for s in mixed] == ["어린이동아", "어린이동아", "NASA"],
+    check("매체당 1건씩(어린이동아 1 + NASA 1)",
+          [s["source"] for s in mixed] == ["어린이동아", "NASA"],
           str([s["source"] for s in mixed]))
 
 # --- 5) 348호 지면 ----------------------------------------------------------

@@ -16,8 +16,11 @@
   r17 — 퀴즈 문제 문장이 q 가 아닌 d 키로 와도 화면·인쇄에 그대로 나오게 방어(`q.q || q.d || ''`) (index.html 캐시 갱신)
   r22 — 350호 s3 사진·단신 교체(인도양 폭풍 → 케냐 마가디 호수). 화면 캐시만 갱신 — 지면(data/feed.json)은 네트워크 우선
   r23 — 사진 주소에 referrerpolicy="no-referrer" — News for Kids 처럼 다른 사이트에서 온 사진을 Referer 로 막아(403) 1면 사진이 깨지던 것 (index.html 캐시 갱신)
+  r24 — 지난 지면과 같은 사건 차단 · 사진·단신 30일 재사용 회피 — 수집기(scripts)만 고쳐 화면 파일은 그대로
+  r25 — 지면 구성을 1면 미션 1 + 아래 기사 2 = 3편 · 사진·단신 2건으로 출이고(2026-12-18),
+        아래 기사 2장은 두 칸으로 놓는다. 루틴 보상은 퀴즈를 다 맞힌 기사만 받는다 (index.html 캐시 갱신)
 */
-const VERSION = 'kidsnews-v1.3.0-r23';
+const VERSION = 'kidsnews-v1.3.0-r25';
 const CORE = [
   './',
   'index.html',

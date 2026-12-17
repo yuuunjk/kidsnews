@@ -241,9 +241,11 @@ body.supp-on .archbar{display:none}
 .lead .readflag{display:none;font-size:10.5px;font-weight:800;color:#12351F;background:#E8F3E1;border-radius:2px;padding:4px 7px 5px;margin-left:2px;letter-spacing:.02em}
 .lead.read .readflag{display:inline}
 
-/* ---------- 필독 기사 카드 ---------- */
+/* ---------- 아래 기사 카드 ---------- */
+/* 칸 수는 지면이 정한다 (r25) — 기사 2장이면 두 칸, 예전 7편 지난 호(6장)은 세 칸 그대로.
+   #grid 의 --gcols 로만 바꾸므로 폰 한 칸 규칙(@media)이 그대로 이긴다. */
 .grid{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  display:grid;grid-template-columns:repeat(var(--gcols,3),minmax(0,1fr));
   column-gap:44px;row-gap:18px;
   grid-auto-rows:minmax(150px,1fr);flex:1;
   padding:2px 0 0;border-bottom:1px solid var(--ink);
@@ -259,6 +261,7 @@ body.supp-on .archbar{display:none}
   position:relative;transition:background .16s;
 }
 .card:nth-child(-n+3){border-top:0}
+.card:last-child::after{content:none}
 .card::after{content:"";position:absolute;top:18px;bottom:16px;right:-22px;width:1px;background:var(--line-soft)}
 .card:nth-child(3n)::after{content:none}
 .card:hover{background:rgba(255,255,255,.5)}
@@ -299,7 +302,7 @@ body.supp-on .archbar{display:none}
 .sn-title .em{font-family:'Pretendard';font-size:14.5px;-webkit-text-stroke:0}
 .sn-note{font-size:11.5px;color:var(--muted);letter-spacing:.01em}
 .sn-count{margin-left:auto;font-size:9.5px;letter-spacing:.14em;color:var(--muted);border:1px solid var(--line);border-radius:2px;padding:3px 7px 4px;white-space:nowrap}
-.sn-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:44px;border-top:1px solid var(--line-soft)}
+.sn-row{display:grid;grid-template-columns:repeat(var(--sncols,3),minmax(0,1fr));column-gap:44px;border-top:1px solid var(--line-soft)}
 .sncard{
   display:grid;grid-template-columns:88px minmax(0,1fr);gap:11px;align-items:center;
   padding:8px 0;border:0;position:relative;
@@ -307,6 +310,7 @@ body.supp-on .archbar{display:none}
 }
 .sncard::after{content:"";position:absolute;top:6px;bottom:6px;right:-22px;width:1px;background:var(--line-soft)}
 .sncard:nth-child(3n)::after{content:none}
+.sncard:last-child::after{content:none}
 .sncard:hover{background:rgba(255,255,255,.5)}
 .sncard .thumb{width:88px;height:58px;object-fit:cover;display:block;background:var(--paper-2);filter:saturate(.95)}
 .sncard .snb{min-width:0;display:flex;flex-direction:column}
@@ -1320,7 +1324,7 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
     <div class="subline">
       <span class="weather" id="w-line">☁️ <b>흐림 10°</b> · 미세먼지 좋음</span>
       <span class="greet" id="h-greet">“흐린 일요일, 오늘은 전갈의 더듬이부터 펼쳐 볼까요?”</span>
-      <span class="right" id="h-meta">기사 7편 · 사진·단신 3건</span>
+      <span class="right" id="h-meta">기사 3편 · 사진·단신 2건</span>
     </div>
   </header>
 
@@ -1694,11 +1698,11 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
 <script>
 /* =========================================================
    오늘의 신문 (kidsnews) v1.3.0
-   · data/feed.json — 장문 4문단 기사 7편 + 사진·단신 3건
+   · data/feed.json — 장문 4문단 기사 3편(1면 미션 1 + 아래 2) + 사진·단신 2건 (r25 · 2026-12-18)
    · 퀴즈 2문제를 모두 풀면 읽은 기사로 기록
    · 사진·단신 / 스크랩 / 내 신문 기록(도넛·꺾은선·읽은 날 달력)
    · ⚙️ 기기 연동 — Apps Script 웹앱(구글 시트)과 읽은 기사·퀴즈·스크랩 동기화
-   · 루틴 앱 호환: localStorage 'luka.kidsnews.done.v1'
+   · 루틴 앱 호환: localStorage 'luka.kidsnews.done.v1' — 퀴즈를 다 맞힌 기사만 넣는다(r25)
    · 🔄 새로고침 유지 (2026-12-08) — 보던 지면(1면·스크랩)과 분야 칩을 localStorage 'luka.kidsnews.page.v1'에 적어 두고 다시 열 때 그 자리로
    · 🗂️ 지난 호 다시 보기 (r13) — data/archive/index.json 목록 → data/archive/{YYYY-MM-DD}.json 지면.
      지난 호를 보는 동안 읽음·퀴즈·스크랩은 그 지면 날짜로 남고, 오늘 미션·루틴 XP는 오늘 지면에서만 움직인다.
@@ -1847,6 +1851,17 @@ function ensureFilterHasContent(){
 let pendingSync = false, lastAutoSync = 0;
 
 /* ---------- 루틴 앱 호환 ---------- */
+/* 퀴즈를 다 맞힌 기사인가 — 루틴 보상은 이 조건을 통과한 기사만 받는다(r25).
+   2026-12-18 사용자: "신문 문제를 틀리면 루틴 보상 주지 말자".
+   reads 항목의 quiz 는 {content:{pick,ans,ok}, word:{pick,ans,ok}} 이고,
+   1차에 틀리고 2차 재도전에서 맞힌 문제는 ok:true 로 저장되므로 그것은 보상에 들어간다. */
+function quizAllRight(r){
+  const qz = r && r.quiz;
+  if (!qz || typeof qz !== 'object') return false;
+  const parts = Object.keys(qz).map(k => qz[k]).filter(v => v && typeof v === 'object');
+  if (!parts.length) return false;                  /* 퀴즈 기록이 없으면 보상 대상이 아니다 */
+  return parts.every(q => q.ok === true);
+}
 function readDone(){
   try{
     const d = JSON.parse(localStorage.getItem(DONE_KEY) || 'null');
@@ -1856,10 +1871,17 @@ function readDone(){
 }
 function loadDone(){ return readDone(); }
 function writeDoneFromLog(){
-  const arts = log.reads.filter(r => r && !r.deleted && r.date === todayKey())
-    .map(r => ({id:r.id, title:r.title, field:r.field}));
-  if (!arts.length) return;
-  try{ localStorage.setItem(DONE_KEY, JSON.stringify({date:todayKey(), articles:arts, at:new Date().toISOString()})); }catch(e){}
+  if (!feed) return;
+  const today = log.reads.filter(r => r && !r.deleted && r.date === todayKey());
+  if (!today.length) return;
+  /* 퀴즈를 다 맞힌 기사만 넘긴다 — 틀린 기사는 신문 읽음 기록에는 그대로 남는다 */
+  const arts = today.filter(quizAllRight).map(r => ({id:r.id, title:r.title, field:r.field}));
+  const lead = feed.articles.find(a => a.id === feed.leadId) || feed.articles[0];
+  const payload = {date: todayKey(), articles: arts, at: new Date().toISOString()};
+  /* 루틴 앱이 오프라인일 때도 3편 기준을 알 수 있게 오늘 지면의 1면·전체 편수를 함께 적는다 */
+  if (lead) payload.leadId = lead.id;
+  payload.totalCount = feed.articles.length;
+  try{ localStorage.setItem(DONE_KEY, JSON.stringify(payload)); }catch(e){}
 }
 function migrateDone(){
   const d = readDone();
@@ -1914,6 +1936,8 @@ function recordRead(a){
     if (!prev.quiz && Object.keys(qz).length){
       prev.quiz = qz; prev.legacy = false; prev.updatedAt = ts;
       saveLog();
+      /* 뒤늦게 퀴즈를 채운 기사도 루틴 보상 판정에 바로 넣는다(r25) */
+      if (isTodayIssue()) writeDoneFromLog();
       paintReadMarks();
       if ($('statVeil').classList.contains('open')) renderStats();
       syncNow();
@@ -1971,7 +1995,7 @@ function leadHTML(a){
   const band = isTodayIssue()
     ? `<span class="mbadge">🎯 오늘의 미션 기사 · 1편 읽고 퀴즈 풀기</span>
       <span class="mstate">
-        <span class="mtodo">읽고 퀴즈 2문제까지 풀면 <b>오늘 미션 완료</b> · 루틴 앱에도 자동 체크</span>
+        <span class="mtodo">읽고 퀴즈 2문제를 다 맞히면 <b>오늘 미션 완료</b> · 루틴 앱에도 자동 체크</span>
         <span class="mdone">✅ 미션 완료</span>
       </span>`
     : `<span class="mbadge">🗂️ 지난 호 · 그날의 1면 기사</span>
@@ -2037,6 +2061,8 @@ function render(){
   const cards = feed.articles.filter(a => a !== lead);
   $('lead').innerHTML = leadHTML(lead);
   $('grid').innerHTML = cards.map((a,i) => cardHTML(a, i, cards.length)).join('');
+  /* 아래 기사가 몇 장이든 빈 칸 없이 — 3장 이상은 세 칸(예전 7편 지난 호 6장), 2장은 두 칸(r25) */
+  $('grid').style.setProperty('--gcols', cards.length >= 3 ? 3 : Math.max(1, cards.length));
   renderShorts();
   hydrateScraps();
   paintReadMarks();
@@ -2056,6 +2082,9 @@ function renderShorts(){
       <span class="sn-count">사진 · 단신</span>
     </div>
     <div class="sn-row" id="snRow">${list.map(shortHTML).join('')}</div>`;
+  /* 사진·단신이 2건이면 두 칸, 예전 3건 지난 호는 세 칸(r25) */
+  const row = $('snRow');
+  if (row) row.style.setProperty('--sncols', list.length >= 3 ? 3 : Math.max(1, list.length));
 }
 function applyFilter(){
   if (!feed) return;
@@ -2266,12 +2295,27 @@ function answer(qi, oi){
     const fresh = recordRead(cur);
     if (fresh){
       const hintBit = hintGainNow ? ` · 💡 힌트 +1 (남은 ${hintCount()}개)` : '';
+      /* 이 기사의 퀴즈를 다 맞혔나 — 문제 종류별로 하나씩 보고, 한 문제라도 틀리면 false */
+      const qPair = quizPairs(cur);
+      const right = (cur.quiz || []).length > 0 && ['content', 'word'].every(kind => {
+        const qi = qPair[kind];
+        if (qi == null) return true;
+        return answers[qi] != null && +answers[qi] === +(cur.quiz[qi] || {}).ans;
+      });
       $('m-done').classList.add('show');
       $('m-qnote').classList.add('done');
       if (isTodayIssue()){
-        $('m-qnote').textContent = '✓ 오늘 읽은 기사로 기록됐어요. 기록과 통계에 바로 쌓였어요.'
-          + (hintGainNow ? ' 💡 별책부록 힌트도 1개 쌓였어요.' : '');
-        toast('🎉 신문 1편을 읽었어요! 루틴 앱 미션도 자동 체크돼요.' + hintBit);
+        /* 퀴즈를 다 맞혀야 루틴 앱 미션·보상에 들어간다(r25 · 2026-12-18) */
+        $('m-done-note').innerHTML = right
+          ? '루틴 앱을 열면 포켓몬센터 미션 <b>📰 신문 1편 읽기</b>가 자동으로 체크돼요.'
+          : '퀴즈를 <b>다 맞혀야</b> 포켓몬센터 미션 <b>📰 신문 1편 읽기</b>에 들어가요. 오늘은 읽은 기록만 남겼어요.';
+        $('m-qnote').textContent = right
+          ? '✓ 오늘 읽은 기사로 기록됐어요. 기록과 통계에 바로 쌓였어요.'
+            + (hintGainNow ? ' 💡 별책부록 힌트도 1개 쌓였어요.' : '')
+          : '✓ 읽은 기사로는 기록했어요. 퀴즈를 다 맞혀야 루틴 앱 미션에 들어가요.';
+        toast(right
+          ? '🎉 신문 1편을 읽고 퀴즈도 다 맞혔어요! 루틴 앱 미션도 자동 체크돼요.' + hintBit
+          : '📖 신문 1편을 읽었어요! 퀴즈를 다 맞혀야 루틴 앱 미션에 들어가요.');
       }else{
         $('m-qnote').textContent = `✓ ${shortDate(feed.date)} 지난 호 기사로 기록됐어요. 오늘 미션·루틴 XP에는 들어가지 않아요.`
           + (hintGainNow ? ' 💡 별책부록 힌트도 1개 쌓였어요.' : '');

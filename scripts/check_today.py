@@ -47,7 +47,7 @@ def main():
     counts = {}
     for a in feed.get("articles") or []:
         counts[a["field"]] = counts.get(a["field"], 0) + 1
-    print(f"\n[2] 분야 균형 {counts}  (기대 sci2 world2 sport2 eco/think1)")
+    print(f"\n[2] 분야 균형 {counts}  (기대: 3편(1면 1 + 아래 2) · 세 편이 서로 다른 분야)")
 
     # 3) 장문 조건·퀴즈·낱말·사진
     print("\n[3] 기사 품질")
