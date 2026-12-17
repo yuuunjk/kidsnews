@@ -1703,7 +1703,8 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
    · 사진·단신 / 스크랩 / 내 신문 기록(도넛·꺾은선·읽은 날 달력)
    · ⚙️ 기기 연동 — Apps Script 웹앱(구글 시트)과 읽은 기사·퀴즈·스크랩 동기화
    · 루틴 앱 호환: localStorage 'luka.kidsnews.done.v1' — 퀴즈를 다 맞힌 기사만 넣는다(r25)
-   · 🔄 새로고침 유지 (2026-12-08) — 보던 지면(1면·스크랩)과 분야 칩을 localStorage 'luka.kidsnews.page.v1'에 적어 두고 다시 열 때 그 자리로
+   · 🔄 새로고침 유지 (2026-12-08 · r26) — 보던 지면(1면·스크랩)과 분야 칩을 sessionStorage 'luka.kidsnews.page.v1'에 적어 두고
+     같은 창에서 다시 열 때(새로고침) 그 자리로 돌아간다. 앱을 완전히 닫았다 새로 열면 늘 오늘 지면 `전체`로 시작한다(2026-12-18)
    · 🗂️ 지난 호 다시 보기 (r13) — data/archive/index.json 목록 → data/archive/{YYYY-MM-DD}.json 지면.
      지난 호를 보는 동안 읽음·퀴즈·스크랩은 그 지면 날짜로 남고, 오늘 미션·루틴 XP는 오늘 지면에서만 움직인다.
    · 💡 주간 힌트 (r16) — 신문 기사 1편을 처음 읽을 때마다 이번 주 힌트 +1.
@@ -1804,15 +1805,19 @@ let scrapFilter = 'all', curArchived = false;
 let statRange = 'week', syncing = false, lastSyncError = '';
 let hintGainNow = false;      /* 방금 읽어서 💡 힌트가 늘었는지 — 안내 문구에 쓴다 */
 
-/* ---------- 🔄 새로고침해도 보던 지면 그대로 (v1.2.0 · 2026-12-08) ----------
+/* ---------- 🔄 새로고침해도 보던 지면 그대로 (v1.2.0 · 2026-12-08 · r26) ----------
    폰에서 아래로 당겨 새로고침하면 브라우저가 문서를 처음부터 다시 열어 늘 1면으로 돌아간다.
-   보던 지면(뎐면 · 스크랩)과 분야 칩, 스크랩 분야 필터를 localStorage 에 적어 두고,
-   앱을 열 때 그 자리로 다시 돌린다. 날이 바뀌어 그 분야 기사가 하나도 없으면 전체로 안전하게 돌아간다. */
+   보던 지면(뎐면 · 스크랩)과 분야 칩, 스크랩 분야 필터를 sessionStorage 에 적어 두고,
+   같은 창에서 다시 열 때 그 자리로 다시 돌린다. 날이 바뀌어 그 분야 기사가 하나도 없으면 전체로 안전하게 돌아간다.
+   · sessionStorage 라서 창을 닫으면(앱을 끝까지 닫으면) 비워진다 → 새로 열면 언제나 오늘 지면 `전체`가 열린다(2026-12-18).
+   · 데이터(읽음·퀴즈·스크랩·설정)는 그대로 localStorage 에 남는다. */
 const PAGE_KEY = 'luka.kidsnews.page.v1';
+/* 2026-12-18(r26) 전에는 localStorage 에 적었다 — 남아 있는 예전 값은 지운다(다시 읽지 않는다) */
+try{ localStorage.removeItem(PAGE_KEY); }catch(e){}
 const PAGE_FILTERS = ['all'].concat(FIELDS);
 function readPageState(){
   try{
-    const o = JSON.parse(localStorage.getItem(PAGE_KEY) || 'null');
+    const o = JSON.parse(sessionStorage.getItem(PAGE_KEY) || 'null');
     return (o && typeof o === 'object') ? o : null;
   }catch(e){ return null; }
 }
@@ -1821,7 +1826,7 @@ function savePageState(){
   const sf = PAGE_FILTERS.includes(scrapFilter) ? scrapFilter : 'all';
   const v = suppOpen ? 'supp' : (view === 'scrap' ? 'scrap' : 'edition');
   const iss = isTodayIssue() ? '' : issueDate();   /* 🗂️ 지난 호를 보던 중이면 그 날짜 */
-  try{ localStorage.setItem(PAGE_KEY, JSON.stringify({ view: v, smode: suppMode, f, sf, iss, at: Date.now() })); }catch(e){}
+  try{ sessionStorage.setItem(PAGE_KEY, JSON.stringify({ view: v, smode: suppMode, f, sf, iss, at: Date.now() })); }catch(e){}
 }
 function paintChips(){
   document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === filter));
