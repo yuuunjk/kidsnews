@@ -1,7 +1,39 @@
 {
  "version": 1,
- "updatedAt": "2026-12-18T00:58:09+09:00",
+ "updatedAt": "2026-12-19T03:59:48+09:00",
  "days": [
+  {
+   "date": "2026-12-19",
+   "articles": [
+    {
+     "title": "내 용돈 카드가 30만 원이라고요?",
+     "link": "https://www.econoi.com/news/articleView.html?idxno=42324",
+     "source": "어린이경제신문",
+     "titles": [
+      "내 용돈 카드가 30만 원이라고요?",
+      "자산이 요동치면 소비 심리도 오락가락"
+     ]
+    },
+    {
+     "title": "미국 사전 출판사 메리엄-웹스터, 2026년 올해의 단어로 ‘에이전시’ 선정",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170584",
+     "source": "어린이동아",
+     "titles": [
+      "미국 사전 출판사 메리엄-웹스터, 2026년 올해의 단어로 ‘에이전시’ 선정",
+      "AI 시대에 필요한 건 ‘나의 결정’? 미국 사전 올해의 단어 ‘에이전시’"
+     ]
+    },
+    {
+     "title": "동화책 '그래팔로' 작가 줄리아 도널드슨, 영국 국왕에게 훈장을 받았어요",
+     "link": "https://www.bbc.co.uk/newsround/articles/cm7922q9ddd7o?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "동화책 '그래팔로' 작가 줄리아 도널드슨, 영국 국왕에게 훈장을 받았어요",
+      "Gruffalo author Julia Donaldson receives damehood from King Charles"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-18",
    "articles": [
