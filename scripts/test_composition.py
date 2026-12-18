@@ -55,6 +55,7 @@ def apod(slug, age):
 
 fn.gemini_editorial = fake_editorial
 fn.og_image = lambda url: ""
+fn.translate = lambda text: text          # 네트워크 없이 — 영문 제목도 그대로 둔다
 
 print("== 지면 구성 ==")
 check("하루 기사는 3편", fn.MAX_TOTAL == 3, str(fn.MAX_TOTAL))

@@ -46,6 +46,13 @@ NASA 메인 피드 요약에 섞여 오는 홈페이지 메뉴 찌꺼기(Archive
   · 이미 feed.json 에 편집된 내용이 있는 기사(같은 링크)는 body·why·words·quiz 를 그대로 살리고
   · 새 기사는 피드 요약문으로 body 한두 문단만 만들고 퀴즈는 비워 둔다(앱이 안전하게 처리).
 
+2026-12-18 공신력 있는 어린이 매체 소스 반영:
+  · 추가 — 어린이경제신문(econoi.com RSS) · KISTI 과학향기 for Kids(RSS) · 뉴스펭귄(RSS) ·
+    동아사이언스 닷컴(RSS 가 없어 /ko/news 목록 HTML 을 parse_dongascience_list 로 읽는다)
+  · 어린이 매체(어린이동아·어린이경제신문·과학향기 for Kids)는 가점과 '원문 흐름 살리기' 문체 지침을 받는다
+  · [공지]·[마감] 알림 글은 거르고, 시간대 없는 국내 피드 날짜는 KST 로 읽는다
+  · 과학동아·수학동아·시사원정대·독서평설·개똥이네놀이터는 유료 구독/대여라 넣지 않았다(README 참고)
+
 사용:
   python scripts/fetch_news.py                 # data/feed.json 갱신
   python scripts/fetch_news.py --dry-run       # 파일을 쓰지 않고 결과만 출력
@@ -78,11 +85,20 @@ UA = {
 FEEDS = [
     ("sci",   "동아일보", "https://rss.donga.com/science.xml"),
     ("auto",  "어린이동아", "https://kids.donga.com/rss/allArticle.xml"),
+    # 어린이경제신문(2026-12-18 실측) — 어린이 눈높이 경제 주간지. 전체기사 RSS 200 OK · 50건 · 요약 300자.
+    ("auto",  "어린이경제신문", "https://www.econoi.com/rss/allArticle.xml"),
     # APOD은 홈페이지 메뉴가 섞이지 않은 전용 피드를 먼저 본다(둘 다 NASA · 같은 링크는 먼저 온 것을 쓴다).
     ("sci",   "NASA", "https://science.nasa.gov/feed/apod-basic/"),
     ("sci",   "NASA", "https://www.nasa.gov/feed/"),
     ("sci",   "Science News Explores", "https://www.snexplores.org/feed"),
+    # KISTI 과학향기 for Kids(2026-12-18 실측) — 어린이 눈높이 과학 에피소드(격주 월요일). RSS 200 OK · 20건 · 요약 200자.
+    ("sci",   "과학향기 for Kids", "https://scent.kisti.re.kr/site/main/feed/rss/kidsepisode"),
     ("sci",   "헬로디디", "https://www.hellodd.com/rss/allArticle.xml"),
+    # 동아사이언스 닷컴(2026-12-18 실측) — 과학동아·수학동아 발행사(동아사이언스)의 무료 과학 뉴스. RSS 가 없어
+    # HTML_FEEDS 의 목록 파서로 읽는다.
+    ("sci",   "동아사이언스", "https://www.dongascience.com/ko/news"),
+    # 뉴스펭귄(2026-12-18 실측) — 기후·환경·멸종위기 동물 전문 매체. RSS 200 OK · 50건 · 요약 300자.
+    ("auto",  "뉴스펭귄", "https://cdn.newspenguin.com/rss/gn_rss_allArticle.xml"),
     ("eco",   "동아일보", "https://rss.donga.com/economy.xml"),
     ("eco",   "매일경제", "https://www.mk.co.kr/rss/30000001/"),
     ("world", "동아일보", "https://rss.donga.com/international.xml"),
@@ -125,7 +141,7 @@ ADULT_RULES = (
                   r"가수|아이돌|연예인|걸그룹|보이그룹|오스카|영화제|주연상|각본상|드라마|예능|출연료|"
                   r"앨범|신곡|팬미팅|팬사인회|콘서트|시상식"),
     ("칼럼·인터뷰", r"칼럼|사설|논설|오피니언|초대석|인터뷰|르포|서평|책의\s*향기|베이스볼\s*비키니|"
-                  r"발리볼\s*비키니|운세|사주|궁합"),
+                  r"발리볼\s*비키니|운세|사주\s*팔자|사주(?:를|로)?\s*(?:봐|보|점)|궁합"),
     ("건강·의학", r"질환|질병|혈압|당뇨|암세포|수술|처방|건강검진|건강법|건강팩트|다이어트|비만|탈모|성형|"
                   r"치아|치과|영구치|소아교정|노화|슬림|몸매|체중|감량|섭취|영양제"),
     ("연애·성인", r"여친|남친|연애|결혼|맞선|소개팅|성인|19금|음주|과음|술자리|숨연|담배"),
@@ -178,7 +194,8 @@ KID_GROUPS_EN = (
 )
 KID_RE_EN = [(name, weight, re.compile(rx, re.I)) for name, weight, rx in KID_GROUPS_EN]
 # 어린이를 위해 만든 매체는 기본 가점
-KID_SOURCE_BONUS = {"어린이동아": 26, "TIME for Kids": 22, "BBC Newsround": 22,
+KID_SOURCE_BONUS = {"어린이동아": 26, "어린이경제신문": 26, "과학향기 for Kids": 20,
+                    "TIME for Kids": 22, "BBC Newsround": 22,
                     "Science News Explores": 16, "News for Kids": 22}
 # 기업·기관 보도자료(PR)는 아이가 읽을 뉴스가 아니므로 감점
 PR_RE = re.compile(r"㈜|\(주\)|주식회사|대표이사|원장|협회|장학지원|업무협약|밝혔다|진행했다|지원한다|모집|"
@@ -235,6 +252,11 @@ def adult_reason(title: str, description: str = ""):
     return "", ""
 
 
+# 공지·안내·마감 글 — 매체가 독자에게 남기는 알림은 기사가 아니다(예: 어린이경제신문 `[공지] …도서 발송 명단`).
+NOTICE_TITLE_RE = re.compile(
+    r"^\s*[\[\(（]\s*(?:공지|알림|안내|마감|이벤트|당첨자?|정정)\s*[\]\)）]|^\s*(?:공지|알림)\s*[:·]")
+
+
 def promo_reason(title: str, description: str = ""):
     """기업 홍보성 기사면 (분류, 걸린 말), 아니면 ('', '').
 
@@ -242,6 +264,9 @@ def promo_reason(title: str, description: str = ""):
     제목을 먼저 보고, 없으면 요약문까지 본다(제목이 주제를 가장 잘 보여 준다).
     단, 아이들이 모은 성금을 전하는 기사처럼 아이가 주인공인 나눔 소식은 남긴다.
     """
+    notice = NOTICE_TITLE_RE.search(title or "")
+    if notice:
+        return "공지·안내", notice.group(0)
     for text in (title or "", description or ""):
         for name, rx in PROMO_HARD_RE:
             match = rx.search(text)
@@ -406,7 +431,19 @@ def sentences(text: str):
     return [p.strip() for p in parts if len(p.strip()) > 8]
 
 
+# 시간대 표기가 없는 국내 피드 날짜(`2026-12-18 08:00:00`) — feedparser 는 이런 날짜를 UTC 로 잡아
+# 9시간 뒤로 밀어 둔다. 어린이동아·헬로디디·어린이경제신문이 이 꼴이라 KST 로 읽는다(2026-12-18).
+# (어린이동아 아침 8시 기사가 늘 '미래' 기사가 되어 그날 지면에서 빠지던 것도 이 때문이다.)
+NAIVE_KST_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?$")
+
+
 def entry_time(entry):
+    raw = (entry.get("published") or entry.get("updated") or "").strip()
+    if raw and NAIVE_KST_DATE_RE.match(raw):
+        try:
+            return datetime.fromisoformat(raw.replace("T", " ")).replace(tzinfo=KST).astimezone(timezone.utc)
+        except ValueError:
+            pass
     for key in ("published_parsed", "updated_parsed"):
         value = entry.get(key)
         if value:
@@ -414,7 +451,6 @@ def entry_time(entry):
                 return datetime(*value[:6], tzinfo=timezone.utc)
             except Exception:
                 pass
-    raw = entry.get("published") or entry.get("updated")
     if raw:
         try:
             return parsedate_to_datetime(raw).astimezone(timezone.utc)
@@ -651,17 +687,81 @@ def og_image(url: str) -> str:
     return image
 
 
+# ---------------------------------------------------------------------------
+# HTML 기사 목록 피드 (RSS 가 없는 매체 — 목록 페이지의 기사 카드를 직접 읽는다)
+#   동아사이언스 닷컴(과학동아·수학동아 발행사)은 RSS 가 없다. /ko/news 첫 페이지의
+#   기사 카드에서 제목·요약·날짜·사진을 읽어 feedparser 결과와 같은 모양(entries)으로 돌려준다.
+#   (2026-12-18 실측: 200 OK · 카드 20건 · 요약 130~150자 · 날짜 YYYY.MM.DD · 기사 본문 공개)
+# ---------------------------------------------------------------------------
+DONGASCIENCE_NEWS = "https://www.dongascience.com/ko/news"
+DONGASCIENCE_DEFAULT_IMAGE = "news-og.jpg"      # 기사 사진이 없을 때 붙는 자리표시 그림
+
+
+class ParsedFeed:
+    """feedparser 결과처럼 `.entries` 만 있는 최소 껍데기."""
+
+    def __init__(self, entries):
+        self.entries = entries
+
+
+def parse_dongascience_list(page: str):
+    """동아사이언스 닷컴 /ko/news 목록 HTML → feedparser entry 모양의 목록."""
+    entries = []
+    parts = re.split(r'<a href="(/ko/news/\d+)"', page or "")
+    for i in range(1, len(parts) - 1, 2):
+        link = "https://www.dongascience.com" + parts[i]
+        seg = parts[i + 1]
+        title_tag = re.search(r"<h3[^>]*>(.*?)</h3>", seg, re.S)
+        date_tag = re.search(r">\s*(\d{4})\.(\d{2})\.(\d{2})\s*<", seg)
+        if not title_tag or not date_tag:
+            continue
+        title = clean_text(title_tag.group(1))
+        if not title:
+            continue
+        desc_tag = re.search(r'<p[^>]*class="[^"]*leading-\[150%\][^"]*"[^>]*>(.*?)</p>', seg, re.S)
+        description = clean_text(desc_tag.group(1)) if desc_tag else ""
+        try:
+            published = datetime(int(date_tag.group(1)), int(date_tag.group(2)), int(date_tag.group(3)),
+                                 tzinfo=KST).astimezone(timezone.utc)
+        except ValueError:
+            continue
+        image_tag = re.search(r'<img[^>]+src="([^"]+)"', seg)
+        image = html.unescape(image_tag.group(1)) if image_tag else ""
+        if DONGASCIENCE_DEFAULT_IMAGE in image:
+            image = ""
+        entries.append({
+            "title": title,
+            "link": link,
+            "summary": description,
+            "published_parsed": published.timetuple()[:6],
+            "media_thumbnail": [{"url": image}] if image else [],
+        })
+    return entries
+
+
+HTML_FEEDS = {DONGASCIENCE_NEWS: parse_dongascience_list}
+
+
 def fetch_feed(url: str):
     last_error = None
+    html_parser = HTML_FEEDS.get(url)
     for attempt in range(3):
         try:
             response = requests.get(url, headers=UA, timeout=25)
             response.raise_for_status()
+            if html_parser:
+                return ParsedFeed(html_parser(response.text)), None
             return feedparser.parse(response.content), None
         except Exception as exc:  # noqa: BLE001
             last_error = f"{type(exc).__name__}: {exc}"
             time.sleep(1.5 * (attempt + 1))
     return None, last_error
+
+
+# 번역 API 가 한도를 넘기면 원문 대신 경고문을 돌려준다(예: MyMemory `MYMEMORY WARNING: …`).
+# 그런 응답은 번역이 아니므로 버리고 원문을 그대로 쓴다.
+BAD_TRANSLATION_RE = re.compile(
+    r"MYMEMORY WARNING|USED ALL AVAILABLE FREE TRANSLATIONS|QUERY LENGTH LIMIT|INVALID (?:LANGUAGE )?PAIR", re.I)
 
 
 def translate(text: str) -> str:
@@ -675,13 +775,18 @@ def translate(text: str) -> str:
             params={"client": "dict-chrome-ex", "sl": "en", "tl": "ko", "q": text},
             headers=UA, timeout=20,
         )
+        response.raise_for_status()
         data = response.json()
+        out = ""
         if isinstance(data, dict):
-            return clean_text(data.get("sentences", [{}])[0].get("trans", "")) or text
-        if isinstance(data, list):
+            out = clean_text(data.get("sentences", [{}])[0].get("trans", ""))
+        elif isinstance(data, list):
             if data and isinstance(data[0], list):
-                return clean_text(" ".join(str(x[0]) for x in data if x)) or text
-            return clean_text(" ".join(str(x) for x in data if isinstance(x, str))) or text
+                out = clean_text(" ".join(str(x[0]) for x in data if x))
+            else:
+                out = clean_text(" ".join(str(x) for x in data if isinstance(x, str)))
+        if out and not BAD_TRANSLATION_RE.search(out):
+            return out
     except Exception:
         pass
     try:
@@ -690,9 +795,13 @@ def translate(text: str) -> str:
             params={"q": text[:500], "langpair": "en|ko"},
             headers=UA, timeout=20,
         )
-        return clean_text(response.json()["responseData"]["translatedText"]) or text
+        response.raise_for_status()
+        out = clean_text(response.json()["responseData"]["translatedText"])
+        if out and not BAD_TRANSLATION_RE.search(out):
+            return out
     except Exception:
-        return text
+        pass
+    return text
 
 
 def fallback_editorial(title: str, description: str, english: bool):
@@ -803,7 +912,9 @@ STYLE_DEFAULT = """- 이 기사는 어른 매체 기사다. 초등 2~3학년이 
 - words 는 기사에 나온 어려운 낱말 3~4개와 초2~3이 이해할 쉬운 뜻."""
 
 # 어린이동아 — 이미 어린이 눈높이 기사이므로 원문의 문체·흐름·표현을 최대한 살려 다듬기만 한다.
-STYLE_KIDS_DONGA = """- 이 기사는 이미 어린이 눈높이로 쓴 「어린이동아」 기사다. 성인 매체를 아이용으로 고쳐 쓰는 것이 아니라,
+# 어린이를 위한 매체(어린이동아·어린이경제신문·과학향기 for Kids) — 이미 어린이 눈높이 기사이므로
+# 원문의 문체·흐름·표현을 최대한 살려 다듬기만 한다. (매체 이름은 {source} 자리에 들어간다)
+STYLE_KIDS_SOURCE = """- 이 기사는 이미 어린이 눈높이로 쓴 「{source}」 기사다. 성인 매체를 아이용으로 고쳐 쓰는 것이 아니라,
   원문의 문장 흐름·핵심 표현을 그대로 살려 다듬는다. 없던 표현이나 비유를 새로 지어 넣지 않는다.
 - 원문에 구연체('~답니다', '~지요')나 마무리 되묻기가 있어도 위 문체 규칙대로 '~해요'체로 고쳐 쓴다.
   사실과 순서는 바꾸지 않는다.
@@ -814,6 +925,8 @@ STYLE_KIDS_DONGA = """- 이 기사는 이미 어린이 눈높이로 쓴 「어�
   (원문이 짧아도 650자에 맞춰 사실을 더 자세히 풀어 쓴다). 첫 문단의 첫 문장도 원문의 사실을 그대로 두되,
   원문이 질문으로 시작하거나 끝나면 그 질문을 옮기지 말고 원문에 있는 사실로 시작하고 맺는다.
 - words 는 기사에 나온 어려운 낱말 3개와 초2~3이 이해할 쉬운 뜻."""
+# 예전 이름을 찾는 곳이 있어 그대로 둔다.
+STYLE_KIDS_DONGA = STYLE_KIDS_SOURCE.format(source="어린이동아")
 
 # ---------------------------------------------------------------------------
 # AI·번역체 표시 검사 (2026-12-11)
@@ -884,15 +997,18 @@ def ai_style_hint(hits):
     return "\n".join(lines)
 
 KIDS_DONGA = "어린이동아"
+# 어린이 눈높이로 이미 쓰인 매체 — 성인 매체처럼 '쉽게 다시 쓰기'를 걸지 않고 원문 흐름을 살린다.
+KIDS_STYLE_SOURCES = ("어린이동아", "어린이경제신문", "과학향기 for Kids")
 
 
 def build_prompt(article):
     """PROMPT 템플릿에 기사 한 건을 채워 넣는다 (네트워크·API 키 불필요).
 
-    출처가 어린이동아면 원문 문체를 살리는 지침을, 그 밖의 성인 매체는 쉽게 다시 쓰는 지침을 넣는다.
+    출처가 어린이 매체(KIDS_STYLE_SOURCES)면 원문 문체를 살리는 지침을, 그 밖의 성인 매체는 쉽게 다시 쓰는 지침을 넣는다.
     문체 규칙(VOICE_RULES)은 출처와 상관없이 늘 같은 것을 넣는다.
     """
-    style = STYLE_KIDS_DONGA if (article.get("source") or "").strip() == KIDS_DONGA else STYLE_DEFAULT
+    source = (article.get("source") or "").strip()
+    style = STYLE_KIDS_SOURCE.format(source=source) if source in KIDS_STYLE_SOURCES else STYLE_DEFAULT
     return PROMPT.format(title=article["title"], description=(article.get("description") or "")[:1500],
                          source=article["source"], style=style, voice=VOICE_RULES)
 
