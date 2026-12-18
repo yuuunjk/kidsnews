@@ -21,8 +21,9 @@
         아래 기사 2장은 두 칸으로 놓는다. 루틴 보상은 퀴즈를 다 맞힌 기사만 받는다 (index.html 캐시 갱신)
   r26 — 보던 지면·분야 칩을 sessionStorage 에만 기억 — 같은 창 새로고침은 그대로, 앱을 닫았다 열면
         오늘 지면 `전체`로 (2026-12-18) (index.html 캐시 갱신)
+  r27 — 루틴 앱의 신문 보상·미션 연동을 걷어냈다 — 신문은 읽기·퀴즈·기록 그 자체로 (2026-12-18) (index.html 캐시 갱신)
 */
-const VERSION = 'kidsnews-v1.3.0-r26';
+const VERSION = 'kidsnews-v1.3.0-r27';
 const CORE = [
   './',
   'index.html',
