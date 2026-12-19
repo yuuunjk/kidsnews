@@ -1,7 +1,39 @@
 {
  "version": 1,
- "updatedAt": "2026-12-19T03:59:48+09:00",
+ "updatedAt": "2026-12-20T05:34:51+09:00",
  "days": [
+  {
+   "date": "2026-12-20",
+   "articles": [
+    {
+     "title": "미토피아에서 벌어지는 밥친구들 이야기",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170596",
+     "source": "어린이동아",
+     "titles": [
+      "미토피아에서 벌어지는 밥친구들 이야기",
+      "미토피아 밥친구들: 하치와 뿌르륵 독방귀"
+     ]
+    },
+    {
+     "title": "하얀 털을 가진 판다가 다 자란 모습으로 나타났어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170582",
+     "source": "어린이동아",
+     "titles": [
+      "하얀 털을 가진 판다가 다 자란 모습으로 나타났어요",
+      "눈처럼 새하얀 판다도 있다!"
+     ]
+    },
+    {
+     "title": "어린이들이 기금을 모아 좋은 일을 해요",
+     "link": "https://www.timeforkids.com/g34/service-stars-mission-of-the-month-raise-money/",
+     "source": "TIME for Kids",
+     "titles": [
+      "어린이들이 기금을 모아 좋은 일을 해요",
+      "Mission: Raise Money"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-19",
    "articles": [
