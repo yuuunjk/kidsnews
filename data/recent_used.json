@@ -1,7 +1,39 @@
 {
  "version": 1,
- "updatedAt": "2026-12-20T05:34:51+09:00",
+ "updatedAt": "2026-12-21T05:27:33+09:00",
  "days": [
+  {
+   "date": "2026-12-21",
+   "articles": [
+    {
+     "title": "네이처가 뽑은 올해 최고의 과학 사진",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170593",
+     "source": "어린이동아",
+     "titles": [
+      "네이처가 뽑은 올해 최고의 과학 사진",
+      "네이처가 뽑은 올해 최고의 과학 사진은?"
+     ]
+    },
+    {
+     "title": "세계기록을 세운 어린이들의 놀라운 도전",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170595",
+     "source": "어린이동아",
+     "titles": [
+      "세계기록을 세운 어린이들의 놀라운 도전",
+      "최연소 책 편집, 가장 길게 슬라임 늘리기!"
+     ]
+    },
+    {
+     "title": "영국 춤 경연 대회 스트릭틀리 컴 댄싱 2026 우승자가 나왔어요",
+     "link": "https://www.bbc.co.uk/newsround/articles/cqzjjy9n94l9o?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "영국 춤 경연 대회 스트릭틀리 컴 댄싱 2026 우승자가 나왔어요",
+      "Strictly Come Dancing 2026: Who won the glitterball trophy?"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-20",
    "articles": [
