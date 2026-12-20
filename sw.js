@@ -22,8 +22,9 @@
   r26 — 보던 지면·분야 칩을 sessionStorage 에만 기억 — 같은 창 새로고침은 그대로, 앱을 닫았다 열면
         오늘 지면 `전체`로 (2026-12-18) (index.html 캐시 갱신)
   r27 — 루틴 앱의 신문 보상·미션 연동을 걷어냈다 — 신문은 읽기·퀴즈·기록 그 자체로 (2026-12-18) (index.html 캐시 갱신)
+  r28 — 기사 읽기 창 본문 위에 원문 사진·출처 표시(사진 없거나 못 불러오면 숨김), 사진 주소의 HTML 엔티티(&#038;) 정리 (index.html 캐시 갱신)
 */
-const VERSION = 'kidsnews-v1.3.0-r27';
+const VERSION = 'kidsnews-v1.3.0-r28';
 const CORE = [
   './',
   'index.html',

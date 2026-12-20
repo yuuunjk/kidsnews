@@ -459,6 +459,23 @@ def entry_time(entry):
     return None
 
 
+def clean_image_url(url: str) -> str:
+    """사진 주소에 섞여 온 HTML 엔티티(&#038; · &amp;)를 & 로 되돌린다.
+
+    TIME for Kids RSS 의 media:thumbnail 은 `?w=150&#038;h=150&#038;crop=1` 처럼
+    숫자 엔티티가 그대로 온다(r28). 그대로 두면 주소의 쿼리가 `w=150&amp;#038;h=150`
+    으로 깨져 사진 크기·자르기 파라미터가 먹지 않는다. 두 번 감싸 온 경우까지
+    풀도록 값이 그대로일 때까지 몇 번 돌린다.
+    """
+    text = str(url or "").strip()
+    for _ in range(3):
+        fixed = html.unescape(text)
+        if fixed == text:
+            break
+        text = fixed
+    return text.strip()
+
+
 def entry_image(entry):
     value = ""
     for content in entry.get("content", []) or []:
@@ -467,10 +484,10 @@ def entry_image(entry):
             break
     match = re.search(r'<img[^>]+src="([^"]+)"', value)
     if match:
-        return html.unescape(match.group(1))
+        return clean_image_url(match.group(1))
     for thumb in entry.get("media_thumbnail", []) or []:
         if thumb.get("url"):
-            return thumb["url"]
+            return clean_image_url(thumb["url"])
     return ""
 
 
@@ -680,7 +697,7 @@ def og_image(url: str) -> str:
         if not match:
             match = re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', response.text)
         if match:
-            image = html.unescape(match.group(1)).strip()
+            image = clean_image_url(match.group(1))
     except Exception:
         image = ""
     OG_CACHE[url] = image
@@ -726,7 +743,7 @@ def parse_dongascience_list(page: str):
         except ValueError:
             continue
         image_tag = re.search(r'<img[^>]+src="([^"]+)"', seg)
-        image = html.unescape(image_tag.group(1)) if image_tag else ""
+        image = clean_image_url(image_tag.group(1)) if image_tag else ""
         if DONGASCIENCE_DEFAULT_IMAGE in image:
             image = ""
         entries.append({
@@ -2455,7 +2472,7 @@ NOT_PHOTO_RE = re.compile(
 
 def valid_photo(url: str) -> str:
     """기사 사진으로 쓸 수 있는 주소인지 — http(s) 이고 로고·자리표시 그림이 아닐 때만 돌려준다."""
-    url = (url or "").strip()
+    url = clean_image_url(url)
     if not url.lower().startswith(("http://", "https://")):
         return ""
     if re.search(r"\.svg(?:\?|$)", url, re.I):
@@ -2507,7 +2524,7 @@ def donga_photo_detail(link: str) -> dict:
         if not match:
             match = re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', page)
         if match:
-            detail["image"] = html.unescape(match.group(1)).strip()
+            detail["image"] = clean_image_url(match.group(1))
         start = page.find('itemprop="articleBody"')
         if start < 0:
             start = page.find("article-view-content-div")
@@ -2744,7 +2761,7 @@ def build_shorts(pool, existing_shorts, use_gemini=True, recent_shorts=None,
         if not lines:
             return None
         if not donga:
-            image = item.get("image") or og_image(item["link"])
+            image = clean_image_url(item.get("image") or og_image(item["link"]))
         short = {
             "id": f"s{len(out) + 1}",
             "kind": "사진" if image else "단신",
