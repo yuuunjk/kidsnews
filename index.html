@@ -2185,7 +2185,14 @@ function openArticle(id){
     : (done ? '✓ 오늘 읽은 기사로 기록됐어요.' : '두 문제를 모두 풀면 오늘의 읽은 기사로 기록돼요.');
   $('veil').classList.add('open');
   document.body.style.overflow = 'hidden';
-  $('close').focus();
+  const resetArticleScroll = () => {
+    $('veil').scrollTop = 0;
+    document.querySelectorAll('#veil .sheet, #veil .body, #veil .col-l, #veil .col-r').forEach(el => { el.scrollTop = 0; });
+  };
+  resetArticleScroll();
+  try { $('close').focus({ preventScroll: true }); } catch (_) { $('close').focus(); }
+  resetArticleScroll();
+  requestAnimationFrame(resetArticleScroll);
 }
 function closeSheet(){
   $('veil').classList.remove('open');
@@ -2377,7 +2384,14 @@ function openShort(id){
   else img.style.display = 'none';
   $('shortVeil').classList.add('open');
   document.body.style.overflow = 'hidden';
-  $('shortClose').focus();
+  const resetShortScroll = () => {
+    $('shortVeil').scrollTop = 0;
+    document.querySelectorAll('#shortVeil .sheet, #shortVeil .short-sheet, #shortVeil .body, #shortVeil .short-body').forEach(el => { el.scrollTop = 0; });
+  };
+  resetShortScroll();
+  try { $('shortClose').focus({ preventScroll: true }); } catch (_) { $('shortClose').focus(); }
+  resetShortScroll();
+  requestAnimationFrame(resetShortScroll);
 }
 function closeShort(){
   $('shortVeil').classList.remove('open');
