@@ -1,7 +1,39 @@
 {
  "version": 1,
- "updatedAt": "2026-12-23T05:24:14+09:00",
+ "updatedAt": "2026-12-24T05:25:55+09:00",
  "days": [
+  {
+   "date": "2026-12-24",
+   "articles": [
+    {
+     "title": "어린이 캐릭터 '치타부', 해남 공룡박물관에서 만나요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170645",
+     "source": "어린이동아",
+     "titles": [
+      "어린이 캐릭터 '치타부', 해남 공룡박물관에서 만나요",
+      "애니메이션에서 박물관까지… 어린이 캐릭터 ‘치타부’, 해남 공룡 만나다"
+     ]
+    },
+    {
+     "title": "스페이스엑스가 스타십 로켓의 모든 부품을 다시 받아내는 데 성공했어요",
+     "link": "https://www.bbc.co.uk/newsround/articles/ck799ngxqprqo?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "스페이스엑스가 스타십 로켓의 모든 부품을 다시 받아내는 데 성공했어요",
+      "SpaceX makes history catching all parts of Starship rocket"
+     ]
+    },
+    {
+     "title": "축구 선수 황희찬 2경기 연속 골… 샬케04 안방 첫 승리 이끌어",
+     "link": "https://www.donga.com/news/Sports/article/all/20261221/135236240/1",
+     "source": "동아일보",
+     "titles": [
+      "축구 선수 황희찬 2경기 연속 골… 샬케04 안방 첫 승리 이끌어",
+      "‘황소’ 황희찬 2경기 연속골…샬케, 안방서 6경기 골 가뭄 끝내"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-23",
    "articles": [
