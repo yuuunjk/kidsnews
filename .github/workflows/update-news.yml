@@ -1,13 +1,19 @@
 name: 오늘의 신문 — 매일 아침 뉴스 갱신
 
 # 매일 새벽 03:09 · 04:09 · 05:09 KST에 세 번 돕니다(서버 몰림을 피해 9분에 분산).
-# 이미 오늘 지면이 있으면 자동 실행은 건너뛰고, 필요할 때 손으로도 돌릴 수 있어요.
+# 이미 오늘 지면이 있으면 자동 실행(schedule)과 force 없는 수동 실행은 건너뜁니다.
+# 손으로 다시 발행하려면 workflow_dispatch의 force를 체크(true)하세요 — 그때만 오늘 지면을 덮어씁니다.
 on:
   schedule:
     - cron: "9 18 * * *"   # 03:09 KST (UTC 전날 18:09)
     - cron: "9 19 * * *"   # 04:09 KST (UTC 전날 19:09)
     - cron: "9 20 * * *"   # 05:09 KST (UTC 전날 20:09)
   workflow_dispatch:
+    inputs:
+      force:
+        type: boolean
+        default: false
+        description: "오늘 지면이 이미 있어도 강제 재발행"
 
 permissions:
   contents: write
@@ -25,12 +31,17 @@ jobs:
 
       - name: 오늘 지면이 이미 있는지 확인
         id: today
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE: ${{ inputs.force }}
         run: |
           today=$(TZ=Asia/Seoul date +%F)
           feed_date=$(python3 -c 'import json;print(str(json.load(open("data/feed.json", encoding="utf-8")).get("date", "")).strip())' 2>/dev/null || true)
-          echo "오늘(KST) ${today} · 지면 날짜 ${feed_date:-(없음)}"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$feed_date" = "$today" ]; then
-            echo "오늘 지면이 이미 있어요 — 이번 자동 실행은 건너뜁니다."
+          echo "오늘(KST) ${today} · 지면 날짜 ${feed_date:-(없음)} · 이벤트 ${EVENT_NAME} · 강제 재발행 ${FORCE:-false}"
+          # schedule이거나, workflow_dispatch에서 force가 true가 아니면 오늘 지면이 있을 때 건너뜁니다.
+          # force=true인 수동 실행일 때만 오늘 지면을 덮어씁니다.
+          if [ "$feed_date" = "$today" ] && { [ "$EVENT_NAME" = "schedule" ] || [ "$FORCE" != "true" ]; }; then
+            echo "오늘 지면이 이미 있어요 — 이번 실행은 건너뜁니다."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
