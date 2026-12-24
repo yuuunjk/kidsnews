@@ -1,7 +1,39 @@
 {
  "version": 1,
- "updatedAt": "2026-12-24T05:25:55+09:00",
+ "updatedAt": "2026-12-25T05:23:50+09:00",
  "days": [
+  {
+   "date": "2026-12-25",
+   "articles": [
+    {
+     "title": "로봇 마라톤 완주와 인공지능 전략, 올해의 과학 뉴스에 뽑혔어요",
+     "link": "https://www.dongascience.com/ko/news/81553",
+     "source": "동아사이언스",
+     "titles": [
+      "로봇 마라톤 완주와 인공지능 전략, 올해의 과학 뉴스에 뽑혔어요",
+      "사족보행로봇 마라톤 완주·국가 AI 전략…2026년 국내10대 과학기술 뉴스"
+     ]
+    },
+    {
+     "title": "인기 낮은 올림픽 종목 퇴출 찬반 논쟁",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170651",
+     "source": "어린이동아",
+     "titles": [
+      "인기 낮은 올림픽 종목 퇴출 찬반 논쟁",
+      "인기 낮은 올림픽 종목 퇴출 찬반… \"시대 변화에 맞춰야\" vs \"오랜 전통 지켜야\""
+     ]
+    },
+    {
+     "title": "미국 전역에 몰아친 심한 날씨로 크리스마스 여행길이 멈췄어요",
+     "link": "https://www.bbc.co.uk/newsround/articles/c65yyx7ndg3ro?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "미국 전역에 몰아친 심한 날씨로 크리스마스 여행길이 멈췄어요",
+      "Severe weather causes Christmas travel chaos for millions across the US"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-24",
    "articles": [
@@ -698,67 +730,6 @@
      "titles": [
       "배드민턴 안세영 선수, 57연승 달리며 한 시즌 최다 연승 눈앞에",
       "‘역전 여제’ 안세영, 57연승 질주… 시즌 12승-최다 연승 신기록 초읽기"
-     ]
-    }
-   ]
-  },
-  {
-   "date": "2026-12-10",
-   "articles": [
-    {
-     "title": "기억을 품은 신기한 도서관 이야기",
-     "link": "https://www.timeforkids.com/g34/a-library-of-memories/",
-     "source": "TIME for Kids",
-     "titles": [
-      "기억을 품은 신기한 도서관 이야기"
-     ]
-    },
-    {
-     "title": "250만 년 전 인류, 커다란 코끼리를 여럿이 힘을 모아 나눠 먹었어요",
-     "link": "https://www.bbc.co.uk/news/articles/cr8943k4890lo",
-     "source": "BBC World",
-     "titles": [
-      "250만 년 전 인류, 커다란 코끼리를 여럿이 힘을 모아 나눠 먹었어요"
-     ]
-    },
-    {
-     "title": "우주로 가는 꿈이 자라나는 곳, 텍사스 A&M 대학교 우주 연구소",
-     "link": "https://www.nasa.gov/centers-and-facilities/johnson/texas-am-university-opens-space-institute-near-nasa-johnson/",
-     "source": "NASA",
-     "titles": [
-      "우주로 가는 꿈이 자라나는 곳, 텍사스 A&M 대학교 우주 연구소"
-     ]
-    },
-    {
-     "title": "우주로 가는 유로파 클리퍼, 지구를 스쳐 지나간 날!",
-     "link": "https://science.nasa.gov/missions/europa-clipper/nasas-europa-clipper-spotted-by-palomar-observatory-hale-telescope/",
-     "source": "NASA",
-     "titles": [
-      "우주로 가는 유로파 클리퍼, 지구를 스쳐 지나간 날!"
-     ]
-    },
-    {
-     "title": "2027년 5월부터 영국에서 16세 미만은 누리소통망(SNS)을 못 써요!",
-     "link": "https://www.bbc.co.uk/newsround/articles/cjdx1kgny6n0o?at_medium=RSS&at_campaign=rss",
-     "source": "BBC Newsround",
-     "titles": [
-      "2027년 5월부터 영국에서 16세 미만은 누리소통망(SNS)을 못 써요!"
-     ]
-    },
-    {
-     "title": "밀라노 올림픽 금빛 질주 쇼트트랙 언니들, 최고 팀에 뽑혔어요!",
-     "link": "https://www.donga.com/news/Sports/article/all/20261209/135166975/1",
-     "source": "동아일보",
-     "titles": [
-      "밀라노 올림픽 금빛 질주 쇼트트랙 언니들, 최고 팀에 뽑혔어요!"
-     ]
-    },
-    {
-     "title": "축구 경기에서 나온 판정 실수, 왜 이런 일이 생겼을까?",
-     "link": "https://www.bbc.co.uk/sport/football/articles/cwx2e13n83z7o?at_medium=RSS&at_campaign=rss",
-     "source": "BBC Sport",
-     "titles": [
-      "축구 경기에서 나온 판정 실수, 왜 이런 일이 생겼을까?"
      ]
     }
    ]
