@@ -8,7 +8,8 @@
    "2026-12-22",
    "2026-12-23",
    "2026-12-24",
-   "2026-12-25"
+   "2026-12-25",
+   "2026-12-26"
   ],
   "articles": [
    {
@@ -514,9 +515,81 @@
      "관계 기관은 위험한 지역의 사람들에게 외출을 줄이고 안전한 곳에 머물라고 당부했어요. 날씨가 좋아질 때까지는 교통수단 이용이 어려울 수 있어요. 사람들은 일기예보를 자주 확인하며 날씨가 풀리기를 기다리고 있어요."
     ],
     "knowledge": false
+   },
+   {
+    "key": "https://kids.donga.com/news/articleView.html?idxno=170642",
+    "date": "2026-12-26",
+    "id": "a2",
+    "field": "sci",
+    "tag": "과학·우주",
+    "source": "어린이동아",
+    "sourceDate": "12월 23일",
+    "title": "뜨거워지는 지구와 미래에서 온 소녀",
+    "deck": "지구 온난화와 기후 변화의 심각성을 알아보는 이야기예요.",
+    "why": "지구의 온도가 자꾸 올라가면 빙하가 녹아 바닷물이 불어나고, 날씨가 너무 더워져서 살기 힘든 곳이 늘어나기 때문에 환경을 지켜야 해요.",
+    "chars": 488,
+    "img": "https://cdn.kids.donga.com/news/photo/202612/170642_269175_934.jpg",
+    "imageCredit": "사진 어린이동아",
+    "words": [
+     {
+      "w": "기후 변화",
+      "d": "오랜 기간 동안 지구의 평균 날씨가 크게 달라지는 현상이에요."
+     },
+     {
+      "w": "열대화",
+      "d": "지구의 온도가 지나치게 높아져서 날씨가 아주 뜨거워지는 것이에요."
+     },
+     {
+      "w": "폭염",
+      "d": "매우 심한 더위가 며칠 동안 계속되는 현상이에요."
+     }
+    ],
+    "body": [
+     "여름 방학을 맞아 제주도에서 한 달을 보내게 된 시오는 방독면을 쓴 수상한 소녀 린을 만나요. 린은 자신이 2095년의 미래 지구에서 왔다고 말해요. 린이 살던 미래에는 공기가 오염되고 물이 부족해서 일상생활조차 아주 어려워졌어요.",
+     "지구의 온도가 계속 높아지면서 폭염과 가뭄이 점점 심해지고 있어요. 바닷물이 차올라서 사람들이 원래 살던 곳을 떠나야 할 수도 있어요. 지구 온난화는 우리 삶에 커다란 위험을 가져다주는 무서운 변화예요.",
+     "처음에는 린의 말을 믿지 않던 시오도 린이 들려주는 이야기를 통해 심각성을 깨닫게 돼요. 린과의 만남은 지구가 왜 점점 뜨거워지는지 그 원인과 영향을 깊이 생각하게 만들어 주어요. 환경을 지키는 일이 얼마나 중요한지 보여 주는 사건이에요.",
+     "기후 변화와 열대화는 우리 모두가 함께 해결해야 하는 커다란 문제예요. 앞으로 지구의 온도를 낮추기 위해 어떤 노력을 해야 할지 관심을 가져야 해요. 작은 실천들이 모여서 우리의 미래를 바꿀 수 있어요."
+    ],
+    "knowledge": true
+   },
+   {
+    "key": "https://www.bbc.co.uk/news/articles/cr200g58l81yo?at_medium=RSS&at_campaign=rss",
+    "date": "2026-12-26",
+    "id": "a3",
+    "field": "world",
+    "tag": "세상·문화",
+    "source": "BBC World",
+    "sourceDate": "12월 24일",
+    "title": "우주 망원경이 크리스마스 트리 모양의 별 모임을 찍었어요",
+    "deck": "찬드라 관측선이 반짝이는 별 모임 사진을 보내왔어요.",
+    "why": "우주에는 눈에 보이지 않는 먼지와 가스가 아주 많아요. 찬드라 관측선은 사람이 볼 수 없는 X선을 써서 이 구름 속을 들여다보며 숨어 있는 별들을 찾아냈어요.",
+    "chars": 450,
+    "img": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/8da9/live/e0bcb2c0-ff9c-11f1-ac92-95e673322aa2.jpg",
+    "imageCredit": "사진 BBC World",
+    "words": [
+     {
+      "w": "성단",
+      "d": "많은 별이 모여 있는 무리"
+     },
+     {
+      "w": "관측선",
+      "d": "우주나 하늘의 상태를 살피는 배나 기계"
+     },
+     {
+      "w": "가스",
+      "d": "기체 상태의 물질"
+     }
+    ],
+    "body": [
+     "미국 항공우주국 나사가 크리스마스 트리처럼 반짝이는 별 모임 사진을 공개했어요. 찬드라 관측선은 우주 먼지와 가스 구름 속에서 빛나는 별들을 찾아냈어요. 이 별들은 반짝이는 색동 장식품처럼 보여서 눈길을 끌었어요.",
+     "이 별 모임의 공식 이름은 NGC 2264예요. 과학자들은 어린 별들이 모여 있는 이 구역을 크리스마스 트리 성단(별 무리)이라고 부르기로 했어요. 사진 속 별들은 가스와 먼지 속에서 환하게 빛나고 있었어요.",
+     "찬드라 관측선은 X선을 사용해 우주를 관찰하는 장치예요. 눈에 보이지 않는 빛을 찾아내어 먼 곳의 별 모양을 선명하게 보여 주어요. 과학자들은 이 장치 덕분에 우주에 있는 별의 모습을 자세히 알 수 있게 되었어요.",
+     "나사는 앞으로도 우주 망원경을 이용해 새로운 별과 은하를 계속 찾을 계획이에요. 이번에 찍은 사진은 우주 과학자들이 별이 태어나는 과정을 연구하는 데 큰 도움을 줄 거예요."
+    ],
+    "knowledge": true
    }
   ],
-  "knowledgeCount": 8,
+  "knowledgeCount": 10,
   "knowledgeDate": "2026-12-21"
  },
  "weekend": {
@@ -525,106 +598,328 @@
   "edition": 360,
   "title": "12월 21일~26일",
   "engine": "gemini",
-  "generatedAt": "2026-12-21T05:27:33+09:00",
-  "articleCount": 3,
-  "knowledgeCount": 1,
+  "generatedAt": "2026-12-26T05:26:54+09:00",
+  "articleCount": 16,
+  "knowledgeCount": 10,
   "ox": [
    {
     "tag": "과학·우주",
     "field": "sci",
-    "src": "어린이동아 · 12월 18일",
-    "credit": "어린이동아 · 네이처가 뽑은 올해 최고의 과학 사진",
-    "articleKey": "https://kids.donga.com/news/articleView.html?idxno=170593",
-    "q": "국제학술지 네이처가 발표한 올해 최고의 과학 사진 속에는 약 50년 만의 유인 달 탐사에 나선 우주비행사의 모습이 담겨 있어요.",
-    "mark": "유인",
+    "src": "어린이동아 · 12월 23일",
+    "credit": "어린이동아 · 뜨거워지는 지구와 미래에서 온 소녀",
+    "articleKey": "https://kids.donga.com/news/articleView.html?idxno=170642",
+    "q": "지구 온난화로 바닷물이 차올라서 사람들이 원래 살던 곳을 떠나야 할 수도 있어요.",
+    "mark": "차올라서",
     "a": true,
-    "why": "네이처가 발표한 올해 최고의 과학 사진에는 약 50년 만의 유인 달 탐사에 나선 우주비행사의 모습이 담겨 있어요."
-   },
-   {
-    "tag": "스포츠",
-    "field": "sport",
-    "src": "어린이동아 · 12월 18일",
-    "credit": "어린이동아 · 세계기록을 세운 어린이들의 놀라운 도전",
-    "articleKey": "https://kids.donga.com/news/articleView.html?idxno=170595",
-    "q": "기네스 세계기록은 운동선수처럼 뛰어난 실력을 갖추거나 큰 대회에서 우승해야만 세울 수 있어요.",
-    "mark": "우승",
-    "a": false,
-    "why": "기네스 세계기록은 꼭 운동선수처럼 뛰어난 실력을 갖추거나 큰 대회에서 우승해야만 세울 수 있는 것은 아니에요."
+    "why": "지구의 온도가 계속 높아지면서 폭염과 가뭄이 심해지고 바닷물이 차올라 삶의 터전을 떠날 수 있어요."
    },
    {
     "tag": "세상·문화",
     "field": "world",
-    "src": "BBC Newsround · 12월 20일",
-    "credit": "BBC Newsround · 영국 춤 경연 대회 스트릭틀리 컴 댄싱 2026 우승자가 나왔어요",
-    "articleKey": "https://www.bbc.co.uk/newsround/articles/cqzjjy9n94l9o?at_medium=RSS&at_campaign=rss",
-    "q": "스트릭틀리 컴 댄싱 2026 프로그램은 유명인들이 전문 무용수와 짝을 이루어 춤을 배우고 경연을 펼치는 방식으로 진행돼요.",
-    "mark": "무용수",
-    "a": true,
-    "why": "출연자들은 전문가인 무용수들과 팀을 이루어 춤을 배우고 경연을 펼쳐요."
-   },
-   {
-    "tag": "스포츠",
-    "field": "sport",
-    "src": "어린이동아 · 12월 18일",
-    "credit": "어린이동아 · 세계기록을 세운 어린이들의 놀라운 도전",
-    "articleKey": "https://kids.donga.com/news/articleView.html?idxno=170595",
-    "q": "영국의 제이스 조이스는 7세 290일의 나이로 책의 최연소 편집자가 되었어요.",
-    "mark": "편집자",
-    "a": true,
-    "why": "제이스 조이스는 어린아이들의 이야기를 담은 책을 만들어 최연소 편집자가 되었어요."
+    "src": "BBC World · 12월 24일",
+    "credit": "BBC World · 우주 망원경이 크리스마스 트리 모양의 별 모임을 찍었어요",
+    "articleKey": "https://www.bbc.co.uk/news/articles/cr200g58l81yo?at_medium=RSS&at_campaign=rss",
+    "q": "찬드라 관측선은 가시광선을 사용해 우주 먼지와 가스 구름 속에서 빛나는 별들을 찾아내요.",
+    "mark": "가시광선",
+    "a": false,
+    "why": "찬드라 관측선은 눈에 보이지 않는 X선을 사용해 우주를 관찰하는 장치예요."
    },
    {
     "tag": "세상·문화",
     "field": "world",
-    "src": "BBC Newsround · 12월 20일",
-    "credit": "BBC Newsround · 영국 춤 경연 대회 스트릭틀리 컴 댄싱 2026 우승자가 나왔어요",
-    "articleKey": "https://www.bbc.co.uk/newsround/articles/cqzjjy9n94l9o?at_medium=RSS&at_campaign=rss",
-    "q": "스트릭틀리 컴 댄싱 2026 프로그램은 매주 투표를 통해 가장 많은 표를 받은 팀이 탈락하는 규칙을 가지고 있어요.",
-    "mark": "많은",
+    "src": "BBC Newsround · 12월 23일",
+    "credit": "BBC Newsround · 스페이스엑스가 스타십 로켓의 모든 부품을 다시 받아내는 데 성공했어요",
+    "articleKey": "https://www.bbc.co.uk/newsround/articles/ck799ngxqprqo?at_medium=RSS&at_campaign=rss",
+    "q": "한 번 쓴 로켓 부품을 버리지 않고 다시 사용하면 우주로 가는 비용을 크게 줄일 수 있어요.",
+    "mark": "줄일 수",
+    "a": true,
+    "why": "로켓을 만드는 데는 많은 돈과 시간이 들어가기 때문에 부품을 회수하여 다시 사용하면 비용을 크게 줄일 수 있어요."
+   },
+   {
+    "tag": "과학·우주",
+    "field": "sci",
+    "src": "어린이동아 · 12월 22일",
+    "credit": "어린이동아 · 267년 전 조선이 관측한 핼리혜성 기록 유네스코 재도전",
+    "articleKey": "https://kids.donga.com/news/articleView.html?idxno=170623",
+    "q": "혜성은 얼음과 먼지, 돌 등으로 이뤄진 천체로 태양으로 가까이 향할 때 짧은 꼬리가 생겨요.",
+    "mark": "짧은",
     "a": false,
-    "why": "매주 투표를 통해 가장 적은 표를 받은 팀이 탈락하는 규칙을 가지고 있어요."
+    "why": "혜성은 태양으로 가까이 향할 때 빛나는 긴 꼬리가 생겨요."
+   },
+   {
+    "tag": "생활·경제",
+    "field": "eco",
+    "src": "동아일보 · 12월 23일",
+    "credit": "동아일보 · 한국수력원자력, 원자력으로 청정수소 만든다",
+    "articleKey": "https://www.donga.com/news/Economy/article/all/20261222/135241928/2",
+    "q": "원자력발전의 안정적인 전력 공급 능력을 활용하면 수소를 안정적으로 만들어낼 수 있어요.",
+    "mark": "활용하면",
+    "a": true,
+    "why": "한국수력원자력은 원자력발전과 수소를 결합하여 청정수소를 안정적으로 생산하는 실증 플랜트를 짓고 있어요."
    }
   ],
-  "cross": null,
+  "cross": {
+   "rows": 5,
+   "cols": 5,
+   "cells": [
+    {
+     "r": 0,
+     "c": 0,
+     "ch": "오"
+    },
+    {
+     "r": 0,
+     "c": 3,
+     "ch": "편"
+    },
+    {
+     "r": 0,
+     "c": 4,
+     "ch": "견"
+    },
+    {
+     "r": 1,
+     "c": 0,
+     "ch": "륜"
+    },
+    {
+     "r": 1,
+     "c": 3,
+     "ch": "집"
+    },
+    {
+     "r": 2,
+     "c": 0,
+     "ch": "기"
+    },
+    {
+     "r": 2,
+     "c": 1,
+     "ch": "상"
+    },
+    {
+     "r": 2,
+     "c": 2,
+     "ch": "학"
+    },
+    {
+     "r": 2,
+     "c": 3,
+     "ch": "자"
+    },
+    {
+     "r": 3,
+     "c": 2,
+     "ch": "술"
+    },
+    {
+     "r": 4,
+     "c": 2,
+     "ch": "지"
+    }
+   ],
+   "given": [
+    [
+     0,
+     0
+    ]
+   ],
+   "words": [
+    {
+     "no": 1,
+     "dir": "d",
+     "r": 0,
+     "c": 0,
+     "ans": "오륜기",
+     "clue": "파랑, 노랑, 검정, 초록, 빨강의 고리 다섯 개가 그려진 올림픽 기",
+     "src": "어린이동아 · 12월 23일",
+     "cells": [
+      [
+       0,
+       0
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       2,
+       0
+      ]
+     ]
+    },
+    {
+     "no": 2,
+     "dir": "a",
+     "r": 0,
+     "c": 3,
+     "ans": "편견",
+     "clue": "공평하지 않고 한쪽으로 치우친 생각을 말해요.",
+     "src": "어린이동아 · 12월 22일",
+     "cells": [
+      [
+       0,
+       3
+      ],
+      [
+       0,
+       4
+      ]
+     ]
+    },
+    {
+     "no": 2,
+     "dir": "d",
+     "r": 0,
+     "c": 3,
+     "ans": "편집자",
+     "clue": "책이나 신문 등의 글과 그림을 모아서 다듬고 정리하는 사람이에요.",
+     "src": "어린이동아 · 12월 18일",
+     "cells": [
+      [
+       0,
+       3
+      ],
+      [
+       1,
+       3
+      ],
+      [
+       2,
+       3
+      ]
+     ]
+    },
+    {
+     "no": 3,
+     "dir": "a",
+     "r": 2,
+     "c": 0,
+     "ans": "기상학자",
+     "clue": "날씨와 기후를 연구하는 사람",
+     "src": "BBC Newsround · 12월 24일",
+     "cells": [
+      [
+       2,
+       0
+      ],
+      [
+       2,
+       1
+      ],
+      [
+       2,
+       2
+      ],
+      [
+       2,
+       3
+      ]
+     ]
+    },
+    {
+     "no": 4,
+     "dir": "d",
+     "r": 2,
+     "c": 2,
+     "ans": "학술지",
+     "clue": "학문이나 과학에 대한 전문적인 글을 모아서 정기적으로 발행하는 책이에요.",
+     "src": "어린이동아 · 12월 18일",
+     "cells": [
+      [
+       2,
+       2
+      ],
+      [
+       3,
+       2
+      ],
+      [
+       4,
+       2
+      ]
+     ]
+    }
+   ]
+  },
   "best": [
    {
     "id": "a3",
-    "key": "https://www.bbc.co.uk/newsround/articles/cqzjjy9n94l9o?at_medium=RSS&at_campaign=rss",
+    "key": "https://www.bbc.co.uk/news/articles/cr200g58l81yo?at_medium=RSS&at_campaign=rss",
     "field": "world",
     "tag": "세상·문화",
-    "title": "영국 춤 경연 대회 스트릭틀리 컴 댄싱 2026 우승자가 나왔어요",
-    "deck": "영국에서 유명한 춤 경연 대회인 스트릭틀리 컴 댄싱 2026에서 우승자가 결정되었어요.",
-    "source": "BBC Newsround",
-    "sourceDate": "12월 20일",
-    "img": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/cc6a/live/cd27df60-fc58-11f1-83aa-1be806eb3ef7.jpg",
-    "imageCredit": "사진 BBC Newsround",
-    "kw": "경연"
+    "title": "우주 망원경이 크리스마스 트리 모양의 별 모임을 찍었어요",
+    "deck": "찬드라 관측선이 반짝이는 별 모임 사진을 보내왔어요.",
+    "source": "BBC World",
+    "sourceDate": "12월 24일",
+    "img": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/8da9/live/e0bcb2c0-ff9c-11f1-ac92-95e673322aa2.jpg",
+    "imageCredit": "사진 BBC World",
+    "kw": "성단"
    },
    {
     "id": "a2",
-    "key": "https://kids.donga.com/news/articleView.html?idxno=170595",
+    "key": "https://kids.donga.com/news/articleView.html?idxno=170642",
+    "field": "sci",
+    "tag": "과학·우주",
+    "title": "뜨거워지는 지구와 미래에서 온 소녀",
+    "deck": "지구 온난화와 기후 변화의 심각성을 알아보는 이야기예요.",
+    "source": "어린이동아",
+    "sourceDate": "12월 23일",
+    "img": "https://cdn.kids.donga.com/news/photo/202612/170642_269175_934.jpg",
+    "imageCredit": "사진 어린이동아",
+    "kw": "기후 변화"
+   },
+   {
+    "id": "a2",
+    "key": "https://kids.donga.com/news/articleView.html?idxno=170651",
     "field": "sport",
     "tag": "스포츠",
-    "title": "세계기록을 세운 어린이들의 놀라운 도전",
-    "deck": "자신이 좋아하는 일에 꾸준히 도전해 세계기록을 세운 어린이들의 이야기예요.",
+    "title": "인기 낮은 올림픽 종목 퇴출 찬반 논쟁",
+    "deck": "올림픽에서 인기가 낮은 종목을 빼야 하는지를 두고 여러 의견이 나오고 있어요.",
     "source": "어린이동아",
-    "sourceDate": "12월 18일",
-    "img": "https://cdn.kids.donga.com/news/photo/202612/170595_269047_1019.jpg",
+    "sourceDate": "12월 23일",
+    "img": "https://cdn.kids.donga.com/news/photo/202612/170651_269193_3039.jpg",
     "imageCredit": "사진 어린이동아",
-    "kw": "편집자"
+    "kw": "퇴출"
+   },
+   {
+    "id": "a3",
+    "key": "https://www.donga.com/news/Economy/article/all/20261222/135241928/2",
+    "field": "eco",
+    "tag": "생활·경제",
+    "title": "한국수력원자력, 원자력으로 청정수소 만든다",
+    "deck": "한수원이 원자력발전 기술을 활용해 청정수소 생산을 준비하고 있어요.",
+    "source": "동아일보",
+    "sourceDate": "12월 23일",
+    "img": "https://dimg.donga.com/wps/NEWS/IMAGE/2026/12/22/135241926.3.jpeg",
+    "imageCredit": "사진 동아일보",
+    "kw": "탄소중립"
    },
    {
     "id": "a1",
-    "key": "https://kids.donga.com/news/articleView.html?idxno=170593",
+    "key": "https://www.dongascience.com/ko/news/81553",
     "field": "sci",
     "tag": "과학·우주",
-    "title": "네이처가 뽑은 올해 최고의 과학 사진",
-    "deck": "세계적인 과학 학술지 네이처가 올해 가장 주목받은 과학 사진을 발표했어요.",
-    "source": "어린이동아",
-    "sourceDate": "12월 18일",
-    "img": "https://cdn.kids.donga.com/news/photo/202612/170593_269042_1250.jpg",
-    "imageCredit": "사진 어린이동아",
-    "kw": "학술지"
+    "title": "로봇 마라톤 완주와 인공지능 전략, 올해의 과학 뉴스에 뽑혔어요",
+    "deck": "과총이 2026년 국내 10대 과학기술 뉴스를 발표했어요.",
+    "source": "동아사이언스",
+    "sourceDate": "12월 23일",
+    "img": "https://image.dongascience.com/Photo/2026/09/900e6fe80d3853b52cb12a95c10849de.JPG",
+    "imageCredit": "사진 동아사이언스",
+    "kw": "사족보행로봇"
+   },
+   {
+    "id": "a3",
+    "key": "https://www.bbc.co.uk/newsround/articles/c65yyx7ndg3ro?at_medium=RSS&at_campaign=rss",
+    "field": "world",
+    "tag": "세상·문화",
+    "title": "미국 전역에 몰아친 심한 날씨로 크리스마스 여행길이 멈췄어요",
+    "deck": "미국 40개 주에서 눈보라와 홍수가 일어나 사람들의 발이 묶였어요.",
+    "source": "BBC Newsround",
+    "sourceDate": "12월 24일",
+    "img": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/83e9/live/5894f9c0-ff79-11f1-8061-f1fe7bbd3e63.jpg",
+    "imageCredit": "사진 BBC Newsround",
+    "kw": "폭설"
    }
   ]
  },
@@ -941,5 +1236,5 @@
    }
   ]
  },
- "generatedAt": "2026-12-25T05:23:50+09:00"
+ "generatedAt": "2026-12-26T05:26:54+09:00"
 }
