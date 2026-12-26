@@ -24,8 +24,11 @@
   r27 — 루틴 앱의 신문 보상·미션 연동을 걷어냈다 — 신문은 읽기·퀴즈·기록 그 자체로 (2026-12-18) (index.html 캐시 갱신)
   r28 — 기사 읽기 창 본문 위에 원문 사진·출처 표시(사진 없거나 못 불러오면 숨김), 사진 주소의 HTML 엔티티(&#038;) 정리 (index.html 캐시 갱신)
   r29 — 기사·단신 읽기 창을 열 때마다 이전 스크롤 위치가 남지 않고 맨 위부터 시작하도록 초기화 (index.html 캐시 갱신)
+  r30 — 🎨 설정 잠금 화면을 승인 시안 2단 스튜디오(뉴스페이퍼 크림·네이비 프레임 + 스텔스 키패드 + 3×3 패턴)로 새로
+        이식. 잠금 전용 로컬 글꼴 assets/fonts/{PretendardVariable.woff2, ChosunIlboMyungjo.woff} 를 프리캐시
+        (index.html·sw.js 캐시 갱신, 화면 버전 v1.3.0 그대로)
 */
-const VERSION = 'kidsnews-v1.3.0-r29';
+const VERSION = 'kidsnews-v1.3.0-r30';
 const CORE = [
   './',
   'index.html',
@@ -38,7 +41,9 @@ const CORE = [
   'assets/lead_scorpion.jpg',
   'assets/short_orion.jpg',
   'assets/short_curiosity.jpg',
-  'assets/short_dolphin.jpg'
+  'assets/short_dolphin.jpg',
+  'assets/fonts/PretendardVariable.woff2',
+  'assets/fonts/ChosunIlboMyungjo.woff'
 ];
 
 self.addEventListener('install', event => {

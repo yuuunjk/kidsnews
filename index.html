@@ -557,49 +557,143 @@ body.supp-on .archbar{display:none}
 .set-note{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line-soft);font-size:10.3px;line-height:1.65;color:var(--muted)}
 .set-note b{color:var(--ink-2)}
 
-/* ---------- 🔐 설정 잠금 (패턴 · 4자리 비번) ---------- */
-.lockveil{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(27,42,70,.55)}
-.lockveil[hidden]{display:none}
-.lockcard{
-  position:relative;width:min(360px,100%);max-height:calc(100vh - 28px);overflow:auto;
-  background:var(--paper);border:2px solid var(--mission-ink);border-radius:20px;
-  padding:22px 20px 18px;text-align:center;box-shadow:0 26px 60px -22px rgba(18,24,38,.7);
+/* ════════ 🔐 설정 잠금 — 뉴스페이퍼 크림 · 네이비 2단 스튜디오 (v1.3.0 · r30 · 승인 시안 work/lock-mocks-2/kidsnews.html) ════════ */
+@font-face{font-family:'PretendardLock';src:url('assets/fonts/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'ChosunLock';src:url('assets/fonts/ChosunIlboMyungjo.woff') format('woff');font-weight:400;font-display:swap}
+#lockVeil{
+  --paper:#FAF6EC; --paper-2:#F4EEE1; --paper-3:#EFE7D6;
+  --ink:#211D18; --ink-2:#57503F; --muted:#8B8170;
+  --line:#DFD5C2; --line-soft:#E9E1D1;
+  --navy:#1B2A46; --navy-2:#283C63; --navy-deep:#101A30;
+  --gold:#B4772A; --gold-l:#D0A863; --stamp:#9C3B26; --cream:#FFF6E7;
+  --card:#FFFDF8;
+  --serif:'ChosunLock','ChosunIlboMyungjo',serif;
+  --sans:'PretendardLock','Pretendard',sans-serif;
+}#lockVeil{
+  font-family:var(--sans); font-weight:500; color:var(--ink); font-size:15px; line-height:1.3;
+  letter-spacing:-0.015em; -webkit-font-smoothing:antialiased; user-select:none; -webkit-user-select:none;
+  background:var(--paper);
+}#lockVeil button{font-family:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0; letter-spacing:inherit; -webkit-tap-highlight-color:transparent;}#lockVeil h1, #lockVeil h2, #lockVeil p{margin:0;}#lockVeil [hidden]{display:none !important;}#lockVeil svg{display:block;}#lockVeil .knl-scene{
+  position:fixed; inset:0; overflow:hidden;
+  display:grid; grid-template-columns:minmax(0,1fr) 452px; gap:36px; align-items:center;
+  padding:0 56px 0 64px; z-index:1;
+  background:
+    radial-gradient(840px 620px at 0% 0%, rgba(255,246,231,.95) 0%, rgba(255,246,231,0) 60%),
+    radial-gradient(760px 560px at 100% 100%, rgba(226,217,198,.55) 0%, rgba(226,217,198,0) 62%),
+    radial-gradient(620px 500px at 100% 0%, rgba(255,252,244,.9) 0%, rgba(255,252,244,0) 62%),
+    linear-gradient(150deg,#FBF7EE 0%, #F7F1E4 50%, #F1EADA 100%);
+}#lockVeil .knl-scene::before{
+  content:''; position:absolute; inset:0; pointer-events:none; opacity:.55; z-index:0;
+  background-image:radial-gradient(rgba(120,104,74,.14) 1px, transparent 1.25px);
+  background-size:20px 20px;
+  mask-image:linear-gradient(120deg, rgba(0,0,0,.68), rgba(0,0,0,.14) 55%, rgba(0,0,0,.5));
+  -webkit-mask-image:linear-gradient(120deg, rgba(0,0,0,.68), rgba(0,0,0,.14) 55%, rgba(0,0,0,.5));
+}#lockVeil .knl-welcome{
+  position:relative; z-index:2; justify-self:center; width:100%; max-width:700px;
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+}#lockVeil .knl-brand{display:flex; align-items:center; gap:14px;}#lockVeil .knl-brand i.knl-hline{display:block; width:46px; height:7px; border-top:3px solid var(--navy); border-bottom:1px solid var(--navy); flex:none;}#lockVeil .knl-logo{
+  width:58px; height:58px; border-radius:15px; flex:none;
+  background:linear-gradient(160deg,#2E436C 0%, #1B2A46 55%, #121E37 100%);
+  box-shadow:0 4px 0 #0C1528, 0 10px 18px rgba(16,26,48,.32), inset 0 1px 0 rgba(255,240,210,.25);
+  display:flex; align-items:center; justify-content:center;
+}#lockVeil .knl-logo svg{width:36px; height:36px;}#lockVeil .knl-brand h1{
+  font-family:var(--serif); font-weight:400; font-size:43px; line-height:1.2;
+  color:var(--navy); letter-spacing:.01em; white-space:nowrap;
+}#lockVeil .knl-brand-sub{margin-top:2px; font-size:12.5px; font-weight:600; color:var(--muted); letter-spacing:.02em;}#lockVeil .knl-art{width:632px; max-width:100%; height:auto; margin-top:2px;}#lockVeil .knl-copy{display:flex; flex-direction:column; align-items:center; max-width:640px; margin-top:0;}#lockVeil .knl-eyebrow{
+  display:inline-flex; align-items:center; gap:6px; height:31px; padding:0 15px 0 11px; border-radius:999px;
+  background:#E7ECF4; color:var(--navy); font-size:13px; font-weight:700; letter-spacing:-.005em;
+  box-shadow:inset 0 0 0 1.5px #C8D4E6;
+}#lockVeil .knl-eyebrow svg{width:14px; height:14px;}#lockVeil .knl-copy h2{
+  font-family:var(--serif); font-weight:400; font-size:34px; line-height:1.34;
+  color:var(--navy); margin-top:8px; letter-spacing:0;
+}#lockVeil .knl-copy p{margin-top:7px; font-size:15px; font-weight:500; color:var(--ink-2); line-height:1.6; letter-spacing:-.015em;}#lockVeil .knl-studio{position:relative; z-index:2; justify-self:end; width:452px;}#lockVeil .knl-frame{
+  position:relative; padding:13px; border-radius:36px;
+  background:linear-gradient(155deg, #2E436C 0%, #1B2A46 46%, #121E37 100%);
+  box-shadow:0 34px 56px -26px rgba(14,24,48,.56), 0 12px 22px -12px rgba(14,24,48,.30),
+             inset 0 2px 0 rgba(255,236,200,.22), inset 0 -3px 0 rgba(0,0,0,.42);
+}#lockVeil .knl-frame::before{
+  content:''; position:absolute; inset:4.5px; border-radius:31px; pointer-events:none;
+  border:1.5px solid rgba(214,176,112,.62);
+}#lockVeil .knl-panel{
+  position:relative; border-radius:25px; padding:20px 32px 14px; text-align:center;
+  background:linear-gradient(180deg, #FFFEFB 0%, #FBF7ED 100%);
+  border:2px solid #FFFDF8;
+  box-shadow:inset 0 0 0 2px rgba(223,213,194,.62), 0 2px 0 rgba(255,255,255,.6);
+}#lockVeil .knl-emblem{
+  width:54px; height:54px; margin:0 auto; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 35% 28%, #F6F9FD, #E1E9F4 70%, #CBD8EB);
+  box-shadow:inset 0 0 0 2.5px #C4D2E7, 0 4px 0 #ACBCD6, 0 8px 14px rgba(27,42,70,.18);
+}#lockVeil .knl-emblem svg{width:24px; height:24px;}#lockVeil .knl-panel h2{font-family:var(--sans); font-weight:800; font-size:25px; line-height:1.36; color:var(--navy); margin-top:8px; letter-spacing:-.03em;}#lockVeil .knl-panel-sub{margin-top:2px; font-size:13px; font-weight:600; color:var(--muted); letter-spacing:-.01em;}#lockVeil .knl-mrule{height:6px; margin:9px 4px 0; border-top:3px solid var(--navy); border-bottom:1px solid var(--navy);}#lockVeil .knl-tabs{
+  display:inline-flex; margin-top:10px; padding:4px; gap:3px; border-radius:999px;
+  background:var(--paper-2); box-shadow:inset 0 0 0 1.5px var(--line), inset 0 2px 4px rgba(70,55,30,.08);
+}#lockVeil .knl-tab{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  width:122px; height:40px; border-radius:999px; white-space:nowrap;
+  font-size:14.5px; font-weight:700; color:#8B7C63; letter-spacing:-.01em;
+}#lockVeil .knl-tab svg{width:17px; height:17px; flex:none;}#lockVeil .knl-tab.on{
+  background:linear-gradient(180deg, var(--navy-2) 0%, var(--navy) 100%); color:var(--cream);
+  box-shadow:0 3px 0 var(--navy-deep), 0 6px 12px rgba(16,26,48,.28);
+}#lockVeil .knl-tab:focus-visible, #lockVeil .knl-key:focus-visible{outline:none;}#lockVeil .knl-tab:focus-visible{box-shadow:0 0 0 3px rgba(27,42,70,.28);}#lockVeil .knl-dots{display:flex; justify-content:center; align-items:center; gap:18px; height:24px; margin-top:12px;}#lockVeil .knl-dots span{
+  width:19px; height:19px; border-radius:50%; background:#FFFDF8;
+  box-shadow:inset 0 0 0 2.5px #D8CCB4, 0 2px 0 #fff;
+}#lockVeil .knl-dots span.on{
+  width:21px; height:21px;
+  background:radial-gradient(circle at 34% 28%, #41588A 0%, #1B2A46 55%, #0D1830 100%);
+  box-shadow:inset 0 -2px 0 rgba(255,255,255,.08), 0 3px 8px rgba(16,26,48,.34);
+}#lockVeil .knl-pad{
+  display:grid; grid-template-columns:repeat(3, 114px); gap:9px 9px; justify-content:center;
+  margin:12px auto 0; width:360px;
+}#lockVeil .knl-key{
+  position:relative; height:63px; border-radius:18px;
+  background:linear-gradient(180deg,#FFFFFF 0%, #FDF9F0 72%, #F7F1E3 100%);
+  color:var(--navy); font-family:var(--serif); font-weight:400; font-size:31px; line-height:1.25; letter-spacing:0;
+  box-shadow:0 4px 0 #E3D7BF, 0 9px 16px -6px rgba(80,62,30,.24), inset 0 1px 0 #fff;
+  -webkit-tap-highlight-color:transparent;
+}#lockVeil .knl-key:active{transform:translateY(2px); box-shadow:0 2px 0 #E3D7BF, inset 0 1px 0 #fff;}#lockVeil .knl-key:focus{outline:none;}#lockVeil .knl-key.knl-key-soft{
+  font-family:var(--sans); font-size:14px; font-weight:700; letter-spacing:-.02em; color:#6B6250;
+  background:linear-gradient(180deg,#F3ECDD 0%, #E9DFCB 100%);
+  box-shadow:0 4px 0 #D5C8AD, 0 9px 16px -6px rgba(80,62,30,.16);
+}#lockVeil .knl-key.knl-key-soft:active{box-shadow:0 2px 0 #D5C8AD;}#lockVeil .knl-key.knl-key-del{
+  display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  font-family:var(--sans); font-size:14px; font-weight:700; letter-spacing:-.02em; color:var(--stamp);
+  background:linear-gradient(180deg,#F9EAE4 0%, #F2DAD0 100%);
+  box-shadow:0 4px 0 #E0C1B2, 0 9px 16px -6px rgba(150,60,40,.18);
+}#lockVeil .knl-key.knl-key-del svg{width:19px; height:19px; flex:none;}#lockVeil .knl-key.knl-key-del:active{box-shadow:0 2px 0 #E0C1B2;}#lockVeil .knl-patbox{
+  position:relative; width:292px; height:292px; margin:12px auto 0; border-radius:28px;
+  background:radial-gradient(circle at 50% 42%, #FFFEFB 0%, #FAF5E9 70%, #F4EDDB 100%);
+  box-shadow:inset 0 0 0 2px #DACFB8, 0 6px 16px -8px rgba(80,62,30,.22);
+  touch-action:none; cursor:pointer;
+}#lockVeil .knl-patbox svg.knl-patsvg{position:absolute; inset:0; width:100%; height:100%; pointer-events:none;}#lockVeil .knl-patgrid{position:relative; z-index:2; width:100%; height:100%; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);}#lockVeil .knl-patdot{display:flex; align-items:center; justify-content:center;}#lockVeil .knl-patdot i{width:26px; height:26px; border-radius:50%; background:#FFFDF8; box-shadow:inset 0 0 0 3px #D6C8AC, 0 3px 6px rgba(80,62,30,.16); pointer-events:none;}#lockVeil .knl-patdot.on i{width:34px; height:34px; background:radial-gradient(circle at 35% 30%, #41588A, #1B2A46 60%, #0D1830); box-shadow:inset 0 -2px 0 rgba(255,255,255,.08), 0 4px 10px rgba(16,26,48,.32);}#lockVeil .knl-patint{margin-top:10px; font-size:13px; font-weight:500; color:var(--muted);}#lockVeil .knl-err{min-height:20px; margin-top:4px; font-size:13.5px; font-weight:700; color:var(--stamp);}#lockVeil .knl-foot{
+  display:flex; align-items:center; justify-content:center; gap:6px; min-height:18px;
+  font-size:12.5px; font-weight:600; color:var(--muted); letter-spacing:-.01em;
+}#lockVeil .knl-foot svg{width:13px; height:13px;}@media (max-width:900px){#lockVeil .knl-scene{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:18px 18px 20px;}#lockVeil .knl-welcome{max-width:560px;}#lockVeil .knl-brand{gap:11px;}#lockVeil .knl-brand i.knl-hline{width:32px; height:6px; border-top-width:2.5px;}#lockVeil .knl-logo{width:48px; height:48px; border-radius:13px;}#lockVeil .knl-logo svg{width:30px; height:30px;}#lockVeil .knl-brand h1{font-size:34px;}#lockVeil .knl-art{width:360px; margin-top:2px;}#lockVeil .knl-eyebrow{height:27px; font-size:12.5px;}#lockVeil .knl-copy h2{font-size:26px; margin-top:6px;}#lockVeil .knl-copy p{font-size:13.5px; margin-top:4px;}#lockVeil .knl-studio{width:100%; max-width:460px;}#lockVeil .knl-frame{padding:8px; border-radius:32px;}#lockVeil .knl-frame::before{inset:3px; border-radius:28px;}#lockVeil .knl-panel{padding:15px 18px 11px; border-radius:22px;}#lockVeil .knl-emblem{width:46px; height:46px;}#lockVeil .knl-emblem svg{width:20px; height:20px;}#lockVeil .knl-panel h2{font-size:22px; margin-top:5px;}#lockVeil .knl-panel-sub{font-size:12.5px;}#lockVeil .knl-mrule{margin:7px 2px 0; height:5px;}#lockVeil .knl-tabs{margin-top:9px; padding:3px;}#lockVeil .knl-tab{width:112px; height:36px; font-size:13.5px;}#lockVeil .knl-dots{height:22px; margin-top:9px; gap:16px;}#lockVeil .knl-dots span{width:18px; height:18px;}#lockVeil .knl-dots span.on{width:20px; height:20px;}#lockVeil .knl-pad{grid-template-columns:repeat(3, 1fr); width:100%; max-width:350px; gap:8px; margin-top:9px;}#lockVeil .knl-key{height:55px; font-size:27px; border-radius:16px;}#lockVeil .knl-key.knl-key-soft, #lockVeil .knl-key.knl-key-del{font-size:13.5px;}#lockVeil .knl-patbox{width:252px; height:252px; border-radius:24px;}#lockVeil .knl-patint{margin-top:8px;}#lockVeil .knl-err{margin-top:3px;}
+
+}@media (max-height:720px) and (min-width:901px){#lockVeil .knl-scene{padding:0 40px 0 44px; gap:24px; grid-template-columns:minmax(0,1fr) 430px;}#lockVeil .knl-brand h1{font-size:37px;}#lockVeil .knl-brand i.knl-hline{width:36px;}#lockVeil .knl-logo{width:50px; height:50px; border-radius:13px;}#lockVeil .knl-logo svg{width:31px; height:31px;}#lockVeil .knl-brand-sub{font-size:11.5px; margin-top:0;}#lockVeil .knl-art{width:520px; margin-top:0;}#lockVeil .knl-copy h2{font-size:29px; margin-top:5px;}#lockVeil .knl-copy p{font-size:13.5px; margin-top:3px; line-height:1.5;}#lockVeil .knl-frame{padding:10px; border-radius:32px;}#lockVeil .knl-frame::before{inset:3.5px; border-radius:28px;}#lockVeil .knl-panel{padding:15px 26px 11px; border-radius:23px;}#lockVeil .knl-emblem{width:46px; height:46px;}#lockVeil .knl-emblem svg{width:21px; height:21px;}#lockVeil .knl-panel h2{font-size:23px; margin-top:6px;}#lockVeil .knl-mrule{margin:7px 2px 0;}#lockVeil .knl-tabs{margin-top:8px;}#lockVeil .knl-tab{width:118px; height:36px;}#lockVeil .knl-dots{margin-top:9px; height:22px;}#lockVeil .knl-pad{grid-template-columns:repeat(3, 106px); gap:8px 8px; margin-top:9px; width:334px;}#lockVeil .knl-key{height:54px; font-size:28px; border-radius:16px;}#lockVeil .knl-patbox{width:264px; height:264px;}#lockVeil .knl-err{margin-top:3px;}
+
+}@media (max-width:600px){#lockVeil .knl-scene{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:14px 14px 16px;}#lockVeil .knl-welcome{max-width:420px;}#lockVeil .knl-brand{gap:9px;}#lockVeil .knl-brand i.knl-hline{width:26px;}#lockVeil .knl-logo{width:42px; height:42px; border-radius:12px;}#lockVeil .knl-logo svg{width:26px; height:26px;}#lockVeil .knl-brand h1{font-size:29px;}#lockVeil .knl-brand-sub{font-size:11px;}#lockVeil .knl-art{width:300px; margin-top:2px;}#lockVeil .knl-copy{margin-top:0;}#lockVeil .knl-eyebrow{height:26px; font-size:12px; padding:0 11px 0 8px;}#lockVeil .knl-copy h2{font-size:23px; margin-top:5px;}#lockVeil .knl-copy p{font-size:12.5px; line-height:1.5; margin-top:3px;}#lockVeil .knl-studio{width:100%; max-width:420px;}#lockVeil .knl-frame{padding:7px; border-radius:30px;}#lockVeil .knl-frame::before{inset:2.5px; border-radius:26px;}#lockVeil .knl-panel{padding:13px 14px 10px; border-radius:20px;}#lockVeil .knl-emblem{width:44px; height:44px;}#lockVeil .knl-emblem svg{width:19px; height:19px;}#lockVeil .knl-panel h2{font-size:21px; margin-top:5px;}#lockVeil .knl-panel-sub{font-size:12px;}#lockVeil .knl-mrule{margin:6px 0 0; height:5px;}#lockVeil .knl-tabs{margin-top:8px; padding:3px;}#lockVeil .knl-tab{width:108px; height:34px; font-size:13px;}#lockVeil .knl-dots{height:22px; margin-top:9px; gap:15px;}#lockVeil .knl-dots span{width:17px; height:17px;}#lockVeil .knl-dots span.on{width:19px; height:19px;}#lockVeil .knl-pad{grid-template-columns:repeat(3, 1fr); width:100%; max-width:330px; gap:8px 7px; margin-top:9px;}#lockVeil .knl-key{height:51px; font-size:25px; border-radius:15px;}#lockVeil .knl-key.knl-key-soft, #lockVeil .knl-key.knl-key-del{font-size:13px;}#lockVeil .knl-key.knl-key-del svg{width:16px; height:16px;}#lockVeil .knl-patbox{width:240px; height:240px; border-radius:22px;}#lockVeil .knl-patint{margin-top:7px;}#lockVeil .knl-err{margin-top:2px; min-height:18px;}
+
 }
-.lockcard .lk-x{position:absolute;right:11px;top:11px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink-2);font-size:14px;line-height:1;cursor:pointer}
-.lk-kicker{font-size:9.5px;letter-spacing:.18em;color:var(--muted)}
-.lockcard h3{font-family:var(--serif);font-weight:400;font-size:23px;line-height:1.3;margin:6px 0 0;color:var(--ink)}
-.lk-sub{margin:6px 0 0;font-size:12.5px;line-height:1.62;color:var(--ink-2)}
-.lk-tabs{display:inline-flex;margin:14px 0 12px;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--paper-2);gap:3px}
-.lk-tabs[hidden]{display:none}
-.lk-tab{appearance:none;border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--ink-2);padding:7px 14px 8px;border-radius:999px;cursor:pointer;line-height:1;white-space:nowrap}
-.lk-tab.on{background:var(--mission-ink);color:#FFF6E7}
-/* 패턴 */
-.lk-pattern{position:relative;width:min(232px,76vw);aspect-ratio:1;margin:2px auto 0;padding:16px;border:1px solid var(--line);border-radius:18px;background:#FFFCF4;touch-action:none;user-select:none;-webkit-user-select:none}
-.lk-pattern[hidden]{display:none}
-.lk-grid{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%;place-items:center}
-.lk-dot{width:44px;height:44px;border-radius:50%;background:transparent;border:0;display:grid;place-items:center;cursor:pointer;padding:0}
-.lk-dot span{width:17px;height:17px;border-radius:50%;background:#E3D5B8;border:2px solid #BFA779;transition:transform .1s,background .1s,border-color .1s}
-.lk-dot.on span{width:22px;height:22px;background:var(--mission);border-color:#7E2A17;box-shadow:0 0 0 5px rgba(166,58,33,.16)}
-.lk-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.lk-svg polyline{fill:none;stroke:var(--mission);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
-/* 비밀번호 */
-.lk-pin[hidden]{display:none}
-.lk-dots{display:flex;justify-content:center;gap:12px;margin:4px 0 14px}
-.lk-dots i{width:15px;height:15px;border-radius:50%;border:2px solid #D5C6A8;background:#FFFDF7}
-.lk-dots i.on{background:var(--mission-ink);border-color:var(--mission-ink)}
-.lk-keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:252px;margin:0 auto}
-.lk-kp{appearance:none;height:54px;border:1px solid var(--line);border-radius:14px;background:#FFFDF6;font-family:var(--serif);font-size:22px;color:var(--ink);cursor:pointer;line-height:1;transition:border-color .12s}
-.lk-kp.fn{background:var(--paper-2);font-family:inherit;font-size:13px;font-weight:700;color:var(--ink-2);letter-spacing:.02em}
-.lk-kp.clear{font-size:12.5px;letter-spacing:-.01em}
-.lk-kp[data-k="del"]{font-size:20px;font-family:inherit;font-weight:600}
-.lk-kp:hover{border-color:#C9BCA4}
-/* 미러링 대비 — 누른 숫자가 색으로 남지 않게 */
-.lk-kp:active,.lk-kp:focus{outline:none;background:#FFFDF6;border-color:var(--line);color:var(--ink)}
-.lk-kp.fn:active,.lk-kp.fn:focus{background:var(--paper-2);color:var(--ink-2)}
-.lk-err{min-height:18px;margin:10px 0 0;font-size:12.5px;font-weight:700;line-height:1.45;color:#A63A21}
-.lk-err:empty{display:none}
-.lk-note{margin:8px 0 0;font-size:11px;line-height:1.55;color:var(--muted)}
-.lk-note b{color:var(--ink-2)}
+/* ── 잠금 화면 (r30) : 승인 시안 2단 스튜디오를 설정 잠금 게이트로 옮김 ── */
+#lockVeil{position:fixed; inset:0; z-index:200; overflow:hidden; padding:0; background:var(--paper);}
+#lockVeil[hidden]{display:none !important;}
+#lockVeil .knl-x{position:absolute; top:16px; right:18px; z-index:6; width:42px; height:42px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-family:var(--sans); font-size:17px; font-weight:700; line-height:1;
+  color:var(--navy); background:rgba(255,253,248,.92);
+  box-shadow:inset 0 0 0 1.5px var(--line), 0 3px 8px rgba(16,26,48,.14); touch-action:manipulation;}
+#lockVeil .knl-x:hover{color:var(--navy-deep);}
+#lockVeil .knl-x:focus-visible{outline:none; box-shadow:0 0 0 3px rgba(27,42,70,.28);}
+#lockVeil .knl-key:hover,#lockVeil .knl-key:focus,#lockVeil .knl-key:focus-visible{
+  outline:none; color:var(--navy); background:linear-gradient(180deg,#FFFFFF 0%, #FDF9F0 72%, #F7F1E3 100%);}
+#lockVeil .knl-key.knl-key-soft:hover,#lockVeil .knl-key.knl-key-soft:focus,#lockVeil .knl-key.knl-key-soft:focus-visible{
+  color:#6B6250; background:linear-gradient(180deg,#F3ECDD 0%, #E9DFCB 100%);}
+#lockVeil .knl-key.knl-key-del:hover,#lockVeil .knl-key.knl-key-del:focus,#lockVeil .knl-key.knl-key-del:focus-visible{
+  color:var(--stamp); background:linear-gradient(180deg,#F9EAE4 0%, #F2DAD0 100%);}
+#lockVeil .knl-key:active{transform:translateY(2px); box-shadow:0 2px 0 #E3D7BF, inset 0 1px 0 #fff;}
+#lockVeil .knl-key.knl-key-soft:active{box-shadow:0 2px 0 #D5C8AD;}
+#lockVeil .knl-key.knl-key-del:active{box-shadow:0 2px 0 #E0C1B2;}
+@media (max-width:600px){ #lockVeil .knl-x{top:10px; right:10px; width:38px; height:38px; font-size:15px;} }
+
 /* 설정 안 잠금 칸 */
 .lock-box{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:13px 14px 14px;background:rgba(255,255,255,.45)}
 .lock-box .lb{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--ink)}
@@ -1641,51 +1735,267 @@ body.supp-on #edition, body.supp-on #scrapView{display:none}
   </div>
 </div>
 
-<!-- 🔐 설정 잠금 -->
+<!-- 🔐 설정 잠금 (v1.3.0 · r30 — 승인 시안 2단 스튜디오) -->
 <div class="lockveil" id="lockVeil" hidden>
-  <div class="lockcard" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
-    <button class="lk-x" id="lockClose" type="button" aria-label="닫기">✕</button>
-    <div class="lk-kicker" id="lockKicker">SETTINGS LOCK</div>
-    <h3 id="lockTitle">🔒 설정은 잠겨 있어요</h3>
-    <p class="lk-sub" id="lockSub">아이 손이 설정에 닿지 않게 잠가 두었어요.</p>
-    <div class="lk-tabs" id="lockTabs">
-      <button class="lk-tab on" type="button" data-lt="pattern">〰️ 패턴</button>
-      <button class="lk-tab" type="button" data-lt="pin">🔢 비밀번호</button>
+<div class="knl-scene" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <button type="button" class="knl-x" id="lockClose" aria-label="닫기">✕</button>
+
+  <!-- 왼쪽: 웰컴 패널 -->
+  <section class="knl-welcome" aria-label="오늘의 신문">
+    <div class="knl-brand">
+      <i class="knl-hline" aria-hidden="true"></i>
+      <div class="knl-logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40">
+          <rect x="6" y="8" width="28" height="24" rx="4" fill="#FFF6E7"/>
+          <path d="M28 8 L34 14 L28 14 Z" fill="#D9CDB4"/>
+          <rect x="10" y="12" width="13" height="3.4" rx="1.7" fill="#1B2A46"/>
+          <rect x="25" y="12" width="5" height="5" rx="1.4" fill="#A63A21"/>
+          <rect x="10" y="19" width="20" height="2.2" rx="1.1" fill="#B9AD97"/>
+          <rect x="10" y="23.4" width="16" height="2.2" rx="1.1" fill="#B9AD97"/>
+          <rect x="10" y="27.8" width="19" height="2.2" rx="1.1" fill="#B9AD97"/>
+        </svg>
+      </div>
+      <h1>오늘의 신문</h1>
+      <i class="knl-hline" aria-hidden="true"></i>
     </div>
-    <div class="lk-pattern" id="lockPatBox">
-      <svg class="lk-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline id="lockLine" points=""></polyline></svg>
-      <div class="lk-grid" id="lockGrid">
-        <button class="lk-dot" type="button" data-i="0"><span></span></button>
-        <button class="lk-dot" type="button" data-i="1"><span></span></button>
-        <button class="lk-dot" type="button" data-i="2"><span></span></button>
-        <button class="lk-dot" type="button" data-i="3"><span></span></button>
-        <button class="lk-dot" type="button" data-i="4"><span></span></button>
-        <button class="lk-dot" type="button" data-i="5"><span></span></button>
-        <button class="lk-dot" type="button" data-i="6"><span></span></button>
-        <button class="lk-dot" type="button" data-i="7"><span></span></button>
-        <button class="lk-dot" type="button" data-i="8"><span></span></button>
+    <div class="knl-brand-sub">어린이 종합 일간지 · 매일 아침 새 신문</div>
+
+    <!-- 뉴스페이퍼 책상 일러스트 -->
+    <svg class="knl-art" viewBox="0 0 640 440" aria-hidden="true">
+      <defs>
+        <linearGradient id="knl-kPaper" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFFEFB"/><stop offset="1" stop-color="#F5EFE1"/>
+        </linearGradient>
+        <radialGradient id="knl-kGlobe" cx=".34" cy=".28" r=".86">
+          <stop offset="0" stop-color="#EAF4FB"/><stop offset=".5" stop-color="#B4D3E9"/><stop offset="1" stop-color="#7EA8C8"/>
+        </radialGradient>
+        <radialGradient id="knl-kLens" cx=".38" cy=".32" r=".8">
+          <stop offset="0" stop-color="rgba(255,255,255,.78)"/><stop offset=".65" stop-color="rgba(196,224,244,.52)"/><stop offset="1" stop-color="rgba(140,186,220,.55)"/>
+        </radialGradient>
+        <linearGradient id="knl-kPenNavy" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3A5079"/><stop offset=".55" stop-color="#22355A"/><stop offset="1" stop-color="#15233F"/>
+        </linearGradient>
+        <linearGradient id="knl-kGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#E6C482"/><stop offset=".55" stop-color="#C99B4F"/><stop offset="1" stop-color="#A3732C"/>
+        </linearGradient>
+        <linearGradient id="knl-kHandle" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#DFBC7C"/><stop offset=".55" stop-color="#C39448"/><stop offset="1" stop-color="#9B6E2E"/>
+        </linearGradient>
+        <clipPath id="knl-kGlobeClip"><circle cx="0" cy="0" r="63"/></clipPath>
+        <g id="knl-kSpark"><path d="M0 -11 Q1.4 -1.4 11 0 Q1.4 1.4 0 11 Q-1.4 1.4 -11 0 Q-1.4 -1.4 0 -11 Z"/></g>
+      </defs>
+
+      <!-- 부드러운 배경 블롭 -->
+      <path d="M48 262 C30 130 168 24 328 28 C488 32 614 124 594 264 C578 374 472 426 322 426 C172 426 62 362 48 262 Z" fill="#EFE7D5"/>
+      <path d="M96 252 C84 152 192 66 324 68 C454 70 562 144 548 258 C536 348 450 388 324 390 C198 392 108 340 96 252 Z" fill="#F8F2E4" opacity=".9"/>
+      <g fill="#fff" opacity=".8">
+        <circle cx="122" cy="120" r="5"/><circle cx="152" cy="88" r="3.5"/><circle cx="90" cy="170" r="3.5"/>
+        <circle cx="548" cy="96" r="5"/><circle cx="574" cy="140" r="3.5"/><circle cx="304" cy="46" r="3.5"/>
+      </g>
+      <!-- 하프톤 점 무늬 -->
+      <g fill="#C9B99A" opacity=".55">
+        <circle cx="70" cy="292" r="2.4"/><circle cx="84" cy="302" r="2.4"/><circle cx="98" cy="312" r="2.4"/>
+        <circle cx="590" cy="322" r="2.4"/><circle cx="576" cy="332" r="2.4"/><circle cx="562" cy="342" r="2.4"/>
+      </g>
+
+      <!-- 지구본 -->
+      <g transform="translate(510 178) rotate(-7)">
+        <ellipse cx="4" cy="134" rx="60" ry="11" fill="#3B2E1C" opacity=".14"/>
+        <!-- 받침 -->
+        <ellipse cx="0" cy="126" rx="46" ry="11" fill="#9B6E2E"/>
+        <ellipse cx="0" cy="121" rx="46" ry="11" fill="#D0A863"/>
+        <rect x="-5.5" y="62" width="11" height="58" rx="5.5" fill="#B4772A"/>
+        <path d="M-8 70 C-92 62 -102 -30 -14 -66" fill="none" stroke="#B4772A" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="0" cy="-68" r="5.5" fill="#B4772A"/>
+        <!-- 구체 -->
+        <circle cx="0" cy="0" r="64" fill="url(#knl-kGlobe)"/>
+        <g clip-path="url(#knl-kGlobeClip)">
+          <g fill="#7FAE8A">
+            <path d="M-44 -32 C-32 -52 -8 -52 2 -36 C10 -22 -4 -12 -18 -14 C-32 -16 -50 -16 -44 -32 Z"/>
+            <path d="M14 4 C30 -4 46 4 48 18 C50 34 32 46 18 40 C8 34 6 14 14 4 Z"/>
+            <path d="M-42 20 C-30 16 -18 24 -22 36 C-26 46 -42 44 -44 34 Z" fill="#6C9C7B"/>
+            <path d="M30 -48 C40 -54 52 -48 52 -38 C52 -30 40 -28 32 -32 C26 -36 24 -44 30 -48 Z" fill="#6C9C7B"/>
+          </g>
+          <g fill="none" stroke="#1B2A46" opacity=".26" stroke-width="1.6">
+            <ellipse cx="0" cy="0" rx="28" ry="64"/>
+            <ellipse cx="0" cy="0" rx="64" ry="20"/>
+            <ellipse cx="0" cy="0" rx="64" ry="42"/>
+            <path d="M-64 0 H64"/>
+          </g>
+        </g>
+        <circle cx="0" cy="0" r="64" fill="none" stroke="#5E8DB2" stroke-width="2.5" opacity=".55"/>
+        <path d="M-46 -28 C-38 -46 -20 -56 -2 -56" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+      </g>
+
+      <!-- 접힌 신문 -->
+      <g transform="translate(232 242) rotate(-5)">
+        <ellipse cx="4" cy="110" rx="140" ry="13" fill="#3B2E1C" opacity=".17"/>
+        <!-- 뒤로 접힌 면 -->
+        <g transform="rotate(3 0 0)">
+          <rect x="-130" y="-102" width="250" height="204" rx="5" fill="#EDE4CF" stroke="#DED2B9" stroke-width="1.5"/>
+          <g fill="#C9BDA5" opacity=".75">
+            <rect x="-116" y="-88" width="76" height="5" rx="2.5"/><rect x="-116" y="-76" width="56" height="4" rx="2"/>
+            <rect x="-116" y="-66" width="70" height="4" rx="2"/><rect x="-30" y="-88" width="76" height="5" rx="2.5"/>
+            <rect x="-30" y="-76" width="52" height="4" rx="2"/><rect x="-30" y="-66" width="68" height="4" rx="2"/>
+            <rect x="-116" y="24" width="76" height="4" rx="2"/><rect x="-116" y="34" width="60" height="4" rx="2"/>
+            <rect x="-30" y="24" width="76" height="4" rx="2"/><rect x="-30" y="34" width="64" height="4" rx="2"/>
+          </g>
+        </g>
+        <!-- 앞면 -->
+        <rect x="-126" y="-108" width="244" height="206" rx="5" fill="url(#knl-kPaper)" stroke="#E2D7BF" stroke-width="1.5"/>
+        <!-- 지면 머리 -->
+        <rect x="-112" y="-97" width="216" height="3" fill="#1B2A46"/>
+        <rect x="-112" y="-91" width="216" height="1" fill="#1B2A46" opacity=".55"/>
+        <text x="0" y="-68" text-anchor="middle" font-family="ChosunLock, ChosunIlboMyungjo, serif" font-size="24" fill="#1B2A46" letter-spacing="1">오늘의 신문</text>
+        <rect x="-112" y="-59" width="216" height="1" fill="#1B2A46" opacity=".55"/>
+        <rect x="-112" y="-55" width="216" height="2.6" fill="#1B2A46"/>
+        <!-- 머리기사 -->
+        <rect x="-112" y="-43" width="152" height="10" rx="2" fill="#211D18"/>
+        <rect x="-112" y="-29" width="112" height="9" rx="2" fill="#211D18"/>
+        <!-- 사진 상자 -->
+        <rect x="-112" y="-14" width="110" height="64" rx="5" fill="#CBE1EE"/>
+        <circle cx="-82" cy="2" r="9" fill="#F5C64E"/>
+        <path d="M-112 42 L-84 14 L-64 34 L-46 18 L-2 46 L-2 50 L-112 50 Z" fill="#7FA98A"/>
+        <rect x="-112" y="-14" width="32" height="15" rx="5" fill="#A63A21"/>
+        <text x="-96" y="-3" text-anchor="middle" font-family="PretendardLock, Pretendard, sans-serif" font-weight="700" font-size="9.5" fill="#FFF6E7">1면</text>
+        <!-- 오른쪽 기사 줄 -->
+        <g fill="#B7AC97">
+          <rect x="8" y="-12" width="92" height="4.6" rx="2.3"/><rect x="8" y="-3" width="80" height="4.6" rx="2.3"/>
+          <rect x="8" y="6" width="88" height="4.6" rx="2.3"/><rect x="8" y="15" width="70" height="4.6" rx="2.3"/>
+          <rect x="8" y="24" width="90" height="4.6" rx="2.3"/><rect x="8" y="33" width="58" height="4.6" rx="2.3"/>
+        </g>
+        <!-- 아래 3단 -->
+        <g fill="#C3B8A2">
+          <rect x="-112" y="60" width="60" height="4" rx="2"/><rect x="-112" y="70" width="54" height="4" rx="2"/><rect x="-112" y="80" width="58" height="4" rx="2"/><rect x="-112" y="90" width="40" height="4" rx="2"/>
+          <rect x="-34" y="60" width="60" height="4" rx="2"/><rect x="-34" y="70" width="50" height="4" rx="2"/><rect x="-34" y="80" width="56" height="4" rx="2"/><rect x="-34" y="90" width="46" height="4" rx="2"/>
+          <rect x="44" y="60" width="60" height="4" rx="2"/><rect x="44" y="70" width="54" height="4" rx="2"/><rect x="44" y="80" width="44" height="4" rx="2"/><rect x="44" y="90" width="58" height="4" rx="2"/>
+        </g>
+        <!-- 접힌 모서리 -->
+        <path d="M98 -108 L126 -108 L126 -80 Z" fill="#EFE6D2" stroke="#DED2B9" stroke-width="1.5"/>
+        <path d="M98 -108 L126 -80" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/>
+      </g>
+
+      <!-- 돋보기 -->
+      <g transform="translate(388 292) rotate(14)">
+        <ellipse cx="18" cy="106" rx="52" ry="10" fill="#3B2E1C" opacity=".16"/>
+        <!-- 손잡이 -->
+        <rect x="-4" y="42" width="22" height="92" rx="11" fill="url(#knl-kHandle)"/>
+        <rect x="1" y="48" width="5" height="72" rx="2.5" fill="#fff" opacity=".3"/>
+        <rect x="-7" y="36" width="28" height="14" rx="5" fill="#1B2A46"/>
+        <!-- 렌즈 테 -->
+        <circle cx="7" cy="-8" r="53" fill="url(#knl-kLens)" stroke="#1B2A46" stroke-width="12"/>
+        <circle cx="7" cy="-8" r="47.5" fill="none" stroke="#D0A863" stroke-width="2.2" opacity=".85"/>
+        <path d="M-28 -34 C-16 -46 2 -52 18 -50" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+        <use href="#knl-kSpark" transform="translate(22 -2) scale(.62)" fill="#B4772A" opacity=".8"/>
+      </g>
+
+      <!-- 만년필 -->
+      <g transform="translate(152 362) rotate(-24)">
+        <rect x="-98" y="12" width="200" height="12" rx="6" fill="#3B2E1C" opacity=".16"/>
+        <rect x="-82" y="-10" width="10" height="20" rx="4" fill="#C99B4F"/>
+        <rect x="-78" y="-9" width="118" height="18" rx="8" fill="url(#knl-kPenNavy)"/>
+        <rect x="-68" y="-6" width="96" height="4" rx="2" fill="#fff" opacity=".22"/>
+        <rect x="36" y="-9" width="7" height="18" rx="2" fill="#C99B4F"/>
+        <rect x="42" y="-8" width="24" height="16" rx="3" fill="#14203A"/>
+        <path d="M64 -8 L102 0 L64 8 Z" fill="url(#knl-kGold)"/>
+        <path d="M72 0 H99" stroke="#14203A" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="78" cy="0" r="2.4" fill="#14203A"/>
+        <circle cx="114" cy="12" r="4.2" fill="#1B2A46"/>
+        <circle cx="126" cy="20" r="2.2" fill="#1B2A46" opacity=".75"/>
+      </g>
+
+      <!-- 반짝이 -->
+      <use href="#knl-kSpark" transform="translate(116 104) scale(1)" fill="#C99B4F"/>
+      <use href="#knl-kSpark" transform="translate(374 86) scale(.62)" fill="#1B2A46" opacity=".45"/>
+      <use href="#knl-kSpark" transform="translate(600 262) scale(.62)" fill="#C99B4F"/>
+      <use href="#knl-kSpark" transform="translate(252 58) scale(.46)" fill="#ffffff"/>
+      <use href="#knl-kSpark" transform="translate(436 118) scale(.5)" fill="#C99B4F"/>
+      <use href="#knl-kSpark" transform="translate(64 238) scale(.56)" fill="#1B2A46" opacity=".35"/>
+      <use href="#knl-kSpark" transform="translate(322 372) scale(.56)" fill="#1B2A46" opacity=".4"/>
+    </svg>
+
+    <!-- 차분한 안내 문구 -->
+    <div class="knl-copy">
+      <span class="knl-eyebrow">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 7.2V5.4a3.4 3.4 0 0 1 6.8 0v1.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><rect x="2.6" y="7" width="10.8" height="7.2" rx="2.6" fill="currentColor"/><circle cx="8" cy="10.4" r="1.3" fill="#E7ECF4"/><rect x="7.3" y="10.8" width="1.4" height="2.2" rx=".7" fill="#E7ECF4"/></svg>
+        설정 잠금
+      </span>
+      <h2>설정은 어른만 열 수 있어요</h2>
+      <p>신문 설정은 잠금으로 안전하게 보관돼요.<br>오른쪽에서 비밀번호나 패턴을 입력하면 설정이 열려요.</p>
+    </div>
+  </section>
+
+  <!-- 오른쪽: 클래식 네이비 프레임 스텔스 키패드 -->
+  <section class="knl-studio" aria-label="설정 잠금 입력">
+    <div class="knl-frame">
+      <div class="knl-panel">
+        <div class="knl-emblem" aria-hidden="true">
+          <svg viewBox="0 0 26 26"><path d="M7.4 11.4V8.8a5.6 5.6 0 0 1 11.2 0v2.6" fill="none" stroke="#1B2A46" stroke-width="3" stroke-linecap="round"/><rect x="4.2" y="11" width="17.6" height="12.2" rx="4.4" fill="#1B2A46"/><circle cx="13" cy="16.6" r="2.1" fill="#FFF6E7"/><rect x="11.9" y="17.2" width="2.2" height="3.6" rx="1.1" fill="#FFF6E7"/></svg>
+        </div>
+        <h2 id="lockTitle">잠금을 풀어 주세요</h2>
+        <p class="knl-panel-sub" id="lockSub">비밀번호나 패턴으로 열 수 있어요</p>
+        <div class="knl-mrule" aria-hidden="true"></div>
+
+        <!-- 비밀번호 | 패턴 세그먼트 -->
+        <div class="knl-tabs" id="lockTabs" role="tablist" aria-label="잠금 방식">
+          <button type="button" role="tab" class="knl-tab on" data-lt="pin" aria-selected="true" aria-controls="lockPinBox">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="5" cy="5" r="2.1" fill="currentColor"/><circle cx="13" cy="5" r="2.1" fill="currentColor"/><circle cx="5" cy="13" r="2.1" fill="currentColor"/><circle cx="13" cy="13" r="2.1" fill="currentColor"/></svg>
+            비밀번호
+          </button>
+          <button type="button" role="tab" class="knl-tab" data-lt="pattern" aria-selected="false" aria-controls="lockPatPane">
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 13 L4 5 L13 5 L13 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="13" r="2.3" fill="currentColor"/><circle cx="13" cy="13" r="2.3" fill="currentColor"/><circle cx="4" cy="5" r="2.3" fill="currentColor"/><circle cx="13" cy="5" r="2.3" fill="currentColor"/></svg>
+            패턴
+          </button>
+        </div>
+
+        <!-- 비밀번호 입력 -->
+        <section class="knl-pane" id="lockPinBox" role="tabpanel" aria-label="비밀번호 입력">
+          <div class="knl-dots" id="lockPinDots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <div class="knl-pad" id="lockPad">
+            <button type="button" class="knl-key" data-k="1">1</button>
+            <button type="button" class="knl-key" data-k="2">2</button>
+            <button type="button" class="knl-key" data-k="3">3</button>
+            <button type="button" class="knl-key" data-k="4">4</button>
+            <button type="button" class="knl-key" data-k="5">5</button>
+            <button type="button" class="knl-key" data-k="6">6</button>
+            <button type="button" class="knl-key" data-k="7">7</button>
+            <button type="button" class="knl-key" data-k="8">8</button>
+            <button type="button" class="knl-key" data-k="9">9</button>
+            <button type="button" class="knl-key knl-key-soft" data-k="clear">전체삭제</button>
+            <button type="button" class="knl-key" data-k="0">0</button>
+            <button type="button" class="knl-key knl-key-del" data-k="del" aria-label="지우기">
+              <svg viewBox="0 0 20 18" aria-hidden="true"><path d="M8 2.6 H15.8 a2.5 2.5 0 0 1 2.5 2.5 v7.8 a2.5 2.5 0 0 1 -2.5 2.5 H8 L2.6 9 Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M10.8 6.5 L14.8 10.5 M14.8 6.5 L10.8 10.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+              지우기
+            </button>
+          </div>
+        </section>
+
+        <!-- 패턴 입력 -->
+        <section class="knl-pane" id="lockPatPane" role="tabpanel" aria-label="패턴 입력" hidden>
+          <div class="knl-patbox" id="lockPatBox">
+            <svg class="knl-patsvg" viewBox="0 0 292 292" aria-hidden="true">
+              <polyline id="lockLine" points="" fill="none" stroke="#1B2A46" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+            </svg>
+            <div class="knl-patgrid" id="lockGrid">
+              <div class="knl-patdot" data-i="0"><i></i></div><div class="knl-patdot" data-i="1"><i></i></div><div class="knl-patdot" data-i="2"><i></i></div>
+              <div class="knl-patdot" data-i="3"><i></i></div><div class="knl-patdot" data-i="4"><i></i></div><div class="knl-patdot" data-i="5"><i></i></div>
+              <div class="knl-patdot" data-i="6"><i></i></div><div class="knl-patdot" data-i="7"><i></i></div><div class="knl-patdot" data-i="8"><i></i></div>
+            </div>
+          </div>
+          <p class="knl-patint">점 4개 이상을 이어 그려 주세요</p>
+        </section>
+
+        <p class="knl-err" id="lockErr" role="status" aria-live="polite"></p>
+        <div class="knl-foot">
+          <svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.2" y="6.2" width="9.6" height="6.6" rx="2.2" fill="#1B2A46"/><path d="M4.4 6.2V4.6a2.6 2.6 0 0 1 5.2 0v1.6" fill="none" stroke="#1B2A46" stroke-width="1.7" stroke-linecap="round"/></svg>
+          어른만 설정을 바꿀 수 있어요
+        </div>
+        <p class="knl-note" id="lockNote" hidden></p>
       </div>
     </div>
-    <div class="lk-pin" id="lockPinBox" hidden>
-      <div class="lk-dots" id="lockPinDots"><i></i><i></i><i></i><i></i></div>
-      <div class="lk-keypad" id="lockPad">
-        <button class="lk-kp" type="button" data-k="1">1</button>
-        <button class="lk-kp" type="button" data-k="2">2</button>
-        <button class="lk-kp" type="button" data-k="3">3</button>
-        <button class="lk-kp" type="button" data-k="4">4</button>
-        <button class="lk-kp" type="button" data-k="5">5</button>
-        <button class="lk-kp" type="button" data-k="6">6</button>
-        <button class="lk-kp" type="button" data-k="7">7</button>
-        <button class="lk-kp" type="button" data-k="8">8</button>
-        <button class="lk-kp" type="button" data-k="9">9</button>
-        <button class="lk-kp fn clear" type="button" data-k="clear" aria-label="전체 삭제">전체삭제</button>
-        <button class="lk-kp" type="button" data-k="0">0</button>
-        <button class="lk-kp fn" type="button" data-k="del" aria-label="한 자리 삭제">⌫</button>
-      </div>
-    </div>
-    <p class="lk-err" id="lockErr"></p>
-    <p class="lk-note" id="lockNote" hidden></p>
-  </div>
+  </section>
+</div>
+</div>
 </div>
 
 <!-- 🗂️ 지난 호 고르기 -->
@@ -2987,7 +3297,7 @@ function paintPinDots(){
 }
 function patReset(){
   lockDraw.seq = [];
-  document.querySelectorAll('#lockGrid .lk-dot').forEach(d => d.classList.remove('on'));
+  document.querySelectorAll('#lockGrid .knl-patdot').forEach(d => d.classList.remove('on'));
   $('lockLine').setAttribute('points', '');
 }
 function lockOpen(step){
@@ -3012,27 +3322,26 @@ function lockClose(){
 function lockPaint(){
   const isUnlock = lockStep === 'unlock';
   const isPat = lockStep.indexOf('pat') === 0;
-  let title = '🔒 설정은 잠겨 있어요', sub = '';
+  let title = '잠금을 풀어 주세요', sub = '';
   if (!isUnlock){
-    $('lockKicker').textContent = 'SETTINGS LOCK · 새로 정하기';
     if (lockStep === 'pat'){ title = '〰️ 새 패턴 그리기'; sub = '3×3 점을 4개 이상 이어 그려 주세요.'; }
     else if (lockStep === 'pat2'){ title = '〰️ 한 번 더'; sub = '같은 모양으로 한 번 더 그려 확인해 주세요.'; }
     else if (lockStep === 'pin'){ title = '🔢 새 비밀번호'; sub = '숫자 4자리를 넣어 주세요.'; }
     else { title = '🔢 한 번 더'; sub = '같은 숫자를 한 번 더 넣어 확인해 주세요.'; }
   }else{
-    $('lockKicker').textContent = 'SETTINGS LOCK';
     if (lockTab === 'pattern') sub = lockCfg.pattern ? '설정을 열려면 등록한 패턴을 그려 주세요.' : '아직 등록한 패턴이 없어요. 비밀번호로 열어 주세요.';
     else sub = '4자리 비밀번호를 넣어 주세요.';
   }
   $('lockTitle').textContent = title;
   $('lockSub').textContent = sub;
   $('lockTabs').hidden = !isUnlock;
-  document.querySelectorAll('#lockTabs .lk-tab').forEach(b => {
-    b.classList.toggle('on', b.dataset.lt === lockTab);
-    if (b.dataset.lt === 'pattern') b.textContent = lockCfg.pattern ? '〰️ 패턴' : '〰️ 패턴';
+  document.querySelectorAll('#lockTabs .knl-tab').forEach(b => {
+    const on = b.dataset.lt === lockTab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
   });
   const showPat = isPat || (isUnlock && lockTab === 'pattern');
-  $('lockPatBox').hidden = !showPat;
+  $('lockPatPane').hidden = !showPat;
   $('lockPinBox').hidden = showPat;
   $('lockNote').textContent = isUnlock ? '' : '이 기기에만 저장돼요. 나중에 설정에서 바꿀 수 있어요.';
   $('lockNote').hidden = isUnlock;
@@ -3040,7 +3349,7 @@ function lockPaint(){
 /* — 패턴 — */
 function patHit(x, y){
   let best = -1, bd = 1e9;
-  document.querySelectorAll('#lockGrid .lk-dot').forEach(d => {
+  document.querySelectorAll('#lockGrid .knl-patdot').forEach(d => {
     const r = d.getBoundingClientRect();
     const dist = Math.hypot(x - (r.left + r.width/2), y - (r.top + r.height/2));
     if (dist <= Math.max(34, r.width * 0.72) && dist < bd){ bd = dist; best = +d.dataset.i; }
@@ -3050,9 +3359,9 @@ function patHit(x, y){
 function patLine(){
   const box = $('lockPatBox').getBoundingClientRect();
   const pts = lockDraw.seq.map(i => {
-    const r = document.querySelector('#lockGrid .lk-dot[data-i="' + i + '"]').getBoundingClientRect();
-    const x = (r.left + r.width/2 - box.left) / box.width * 100;
-    const y = (r.top + r.height/2 - box.top) / box.height * 100;
+    const r = document.querySelector('#lockGrid .knl-patdot[data-i="' + i + '"]').getBoundingClientRect();
+    const x = (r.left + r.width/2 - box.left) / box.width * 292;
+    const y = (r.top + r.height/2 - box.top) / box.height * 292;
     return x.toFixed(2) + ',' + y.toFixed(2);
   }).join(' ');
   $('lockLine').setAttribute('points', pts);
@@ -3060,14 +3369,14 @@ function patLine(){
 function patAdd(i){
   if (i < 0 || lockDraw.seq.includes(i)) return;
   lockDraw.seq.push(i);
-  document.querySelector('#lockGrid .lk-dot[data-i="' + i + '"]').classList.add('on');
+  document.querySelector('#lockGrid .knl-patdot[data-i="' + i + '"]').classList.add('on');
   patLine();
 }
 $('lockPatBox').addEventListener('pointerdown', e => {
-  if ($('lockPatBox').hidden) return;
+  if ($('lockPatPane').hidden) return;
   e.preventDefault();
   lockDraw = {on:true, seq:[]};
-  document.querySelectorAll('#lockGrid .lk-dot').forEach(d => d.classList.remove('on'));
+  document.querySelectorAll('#lockGrid .knl-patdot').forEach(d => d.classList.remove('on'));
   $('lockLine').setAttribute('points', '');
   lockErr('');
   patAdd(patHit(e.clientX, e.clientY));
@@ -3156,11 +3465,11 @@ function pinSubmit(){
   toast('비밀번호를 저장했어요.');
 }
 $('lockPad').addEventListener('click', e => {
-  const b = e.target.closest('.lk-kp');
+  const b = e.target.closest('.knl-key');
   if (!b) return;
   pinPress(b.dataset.k);
 });
-document.querySelectorAll('#lockTabs .lk-tab').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('#lockTabs .knl-tab').forEach(b => b.addEventListener('click', () => {
   lockTab = b.dataset.lt;
   lockBuf = ''; lockErr('');
   patReset(); paintPinDots(); lockPaint();
