@@ -1,7 +1,39 @@
 {
  "version": 1,
- "updatedAt": "2026-12-29T04:17:46+09:00",
+ "updatedAt": "2026-12-30T04:17:52+09:00",
  "days": [
+  {
+   "date": "2026-12-30",
+   "articles": [
+    {
+     "title": "인공지능 시대에 생각하는 힘을 키워주는 학습 잡지가 나왔어요",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170655",
+     "source": "어린이동아",
+     "titles": [
+      "인공지능 시대에 생각하는 힘을 키워주는 학습 잡지가 나왔어요",
+      "뉴스 읽고 책 읽고… AI 시대 ‘생각 천재’ 될래요"
+     ]
+    },
+    {
+     "title": "희귀한 소설책 '호빗' 한 권이 경매에서 900만 원에 팔렸어요",
+     "link": "https://www.bbc.co.uk/newsround/articles/crjeevlezpw2o?at_medium=RSS&at_campaign=rss",
+     "source": "BBC Newsround",
+     "titles": [
+      "희귀한 소설책 '호빗' 한 권이 경매에서 900만 원에 팔렸어요",
+      "The very rare books that have sold for a LOT of money"
+     ]
+    },
+    {
+     "title": "구미 초등학교 학생 80여 명 구토 증상…노로바이러스 검출",
+     "link": "https://www.mk.co.kr/news/society/12245512",
+     "source": "매일경제",
+     "titles": [
+      "구미 초등학교 학생 80여 명 구토 증상…노로바이러스 검출",
+      "‘크리스마스 악몽’ 학생 80여명 구토·설사…구미 초교서 노로바이러스 검출"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-29",
    "articles": [
@@ -518,74 +550,6 @@
      "titles": [
       "현대캐피탈, 천안 배구 꿈나무에 발전 기금 2200만 원 전달",
       "현대캐피탈, 올해도 천안 배구 꿈나무에 2200만 원 [온라인 라운지]"
-     ]
-    }
-   ]
-  },
-  {
-   "date": "2026-12-15",
-   "articles": [
-    {
-     "title": "인공지능이 인류를 없앨 수 있다는 걱정에 회사가 직접 나섰어요",
-     "link": "https://www.mk.co.kr/news/it/12234026",
-     "source": "매일경제",
-     "titles": [
-      "인공지능이 인류를 없앨 수 있다는 걱정에 회사가 직접 나섰어요",
-      "AI가 인류 멸종 시킨다?…앤트로픽 창업자 “가능성 10% 미만”"
-     ]
-    },
-    {
-     "title": "비밀요원 레너드가 과거로 떠나 우리 고전 속 수수께끼를 해결해요",
-     "link": "https://kids.donga.com/news/articleView.html?idxno=170548",
-     "source": "어린이동아",
-     "titles": [
-      "비밀요원 레너드가 과거로 떠나 우리 고전 속 수수께끼를 해결해요",
-      "비밀요원 레너드 우리 고전 3. 박씨전·하여가·단심가의 미스터리 속으로!"
-     ]
-    },
-    {
-     "title": "동물이 살아가기 좋은 곳을 뜻하는 서식지",
-     "link": "https://www.snexplores.org/article/scientists-say-habitat-definition-pronunciation",
-     "source": "Science News Explores",
-     "titles": [
-      "동물이 살아가기 좋은 곳을 뜻하는 서식지",
-      "Scientists Say: Habitat"
-     ]
-    },
-    {
-     "title": "장미도 파란 꽃을 피울 수 있게 되었어요",
-     "link": "https://www.snexplores.org/article/true-blue-rose-flower-genes",
-     "source": "Science News Explores",
-     "titles": [
-      "장미도 파란 꽃을 피울 수 있게 되었어요",
-      "A true blue rose finally exists"
-     ]
-    },
-    {
-     "title": "현대차 넥쏘, 수소 한 번 충전으로 기네스 세계기록 세웠어요",
-     "link": "https://kids.donga.com/news/articleView.html?idxno=170533",
-     "source": "어린이동아",
-     "titles": [
-      "현대차 넥쏘, 수소 한 번 충전으로 기네스 세계기록 세웠어요",
-      "수소 한 번 충전에 1469㎞ 달렸다! 현대차 넥쏘, 기네스 세계기록"
-     ]
-    },
-    {
-     "title": "고교 마라톤 꿈나무 15명에게 장학금을 주었어요",
-     "link": "https://www.donga.com/news/Sports/article/all/20261214/135196152/1",
-     "source": "동아일보",
-     "titles": [
-      "고교 마라톤 꿈나무 15명에게 장학금을 주었어요",
-      "동아마라톤꿈나무재단, 고교 유망주 15명에 장학금 수여"
-     ]
-    },
-    {
-     "title": "이상호 선수, 스노보드 월드컵 대회에서 첫 우승",
-     "link": "https://www.donga.com/news/Sports/article/all/20261214/135192496/2",
-     "source": "동아일보",
-     "titles": [
-      "이상호 선수, 스노보드 월드컵 대회에서 첫 우승",
-      "이상호, 스노보드 월드컵 시즌 첫 우승"
      ]
     }
    ]
