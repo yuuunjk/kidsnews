@@ -28,7 +28,7 @@
         이식. 잠금 전용 로컬 글꼴 assets/fonts/{PretendardVariable.woff2, ChosunIlboMyungjo.woff} 를 프리캐시
         (index.html·sw.js 캐시 갱신, 화면 버전 v1.3.0 그대로)
 */
-const VERSION = 'kidsnews-v1.3.0-r30';
+const VERSION = 'kidsnews-v1.3.0-r31';
 const CORE = [
   './',
   'index.html',
