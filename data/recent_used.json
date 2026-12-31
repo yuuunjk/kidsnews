@@ -1,7 +1,39 @@
 {
  "version": 1,
- "updatedAt": "2026-12-31T04:25:05+09:00",
+ "updatedAt": "2027-01-01T04:20:11+09:00",
  "days": [
+  {
+   "date": "2027-01-01",
+   "articles": [
+    {
+     "title": "햇빛소득마을 10곳 중 9곳은 아직 준비가 필요해요",
+     "link": "https://www.newspenguin.com/news/articleView.html?idxno=22650",
+     "source": "뉴스펭귄",
+     "titles": [
+      "햇빛소득마을 10곳 중 9곳은 아직 준비가 필요해요",
+      "[2027 기후·멸종숙제] ⑤ 햇빛소득마을 90%는 '조건부'...마을 에너지전환 누가 어떻게?"
+     ]
+    },
+    {
+     "title": "화를 다스리는 법을 알게 해 주는 책 '화내면 온대 화딱지벌레'",
+     "link": "https://kids.donga.com/news/articleView.html?idxno=170668",
+     "source": "어린이동아",
+     "titles": [
+      "화를 다스리는 법을 알게 해 주는 책 '화내면 온대 화딱지벌레'",
+      "화내면 온대 화딱지벌레"
+     ]
+    },
+    {
+     "title": "인공지능 해킹 우려에 현금과 식량 챙기는 사람들",
+     "link": "https://www.donga.com/news/Inter/article/all/20261231/135296820/1",
+     "source": "동아일보",
+     "titles": [
+      "인공지능 해킹 우려에 현금과 식량 챙기는 사람들",
+      "현금 챙기고 식량 쟁이고…‘AI 둠스데이’ 공포, 북미-유럽 덮쳤다"
+     ]
+    }
+   ]
+  },
   {
    "date": "2026-12-31",
    "articles": [
@@ -446,74 +478,6 @@
      "titles": [
       "풍선 609개 달고 둥실! 영화 '업' 속 집이 8시간 날았어요",
       "영화 ‘업’이 현실로? 풍선 609개 매단 집, 8시간 날았다!"
-     ]
-    }
-   ]
-  },
-  {
-   "date": "2026-12-17",
-   "articles": [
-    {
-     "title": "2026년에 전해진 흥미로운 과학 소식들",
-     "link": "https://newsforkids.net/articles/2026/12/15/2026-year-in-review-incredible-science-stories/",
-     "source": "News for Kids",
-     "titles": [
-      "2026년에 전해진 흥미로운 과학 소식들",
-      "2026 Year in Review: Incredible Science Stories"
-     ]
-    },
-    {
-     "title": "초등 2학년 윤지우 학생, 마라톤 하프코스 최연소 완주 도전",
-     "link": "https://kids.donga.com/news/articleView.html?idxno=170571",
-     "source": "어린이동아",
-     "titles": [
-      "초등 2학년 윤지우 학생, 마라톤 하프코스 최연소 완주 도전",
-      "초등학교 2학년 윤지우, 안중근 평화마라톤 하프코스 완주… 국내 최연소 기록 도전"
-     ]
-    },
-    {
-     "title": "평창 대화초등학교에 글 읽어주는 로봇 고양이가 왔어요",
-     "link": "https://kids.donga.com/news/articleView.html?idxno=170552",
-     "source": "어린이동아",
-     "titles": [
-      "평창 대화초등학교에 글 읽어주는 로봇 고양이가 왔어요",
-      "평창 대화초등학교, 디지털 리딩코너 조성… 맞춤형 독서교육 및 독서격차 해소 지원"
-     ]
-    },
-    {
-     "title": "축구화 코너 안내판에서 '남자' 글자가 사라져요",
-     "link": "https://www.bbc.co.uk/newsround/articles/c6x29wdj84ezo?at_medium=RSS&at_campaign=rss",
-     "source": "BBC Newsround",
-     "titles": [
-      "축구화 코너 안내판에서 '남자' 글자가 사라져요",
-      "Girls 'play football too' - sports shop changes signs after comedian speaks out"
-     ]
-    },
-    {
-     "title": "야생동물 카페 전시 금지… 찬반 의견 팽팽해요",
-     "link": "https://kids.donga.com/news/articleView.html?idxno=170577",
-     "source": "어린이동아",
-     "titles": [
-      "야생동물 카페 전시 금지… 찬반 의견 팽팽해요",
-      "야생 동물 카페 문 닫아도 될까?… “동물 보호 위해 필요” vs “새 보금자리 마련이 먼저”"
-     ]
-    },
-    {
-     "title": "머리카락보다 가늘어요, 1.3나노미터 세상에서 가장 작은 크리스마스트리",
-     "link": "https://www.bbc.co.uk/newsround/articles/cw8dv3l5jqqmo?at_medium=RSS&at_campaign=rss",
-     "source": "BBC Newsround",
-     "titles": [
-      "머리카락보다 가늘어요, 1.3나노미터 세상에서 가장 작은 크리스마스트리",
-      "Check out the world's tiniest Christmas tree"
-     ]
-    },
-    {
-     "title": "달리기 꿈나무 15명에게 장학금을 주었어요",
-     "link": "https://www.donga.com/news/People/article/all/20261215/135199980/2",
-     "source": "동아일보",
-     "titles": [
-      "달리기 꿈나무 15명에게 장학금을 주었어요",
-      "동아마라톤꿈나무 15명에 장학금"
      ]
     }
    ]
