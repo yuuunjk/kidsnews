@@ -1,7 +1,39 @@
 {
  "version": 1,
- "updatedAt": "2027-01-01T04:20:11+09:00",
+ "updatedAt": "2027-01-02T04:14:43+09:00",
  "days": [
+  {
+   "date": "2027-01-02",
+   "articles": [
+    {
+     "title": "말 모양 옷을 입고 달리는 이색 런던 경마대회",
+     "link": "https://www.econoi.com/news/articleView.html?idxno=42334",
+     "source": "어린이경제신문",
+     "titles": [
+      "말 모양 옷을 입고 달리는 이색 런던 경마대회",
+      "기왕이면 유쾌하게! 이색 자선 행사"
+     ]
+    },
+    {
+     "title": "재생에너지 늘리려면 전기를 보낼 송전망과 제도가 필요해요",
+     "link": "https://www.newspenguin.com/news/articleView.html?idxno=22645",
+     "source": "뉴스펭귄",
+     "titles": [
+      "재생에너지 늘리려면 전기를 보낼 송전망과 제도가 필요해요",
+      "[2027 기후·멸종숙제] ③ 재생에너지 목표 앞두고...송전망은 제자리 원전은 확대"
+     ]
+    },
+    {
+     "title": "2026년 우주와 기술이 걸어온 길",
+     "link": "https://newsforkids.net/articles/2026/12/29/2026-year-in-review-space-technology/",
+     "source": "News for Kids",
+     "titles": [
+      "2026년 우주와 기술이 걸어온 길",
+      "2026 Year in Review: Space & Technology"
+     ]
+    }
+   ]
+  },
   {
    "date": "2027-01-01",
    "articles": [
@@ -446,38 +478,6 @@
      "titles": [
       "동화책 '그래팔로' 작가 줄리아 도널드슨, 영국 국왕에게 훈장을 받았어요",
       "Gruffalo author Julia Donaldson receives damehood from King Charles"
-     ]
-    }
-   ]
-  },
-  {
-   "date": "2026-12-18",
-   "articles": [
-    {
-     "title": "먼 우주 커다란 행성에서 지구처럼 환한 빛이 날 수 있어요",
-     "link": "https://www.snexplores.org/article/radio-waves-exoplanet-aurora-glow",
-     "source": "Science News Explores",
-     "titles": [
-      "먼 우주 커다란 행성에서 지구처럼 환한 빛이 날 수 있어요",
-      "A planet beyond our solar system may glow like Earth’s northern lights"
-     ]
-    },
-    {
-     "title": "야구선수 최초로 '대한민국 스포츠영웅'이 된 최동원",
-     "link": "https://kids.donga.com/news/articleView.html?idxno=170585",
-     "source": "어린이동아",
-     "titles": [
-      "야구선수 최초로 '대한민국 스포츠영웅'이 된 최동원",
-      "‘무쇠팔’ 최동원, 야구선수 최초 대한민국 스포츠영웅에"
-     ]
-    },
-    {
-     "title": "풍선 609개 달고 둥실! 영화 '업' 속 집이 8시간 날았어요",
-     "link": "https://kids.donga.com/news/articleView.html?idxno=170556",
-     "source": "어린이동아",
-     "titles": [
-      "풍선 609개 달고 둥실! 영화 '업' 속 집이 8시간 날았어요",
-      "영화 ‘업’이 현실로? 풍선 609개 매단 집, 8시간 날았다!"
      ]
     }
    ]
